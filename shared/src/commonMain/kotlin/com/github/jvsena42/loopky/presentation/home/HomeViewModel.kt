@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.github.jvsena42.loopky.data.pubky.requiresReauth
 import com.github.jvsena42.loopky.data.pubky.toErrorReason
 import com.github.jvsena42.loopky.data.repository.DeckRepository
+import com.github.jvsena42.loopky.data.repository.DiscoveryRepository
 import com.github.jvsena42.loopky.data.repository.IdentityRepository
+import com.github.jvsena42.loopky.data.repository.RecommendedDeck
 import com.github.jvsena42.loopky.data.repository.SettingsRepository
 import com.github.jvsena42.loopky.data.repository.SrsRepository
 import com.github.jvsena42.loopky.data.storage.AppPreferences
@@ -18,6 +20,7 @@ import com.github.jvsena42.loopky.domain.model.PubkyIdentity
 import com.github.jvsena42.loopky.domain.model.RecapClock
 import com.github.jvsena42.loopky.domain.model.RecapWindow
 import com.github.jvsena42.loopky.util.Log
+import com.github.jvsena42.loopky.util.deviceLanguageTag
 import com.github.jvsena42.loopky.util.runSuspendCatching
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -30,7 +33,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-@Suppress("TooManyFunctions")
+// LongParameterList: the empty state's recommendations brought Discovery and the device language in.
+@Suppress("TooManyFunctions", "LongParameterList")
 class HomeViewModel(
     private val identityRepository: IdentityRepository,
     private val deckRepository: DeckRepository,
@@ -38,6 +42,8 @@ class HomeViewModel(
     private val settingsRepository: SettingsRepository,
     private val appPreferences: AppPreferences,
     private val recapClock: RecapClock,
+    private val discoveryRepository: DiscoveryRepository,
+    private val languageTag: String? = deviceLanguageTag(),
 ) : ViewModel() {
     private val _state = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
@@ -46,6 +52,10 @@ class HomeViewModel(
     val effects: SharedFlow<HomeEffect> = _effects.asSharedFlow()
 
     private var loadJob: Job? = null
+    private var recommendationsJob: Job? = null
+
+    /** Kept for the session, so a silent reload of an empty library does not re-rank the network. */
+    private var recommendations: List<RecommendedDeckSummary>? = null
 
     init {
         load()
@@ -107,12 +117,21 @@ class HomeViewModel(
                         .getOrDefault(emptyList())
                     val decks = (owned + followed).distinctBy { it.id }
 
-                    val next = if (decks.isEmpty()) HomeUiState.Empty(identity) else content(identity, decks)
+                    val next = if (decks.isEmpty()) {
+                        HomeUiState.Empty(
+                            identity = identity,
+                            recommendations = recommendations.orEmpty(),
+                            recommendationsLoading = recommendations == null,
+                        )
+                    } else {
+                        content(identity, decks)
+                    }
                     // Asked after the round trips above, not before them: a dismissal tapped
                     // while this load was in flight must not be undone by an answer read earlier.
                     val recapYear = recapYearOffered(identity)
                     _state.update { (next as? HomeUiState.Content)?.copy(recapYear = recapYear) ?: next }
                     Log.d(TAG, "load: owned=${owned.size} followed=${followed.size}")
+                    if (next is HomeUiState.Empty) loadRecommendations()
                     refreshIdentity(identity)
                 }
                 .onFailure { err ->
@@ -259,6 +278,23 @@ class HomeViewModel(
         filter { it.countsKnown }.sumOf(count)
 
     /**
+     * Fill the empty state's recommendations, once per session. Its own job rather than part of
+     * [load]'s: a silent reload cancels [load], and the ranking it would throw away is the slow part.
+     */
+    private fun loadRecommendations() {
+        if (recommendations != null || recommendationsJob?.isActive == true) return
+        recommendationsJob = viewModelScope.launch {
+            val ranked = discoveryRepository.recommendedDecks(languageTag).map { it.toSummary() }
+            recommendations = ranked
+            _state.update { current ->
+                (current as? HomeUiState.Empty)
+                    ?.copy(recommendations = ranked, recommendationsLoading = false)
+                    ?: current
+            }
+        }
+    }
+
+    /**
      * The session's copy of the name is written at sign-in, so a name edited on Profile would
      * otherwise never reach the greeting. Runs after first paint — the greeting never waits on it.
      */
@@ -269,7 +305,7 @@ class HomeViewModel(
         _state.update { current ->
             when (current) {
                 is HomeUiState.Content -> current.copy(identity = fresh)
-                is HomeUiState.Empty -> HomeUiState.Empty(fresh)
+                is HomeUiState.Empty -> current.copy(identity = fresh)
                 is HomeUiState.Error -> current.copy(identity = fresh)
                 HomeUiState.Loading -> current
             }
@@ -325,6 +361,12 @@ class HomeViewModel(
         viewModelScope.launch { _effects.emit(HomeEffect.NavigateAllDecks) }
     }
 
+    fun onRecommendedDeckClick(deckId: String) {
+        val deck = (_state.value as? HomeUiState.Empty)
+            ?.recommendations?.firstOrNull { it.id == deckId } ?: return
+        viewModelScope.launch { _effects.emit(HomeEffect.NavigateDeck(deck.id, deck.authorPubky)) }
+    }
+
     fun onDeckClick(deckId: String) {
         // The author travels with the deck id: a followed deck's manifest is on someone else's
         // homeserver, so deck detail cannot fetch it from an id alone on a cold cache.
@@ -345,6 +387,16 @@ class HomeViewModel(
         countsKnown = countsKnown,
     )
 
+    private fun RecommendedDeck.toSummary(): RecommendedDeckSummary = RecommendedDeckSummary(
+        id = deck.id,
+        title = deck.title,
+        authorPubky = deck.authorPubky,
+        cardCount = deck.cardCount,
+        followerCount = followerCount,
+        coverEmoji = deck.coverEmoji ?: deck.title.firstOrNull()?.uppercaseChar()?.toString() ?: "📚",
+        coverImage = deck.coverImageRef,
+    )
+
     companion object {
         private const val TAG = "Loopky/HomeVM"
     }
@@ -356,8 +408,16 @@ sealed interface HomeUiState {
 
     data object Loading : HomeUiState
 
-    /** [identity] is null only while signed out — the screen greets a nameless user then. */
-    data class Empty(val identity: PubkyIdentity?) : HomeUiState
+    /**
+     * No decks to study. [identity] is null only while signed out — the screen greets a nameless
+     * user then. [recommendations] are most-followed first, in the device's language where any
+     * exist; empty once loaded means there is nothing to offer, and the section is not drawn.
+     */
+    data class Empty(
+        val identity: PubkyIdentity?,
+        val recommendations: List<RecommendedDeckSummary> = emptyList(),
+        val recommendationsLoading: Boolean = false,
+    ) : HomeUiState
     data class Content(
         val identity: PubkyIdentity?,
         /** Cards previously graded whose review has come up. Never-seen cards are [newToday]. */
@@ -440,6 +500,17 @@ data class DeckSummary(
      * than small (#494). It is left out of the totals, and the row shows a dash.
      */
     val countsKnown: Boolean = true,
+)
+
+/** A deck the empty state recommends. [authorPubky] is whose homeserver its manifest is on. */
+data class RecommendedDeckSummary(
+    val id: String,
+    val title: String,
+    val authorPubky: String,
+    val cardCount: Int,
+    val followerCount: Int,
+    val coverEmoji: String,
+    val coverImage: MediaRef.Image? = null,
 )
 
 sealed interface HomeEffect {
