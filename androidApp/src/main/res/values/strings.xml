@@ -1155,7 +1155,7 @@
     <string name="community_filter_me">Me</string>
     <string name="community_new_post">New post</string>
     <string name="community_empty_all">No posts yet. Start the conversation.</string>
-    <string name="community_empty_friends">Nobody you follow mutually has posted yet.</string>
+    <string name="community_empty_friends">Nobody you follow has posted yet.</string>
     <string name="community_empty_me">You haven’t posted in the Community yet.</string>
     <string name="community_empty_topic">No posts about %1$s yet.</string>
     <string name="community_load_failed">Couldn’t refresh the Community.</string>

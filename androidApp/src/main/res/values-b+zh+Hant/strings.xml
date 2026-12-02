@@ -1149,7 +1149,7 @@
     <string name="community_filter_me">我</string>
     <string name="community_new_post">發文</string>
     <string name="community_empty_all">還沒有貼文。來開啟話題吧。</string>
-    <string name="community_empty_friends">你互相追蹤的人還沒有發文。</string>
+    <string name="community_empty_friends">你追蹤的人還沒有發文。</string>
     <string name="community_empty_me">你還沒有在社群發文。</string>
     <string name="community_empty_topic">還沒有關於 %1$s 的貼文。</string>
     <string name="community_load_failed">無法重新整理社群。</string>

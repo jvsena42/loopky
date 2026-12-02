@@ -1079,7 +1079,7 @@
     <string name="community_filter_me">我</string>
     <string name="community_new_post">发帖</string>
     <string name="community_empty_all">还没有帖子。来开启话题吧。</string>
-    <string name="community_empty_friends">你互相关注的人还没有发帖。</string>
+    <string name="community_empty_friends">你关注的人还没有发帖。</string>
     <string name="community_empty_me">你还没有在社区发帖。</string>
     <string name="community_empty_topic">还没有关于 %1$s 的帖子。</string>
     <string name="community_load_failed">无法刷新社区。</string>

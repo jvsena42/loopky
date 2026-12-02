@@ -1086,7 +1086,7 @@
     <string name="community_filter_me">나</string>
     <string name="community_new_post">새 게시물</string>
     <string name="community_empty_all">아직 게시물이 없어요. 대화를 시작해 보세요.</string>
-    <string name="community_empty_friends">서로 팔로우하는 사람이 아직 게시하지 않았어요.</string>
+    <string name="community_empty_friends">팔로우하는 사람이 아직 게시하지 않았어요.</string>
     <string name="community_empty_me">아직 커뮤니티에 게시하지 않았어요.</string>
     <string name="community_empty_topic">%1$s에 관한 게시물이 아직 없어요.</string>
     <string name="community_load_failed">커뮤니티를 새로 고치지 못했어요.</string>
