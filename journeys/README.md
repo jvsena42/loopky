@@ -98,10 +98,10 @@ a line when you close it.
   on a phone AVD). **All of 29 on iOS**: that half has never been built.
 - **30 — all of it.** Built and unit-tested, never driven on a device: no step of the deck-request
   sheet has run on Android, and the iOS half does not exist yet.
-- **35 — iOS, and the guest/error paths.** Android was driven on 2026-12-02 against production
-  (staging was down) with a debug build pointed at it: pt-BR order matched the indexer's counts,
-  the import button, phone/medium/expanded widths. iOS was built but not driven, and nothing has
-  exercised an indexer outage on a device.
+- **35 — iPad, and the error paths.** Driven on 2026-12-02 against production (staging was
+  down) with debug builds pointed at it: Android pt-BR at phone/medium/expanded widths, iOS on an
+  English iPhone Air. Order matched the indexer's counts on both. No iPad size class, and nothing
+  has exercised an indexer outage on a device.
 - **31 — the pubky.app half, guest, dark and the study queue.** Block, cancel, confirm, the
   homeserver records, Discover, search, both links, Blocked accounts, unblock, offline and the
   expanded width were driven on Android (Pixel_9, staging); block, the profile link, Blocked
