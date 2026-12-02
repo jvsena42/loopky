@@ -374,6 +374,7 @@ class PublishDeckViewModel(
     }
 
     fun onUndoPublish() {
+        if (isSettled) return
         val deckId = _state.value.publishedDeckId ?: return
         undoCountdownJob?.cancel()
         viewModelScope.launch {
@@ -383,7 +384,7 @@ class PublishDeckViewModel(
                     Log.d(TAG, "undo: SUCCESS deckId=$deckId")
                     publishedDeck = null
                     _state.update {
-                        it.copy(publishedDeckId = null, undoSecondsRemaining = 0, error = null)
+                        it.copy(publishedDeckId = null, undoSecondsRemaining = 0, error = null, requestReply = null)
                     }
                 }
                 .onFailure { err ->
@@ -413,12 +414,16 @@ class PublishDeckViewModel(
     }
 
     fun onDonePublish() {
+        if (isSettled) return
         val deckId = _state.value.publishedDeckId ?: return
         undoCountdownJob?.cancel()
         viewModelScope.launch { settle(deckId) }
     }
 
+    private var isSettled = false
+
     private fun startUndoCountdown(deckId: String) {
+        isSettled = false
         undoCountdownJob?.cancel()
         undoCountdownJob = viewModelScope.launch {
             var remaining = UNDO_WINDOW_SECONDS
@@ -437,6 +442,10 @@ class PublishDeckViewModel(
      * nothing. Undo clears [publishedDeck], so the path reaching here after an undo asks nothing.
      */
     private suspend fun settle(deckId: String) {
+        // Once only: Done and Undo stay on screen behind the prompts this raises, and a second run
+        // would raise the share prompt over the reply prompt, or undo a deck a reply now links to.
+        if (isSettled) return
+        isSettled = true
         val request = importRepository.answeringRequest()
         importRepository.clear()
         val deck = publishedDeck

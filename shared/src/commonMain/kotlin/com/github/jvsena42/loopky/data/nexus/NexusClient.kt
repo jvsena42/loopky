@@ -485,6 +485,7 @@ data class NexusPostDetailsDto(
 @Serializable
 data class NexusPostCountsDto(
     val tags: Int = 0,
+    val unique_tags: Int = 0,
     val replies: Int = 0,
 )
 

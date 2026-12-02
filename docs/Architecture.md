@@ -957,9 +957,16 @@ tab is hidden for guests, and every write needs a session.
   with `DiscoveryRepositoryImpl`. Nexus applies none of them.
 - **Kinds.** Read from the author's own labels: both request labels make a deck request, `loopky-deck`
   an announcement, anything else a discussion. Reserved and request labels are badges, never chips.
+- **Truncated labels.** A stream entry carries only a post's top five labels (highest score first,
+  ties in reverse alphabetical order) and no parameter widens it. A post with five topics loses
+  `loopky-community` from the list, and anyone can push the author's labels out by adding five of
+  their own. So a reserved label missing from a list that `counts.unique_tags` says was cut is asked
+  about, like a crowded label; reading the list as complete would drop the post from the feed, or turn
+  a request into a discussion. A labelled **reply** is left out of the feed.
 - **Writes.** `SocialPosts` writes a short post in whichever layout the account is on (§7.7, #616):
   `posts/{id}` in v0, `posts/{id}/{editId}.json` in v1, where an edit is a new version above the
-  head and a delete removes every version. A new post's community label is written with
+  head and a delete removes every version. An announcement is never edited: the edit writes a plain
+  short post and would drop its deck embed. A new post's community label is written with
   `putReservedTag`; if it fails the post is deleted again, as a deck request is. Topics (at most
   five, folded by `TagLabels`) are best-effort. A reply is never labelled. Text is capped at
   2,000 characters and refuses a sign-in link.
@@ -975,6 +982,9 @@ tab is hidden for guests, and every write needs a session.
   `PublishDeckViewModel` previews the reply (a localized line and the deck's link) before posting
   it, then offers the usual announcement. A thread can also answer with one of the reader's own
   decks, for one made outside the app. Only a request the author put in the Community is answered.
+- **Blocked authors.** A thread whose root is by a hidden account fails with
+  `HiddenAccountException` and shows only the blocked notice, as a profile or deck reached by a link
+  does.
 - **Authors.** Tapping one opens their Loopky profile when they labelled their own profile
   `loopky-user`; otherwise the reader is asked whether to open pubky.app. A failed check offers
   nothing.
@@ -987,7 +997,9 @@ tab is hidden for guests, and every write needs a session.
   against blake3 computed outside the app.
 - **Delete account and migration.** A community post (short, no embed, the author's
   `loopky-community` label) and the community feed record count as Loopky's in
-  `LoopkyPubkyAppRecords`; any other feed is another app's. The migrator moves the feed to its v1
+  `LoopkyPubkyAppRecords`; any other feed is another app's. Delete account removes them in step 4,
+  with deck requests, whether or not the pubky.app delete was asked for — including one written in
+  pubky.app, which carries the same label and cannot be told apart. The migrator moves the feed to its v1
   private path. **Known gap:** a reply, or a label on someone else's post, carries nothing that
   says Loopky wrote it, so an account that replied or tagged in the Community reads as Direct and is
   no longer offered the pubky.app delete or Loopky's own migration.

@@ -4,10 +4,12 @@ import com.github.jvsena42.loopky.data.homegate.PubkyEnvironment
 import com.github.jvsena42.loopky.domain.model.CommunityFilter
 import com.github.jvsena42.loopky.domain.model.CommunityPage
 import com.github.jvsena42.loopky.domain.model.CommunityPostKind
+import com.github.jvsena42.loopky.domain.model.HiddenAccountException
 import com.github.jvsena42.loopky.domain.model.PostTag
 import com.github.jvsena42.loopky.domain.model.PubkyUri
 import com.github.jvsena42.loopky.domain.model.Tag
 import com.github.jvsena42.loopky.domain.model.ThreadNode
+import com.github.jvsena42.loopky.testing.COMMUNITY_AUTHOR
 import com.github.jvsena42.loopky.testing.FakeCommunityRepository
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
 import com.github.jvsena42.loopky.testing.RecordingTagRepository
@@ -359,5 +361,61 @@ class CommunityViewModelsTest {
         val previews = vm.deckPreviews.value
         assertEquals(DeckLinkPreview.Ready("Hiragana", null, 0), previews[DeckLinkPreviews.key("alice", "d1")])
         assertEquals(DeckLinkPreview.Unavailable, previews[DeckLinkPreviews.key("alice", "missing")])
+    }
+
+    // ── review fixes ────────────────────────────────────────────────────
+
+    @Test
+    fun `a failed label is undone without undoing another that landed`() = runTest(main) {
+        community.pages[Triple(CommunityFilter.All, null, null)] = page("a")
+        community.tagFailures["math"] = IllegalStateException("down")
+        val vm = feed()
+        vm.onStart()
+        advanceUntilIdle()
+        val post = vm.state.value.posts.single()
+
+        vm.onAddTag(post, "math")
+        vm.onAddTag(post, "kanji")
+        advanceUntilIdle()
+
+        assertEquals(listOf(Tag("kanji")), vm.state.value.posts.single().tags.map { it.tag })
+    }
+
+    @Test
+    fun `an emptied page with a cursor is not the empty state`() = runTest(main) {
+        community.pages[Triple(CommunityFilter.All, null, null)] = Result.success(CommunityPage(emptyList(), 500L))
+        val vm = feed()
+        vm.onStart()
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.isEmpty)
+    }
+
+    @Test
+    fun `deleting the root closes the thread once and a reply only reports`() = runTest(main) {
+        val reply = ThreadNode(communityPost("re", parent = rootUri), 1, emptyList(), false)
+        val vm = thread(ThreadNode(communityPost("root", replyCount = 1), 0, listOf(reply), false))
+        val effects = mutableListOf<CommunityEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effects.collect { effects += it } }
+        advanceUntilIdle()
+
+        vm.onDelete(reply.post)
+        advanceUntilIdle()
+        assertEquals(listOf<CommunityEffect>(CommunityEffect.PostDeleted), effects)
+
+        effects.clear()
+        vm.onDelete(communityPost("root"))
+        advanceUntilIdle()
+        assertEquals(1, effects.count { it == CommunityEffect.ThreadGone })
+        assertEquals(1, effects.count { it == CommunityEffect.PostDeleted })
+    }
+
+    @Test
+    fun `a hidden author's thread shows nothing of theirs`() = runTest(main) {
+        community.threads[rootUri] = Result.failure(HiddenAccountException(COMMUNITY_AUTHOR))
+        val vm = CommunityThreadViewModel(rootUri, community, decks, PubkyEnvironment.Staging)
+        advanceUntilIdle()
+
+        assertEquals(CommunityThreadUiState.Hidden, vm.state.value)
     }
 }

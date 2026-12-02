@@ -11,6 +11,7 @@ import com.github.jvsena42.loopky.domain.model.CommunityLimits
 import com.github.jvsena42.loopky.domain.model.CommunityPost
 import com.github.jvsena42.loopky.domain.model.Deck
 import com.github.jvsena42.loopky.domain.model.ErrorReason
+import com.github.jvsena42.loopky.domain.model.HiddenAccountException
 import com.github.jvsena42.loopky.domain.model.PubkyUri
 import com.github.jvsena42.loopky.domain.model.Tag
 import com.github.jvsena42.loopky.domain.model.ThreadNode
@@ -86,6 +87,8 @@ class CommunityThreadViewModel(
                     _state.update { current ->
                         if (current is CommunityThreadUiState.Content) {
                             current.copy(isRefreshing = false)
+                        } else if (err is HiddenAccountException) {
+                            CommunityThreadUiState.Hidden
                         } else {
                             CommunityThreadUiState.Error(err.toErrorReason())
                         }
@@ -111,9 +114,9 @@ class CommunityThreadViewModel(
         if (root.isAnswerableRequest) _effects.tryEmit(CommunityEffect.MakeDeck(root.uri))
     }
 
-    fun onToggleTag(post: CommunityPost, tag: Tag) = actions.toggleTag(post, tag, ::replace)
+    fun onToggleTag(post: CommunityPost, tag: Tag) = actions.toggleTag(post, tag, ::update)
 
-    fun onAddTag(post: CommunityPost, raw: String) = actions.addTag(post, raw, ::replace)
+    fun onAddTag(post: CommunityPost, raw: String) = actions.addTag(post, raw, ::update)
 
     fun onDelete(post: CommunityPost) = actions.delete(post)
 
@@ -182,7 +185,10 @@ class CommunityThreadViewModel(
 
     private fun content(): CommunityThreadUiState.Content? = _state.value as? CommunityThreadUiState.Content
 
-    private fun replace(post: CommunityPost) = updateTree { it.map { node -> if (node.uri == post.uri) post else node } }
+    private fun replace(post: CommunityPost) = update(post.uri) { post }
+
+    private fun update(target: PubkyUri, change: (CommunityPost) -> CommunityPost) =
+        updateTree { it.map { node -> if (node.uri == target) change(node) else node } }
 
     private fun updateTree(transform: (ThreadNode) -> ThreadNode?) {
         _state.update { s ->
@@ -197,7 +203,7 @@ class CommunityThreadViewModel(
             is CommunityChange.Replied -> updateTree { it.withReply(change.parent, change.reply) }
             is CommunityChange.Deleted -> {
                 if (change.uri == uri) {
-                    _effects.tryEmit(CommunityEffect.Deleted)
+                    _effects.tryEmit(CommunityEffect.ThreadGone)
                     return
                 }
                 updateTree { it.without(change.uri) }
@@ -209,6 +215,9 @@ class CommunityThreadViewModel(
 
 sealed interface CommunityThreadUiState {
     data object Loading : CommunityThreadUiState
+
+    /** The post's author is blocked, flagged or reported: nothing of theirs is shown. */
+    data object Hidden : CommunityThreadUiState
     data class Error(val reason: ErrorReason) : CommunityThreadUiState
     data class Content(
         val root: ThreadNode,

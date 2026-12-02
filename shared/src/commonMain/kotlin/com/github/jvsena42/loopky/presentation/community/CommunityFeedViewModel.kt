@@ -125,7 +125,12 @@ class CommunityFeedViewModel(
                 .onFailure { err ->
                     _state.update { s ->
                         if (reset && s.posts.isEmpty()) {
-                            s.copy(isLoading = false, isRefreshing = false, error = err.toErrorReason())
+                            s.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                isLoadingMore = false,
+                                error = err.toErrorReason(),
+                            )
                         } else {
                             s.copy(isLoading = false, isRefreshing = false, isLoadingMore = false, loadMoreFailed = !reset)
                         }
@@ -151,10 +156,10 @@ class CommunityFeedViewModel(
         if (post.isAnswerableRequest) _effects.tryEmit(CommunityEffect.MakeDeck(post.uri))
     }
 
-    fun onToggleTag(post: CommunityPost, tag: Tag) = actions.toggleTag(post, tag, ::replace)
+    fun onToggleTag(post: CommunityPost, tag: Tag) = actions.toggleTag(post, tag, ::update)
 
     /** A label the reader typed; folded and refused when reserved, like every other tag write. */
-    fun onAddTag(post: CommunityPost, raw: String) = actions.addTag(post, raw, ::replace)
+    fun onAddTag(post: CommunityPost, raw: String) = actions.addTag(post, raw, ::update)
 
     fun onDelete(post: CommunityPost) = actions.delete(post)
 
@@ -163,8 +168,10 @@ class CommunityFeedViewModel(
         _state.update { s -> s.copy(posts = s.posts.filterNot { it.authorPubky == pubky }) }
     }
 
-    private fun replace(post: CommunityPost) {
-        _state.update { s -> s.copy(posts = s.posts.map { if (it.uri == post.uri) post else it }) }
+    private fun replace(post: CommunityPost) = update(post.uri) { post }
+
+    private fun update(uri: PubkyUri, change: (CommunityPost) -> CommunityPost) {
+        _state.update { s -> s.copy(posts = s.posts.map { if (it.uri == uri) change(it) else it }) }
     }
 
     private fun apply(change: CommunityChange) {
@@ -207,7 +214,8 @@ data class CommunityFeedUiState(
     val topics: List<Tag>
         get() = (listOfNotNull(topic) + trendingTopics + posts.flatMap { p -> p.tags.map { it.tag } }).distinct()
 
-    val isEmpty: Boolean get() = hasLoaded && !isLoading && posts.isEmpty() && error == null
+    /** Nothing here and nothing further: a page the filters emptied still has a cursor to follow. */
+    val isEmpty: Boolean get() = hasLoaded && !isLoading && posts.isEmpty() && error == null && nextCursor == null
 }
 
 /** What the Community screens ask their platform to do. */
@@ -223,5 +231,10 @@ sealed interface CommunityEffect {
     data class MakeDeck(val request: PubkyUri) : CommunityEffect
     data object LoadFailed : CommunityEffect
     data class ActionFailed(val reason: ErrorReason) : CommunityEffect
-    data object Deleted : CommunityEffect
+
+    /** The reader's delete went through. */
+    data object PostDeleted : CommunityEffect
+
+    /** The open thread's root was deleted: the thread screen closes. */
+    data object ThreadGone : CommunityEffect
 }

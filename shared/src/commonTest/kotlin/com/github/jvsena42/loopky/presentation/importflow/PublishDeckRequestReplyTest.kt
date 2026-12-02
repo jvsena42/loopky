@@ -134,4 +134,23 @@ class PublishDeckRequestReplyTest {
         assertEquals(listOf<PublishDeckEffect>(PublishDeckEffect.RequestReplyFailed), effects)
         assertNotNull(vm.state.value.sharePrompt)
     }
+
+    @Test
+    fun doneAndUndoDoNothingBehindTheRequestReply() = runTest(mainDispatcher) {
+        importRepo.answering = PubkyUri("pubky://asker/pub/pubky.app/posts/0034A")
+        val vm = viewModel()
+        vm.onTitleChanged("Spanish")
+        vm.onPublishClick()
+        runCurrent()
+        advanceTimeBy(11_000L)
+        runCurrent()
+
+        vm.onDonePublish()
+        vm.onUndoPublish()
+        runCurrent()
+
+        assertNotNull(vm.state.value.requestReply)
+        assertNull(vm.state.value.sharePrompt, "a second settle would raise the share prompt over the reply")
+        assertTrue(deckRepo.deleted.isEmpty(), "undo must not delete a deck the reply is about to link")
+    }
 }

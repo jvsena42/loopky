@@ -27,6 +27,7 @@ import com.github.jvsena42.loopky.domain.model.CommunityPage
 import com.github.jvsena42.loopky.domain.model.CommunityPost
 import com.github.jvsena42.loopky.domain.model.CommunityPostKind
 import com.github.jvsena42.loopky.domain.model.DeckRequests
+import com.github.jvsena42.loopky.domain.model.HiddenAccountException
 import com.github.jvsena42.loopky.domain.model.PostTag
 import com.github.jvsena42.loopky.domain.model.PubkyIdentity
 import com.github.jvsena42.loopky.domain.model.PubkyUri
@@ -84,7 +85,7 @@ class CommunityRepositoryImpl(
             val stream = streamFor(filter)
             val hidden = hiddenAccounts()
             val topicLabel = topic?.let { TagLabels.fold(it.value) }
-            val kept = mutableListOf<NexusPostDto>()
+            val kept = mutableListOf<CommunityPost>()
             var start = cursor
             var next: Long? = cursor
             var reads = 0
@@ -95,13 +96,17 @@ class CommunityRepositoryImpl(
                     next = null
                     break
                 }
-                kept += raw.filter { it.details.author !in hidden && (topicLabel == null || it.hasLabel(topicLabel)) }
-                    .filter { isAuthorLabelled(it) }
+                // A reply labelled on pubky.app would read as a top-level post here, and only under All.
+                val candidates = raw.filter {
+                    it.details.author !in hidden &&
+                        it.relationships.replied == null &&
+                        (topicLabel == null || it.hasLabel(topicLabel))
+                }
+                kept += candidates.toPosts().filter { it.inCommunity }
                 start = raw.last().details.indexed_at - 1
                 next = start
             }
-            val page = kept.distinctBy { it.details.uri }.toPosts().map { it.copy(inCommunity = true) }
-            CommunityPage(posts = page, nextCursor = next)
+            CommunityPage(posts = kept.distinctBy { it.uri }, nextCursor = next)
         }.onFailure { Log.w(TAG, "feed($filter): FAILED — ${it.message}", it) }
 
     private fun streamFor(filter: CommunityFilter): NexusPostStream = when (filter) {
@@ -111,22 +116,29 @@ class CommunityRepositoryImpl(
     }
 
     /**
-     * Whether the post's author is among the taggers of the community label. The stream lists only
-     * the first few taggers of each label, so a crowded one is asked about directly.
+     * Which of [KIND_LABELS] the post's author wrote. A stream entry lists only the post's top five
+     * labels and each label's first few taggers, so a label cut from either list is asked about
+     * directly: anyone can add labels that outrank the author's, and one cut by them must not move
+     * the post out of the feed or turn a request into a discussion.
      */
-    private suspend fun isAuthorLabelled(post: NexusPostDto): Boolean {
-        val label = post.tags.firstOrNull { it.label == COMMUNITY_LABEL } ?: return false
-        if (post.details.author in label.taggers) return true
-        if (label.taggers_count <= label.taggers.size) return false
-        return nexus.isPostTaggedBy(post.details.author, post.details.id, COMMUNITY_LABEL, post.details.author)
-            .getOrDefault(false)
-    }
+    private suspend fun authorLabels(post: NexusPostDto): Set<String> =
+        KIND_LABELS.filterTo(mutableSetOf()) { label ->
+            val tag = post.tags.firstOrNull { it.label == label }
+            when {
+                tag != null && post.details.author in tag.taggers -> true
+                tag != null && tag.taggers_count <= tag.taggers.size -> false
+                tag == null && !post.labelsTruncated() -> false
+                else -> nexus.isPostTaggedBy(post.details.author, post.details.id, label, post.details.author)
+                    .getOrDefault(false)
+            }
+        }
 
     override suspend fun thread(uri: PubkyUri): Result<ThreadNode> = runSuspendCatching {
         val (author, id) = requireNotNull(postKey(uri)) { "Not a post: ${uri.value}" }
         val root = nexus.post(author, id, me()).getOrThrow()
         val hidden = hiddenAccounts()
-        val rootPost = listOf(root).toPosts().single().copy(inCommunity = isAuthorLabelled(root))
+        if (author in hidden) throw HiddenAccountException(author)
+        val rootPost = listOf(root).toPosts().single()
         ThreadNode(
             post = rootPost,
             depth = 0,
@@ -190,6 +202,8 @@ class CommunityRepositoryImpl(
 
     override suspend fun edit(post: CommunityPost, text: String): Result<CommunityPost> = runSuspendCatching {
         requireOwn(post)
+        // An announcement is a link post with the deck embedded; an edit writes a plain one.
+        require(post.kind != CommunityPostKind.DeckAnnouncement) { "An announcement is not edited" }
         require(CommunityLimits.isValidText(text)) { "Post text is empty, too long or carries a sign-in link" }
         posts.edit(post.id, text.trim(), post.parentUri)
         post.copy(content = text.trim()).also { _changes.tryEmit(CommunityChange.Edited(it)) }
@@ -288,12 +302,13 @@ class CommunityRepositoryImpl(
 
     private suspend fun List<NexusPostDto>.toPosts(): List<CommunityPost> {
         val authors = map { it.details.author }.distinct().mapConcurrently { it to profileOf(it) }.toMap()
-        return map { dto -> dto.toPost(authors.getValue(dto.details.author)) }
+        return mapConcurrently { dto -> dto.toPost(authors.getValue(dto.details.author), authorLabels(dto)) }
     }
 
     private companion object {
         const val TAG = "Loopky/CommunityRepo"
         val COMMUNITY_LABEL = ReservedTags.COMMUNITY.value
+        val KIND_LABELS = REQUEST_LABELS + ReservedTags.DECK.value + COMMUNITY_LABEL
 
         /** One indexer read; the feed filters on this side, so a read is wider than a screenful. */
         const val PAGE_READ = 30
@@ -317,33 +332,32 @@ private fun isTopicLabel(label: String): Boolean = !ReservedTags.isReserved(labe
 
 private fun NexusPostDto.hasLabel(label: String): Boolean = tags.any { it.label == label }
 
-/**
- * Whether the author wrote [label]. The stream lists the first few taggers only, so a label with
- * more taggers than it lists is given the benefit of the doubt: it decides a badge, nothing more.
- */
-private fun NexusPostDto.authorLabelled(label: String): Boolean = tags.any {
-    it.label == label && (details.author in it.taggers || it.taggers_count > it.taggers.size)
-}
+/** Whether the entry's label list was cut: the stream returns a post's top five labels only. */
+private fun NexusPostDto.labelsTruncated(): Boolean =
+    counts.unique_tags > tags.size || (counts.unique_tags == 0 && tags.size >= STREAM_LABEL_LIMIT)
 
-private fun NexusPostDto.kind(): CommunityPostKind = when {
-    REQUEST_LABELS.all { authorLabelled(it) } -> CommunityPostKind.DeckRequest
-    authorLabelled(ReservedTags.DECK.value) -> CommunityPostKind.DeckAnnouncement
+private const val STREAM_LABEL_LIMIT = 5
+
+private fun kindOf(authorLabels: Set<String>): CommunityPostKind = when {
+    authorLabels.containsAll(REQUEST_LABELS) -> CommunityPostKind.DeckRequest
+    ReservedTags.DECK.value in authorLabels -> CommunityPostKind.DeckAnnouncement
     else -> CommunityPostKind.Discussion
 }
 
-internal fun NexusPostDto.toPost(author: PubkyIdentity): CommunityPost = CommunityPost(
+/** [authorLabels] are the reserved labels the post's own author wrote, as [authorLabels] resolved them. */
+internal fun NexusPostDto.toPost(author: PubkyIdentity, authorLabels: Set<String>): CommunityPost = CommunityPost(
     uri = PubkyUri(details.uri),
     id = details.id,
     author = author,
     content = if (details.deleted) "" else details.content,
     indexedAt = details.indexed_at,
-    kind = kind(),
+    kind = kindOf(authorLabels),
     parentUri = relationships.replied?.let(::PubkyUri),
     tags = tags.filter { isTopicLabel(it.label) && it.taggers_count > 0 }
         .map { PostTag(Tag(it.label), count = it.taggers_count, mine = it.relationship) },
     replyCount = counts.replies,
     isDeleted = details.deleted,
-    inCommunity = tags.any { it.label == ReservedTags.COMMUNITY.value && details.author in it.taggers },
+    inCommunity = ReservedTags.COMMUNITY.value in authorLabels,
 )
 
 /** `(author, postId)` of a post URI in either layout: `pubky://{author}/…/posts/{id}`. */

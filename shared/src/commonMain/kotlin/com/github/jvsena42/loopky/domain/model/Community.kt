@@ -105,3 +105,6 @@ object CommunityLimits {
     fun isValidText(text: String): Boolean =
         text.isNotBlank() && text.trim().length <= MAX_POST_LENGTH && !SignInLinks.isIn(text)
 }
+
+/** The account behind a post is blocked, reported by a followee or flagged by moderators. */
+class HiddenAccountException(val pubky: String) : IllegalStateException("Account $pubky is hidden")
