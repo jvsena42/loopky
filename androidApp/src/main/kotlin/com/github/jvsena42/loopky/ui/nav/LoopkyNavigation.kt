@@ -24,6 +24,8 @@ import com.github.jvsena42.loopky.ui.backup.BackupPhraseRoute
 import com.github.jvsena42.loopky.ui.backup.BackupQuizRoute
 import com.github.jvsena42.loopky.ui.backup.BackupRingRoute
 import com.github.jvsena42.loopky.ui.backup.BackupStartRoute
+import com.github.jvsena42.loopky.ui.community.CommunityNavigation
+import com.github.jvsena42.loopky.ui.community.ThreadRoute
 import com.github.jvsena42.loopky.ui.decks.DeckDetailRoute
 import com.github.jvsena42.loopky.ui.decks.DeckEditorRoute
 import com.github.jvsena42.loopky.ui.decks.EditCardRoute
@@ -165,6 +167,8 @@ internal fun LoopkyNavHost(
                     navController.navigateTo(Routes.followList(pubky, source))
                 },
                 onNavigateRecap = { year -> navController.navigateTo(Routes.recap(year)) },
+                onNavigateCommunityThread = { uri -> navController.navigateTo(Routes.communityThread(uri)) },
+                onNavigateMakeDeck = { request -> navController.navigateTo(Routes.makeDeck(request)) },
                 onBackUpNow = { navController.navigateTo(Routes.BACKUP_START) },
                 onSignOut = {
                     navController.navigateTo(Routes.ONBOARDING) {
@@ -239,6 +243,23 @@ internal fun LoopkyNavHost(
             )
         }
         composable(
+            route = Routes.COMMUNITY_THREAD,
+            arguments = listOf(navArgument("uri") { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val uri = backStackEntry.arguments?.getString("uri") ?: return@composable
+            ThreadRoute(
+                uri = uri,
+                navigation = CommunityNavigation(
+                    openThread = { navController.navigateTo(Routes.communityThread(it)) },
+                    openProfile = { navController.navigateTo(Routes.friendProfile(it)) },
+                    openDeck = { deckId, author -> navController.navigateTo(Routes.deckDetail(deckId, author)) },
+                    makeDeck = { navController.navigateTo(Routes.makeDeck(it)) },
+                    leave = { navController.popBackStack() },
+                ),
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(
             route = Routes.TAG_BROWSE,
             arguments = listOf(navArgument("tag") { type = NavType.StringType }),
         ) { backStackEntry ->
@@ -280,10 +301,20 @@ internal fun LoopkyNavHost(
                 onNext = { navController.navigateTo(Routes.IMPORT_TRIAGE) },
             )
         }
-        composable(Routes.IMPORT_BULK) {
+        composable(
+            route = Routes.IMPORT_BULK_ROUTE,
+            arguments = listOf(
+                navArgument("request") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) { backStackEntry ->
             // Straight to the shared commit screen: a file import is confirmed once on the
             // summary, not card-by-card through triage.
             BulkImportRoute(
+                answering = backStackEntry.arguments?.getString("request"),
                 incoming = (pendingOpen as? PendingOpen.File)?.state,
                 onIncomingHandled = currentPendingHandled,
                 onBack = { navController.popBackStack() },

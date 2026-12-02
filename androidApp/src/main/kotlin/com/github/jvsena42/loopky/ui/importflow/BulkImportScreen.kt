@@ -71,6 +71,7 @@ import com.github.jvsena42.loopky.ui.layout.windowWidthClass
 import com.github.jvsena42.loopky.ui.theme.LoopkyTheme
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * Bulk file import. Deliberately a summary rather than the swipe queue paste uses: nobody
@@ -82,8 +83,10 @@ internal fun BulkImportRoute(
     onContinue: () -> Unit,
     incoming: IncomingFile? = null,
     onIncomingHandled: () -> Unit = {},
+    /** The Community request this import answers, from its "Make this deck". */
+    answering: String? = null,
 ) {
-    val viewModel = koinViewModel<BulkImportViewModel>()
+    val viewModel = koinViewModel<BulkImportViewModel>(key = "bulk:$answering") { parametersOf(answering) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resolver = context.contentResolver

@@ -17,6 +17,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.github.jvsena42.loopky.presentation.profile.FollowSource
 import com.github.jvsena42.loopky.ui.backup.BackupReminderRoute
+import com.github.jvsena42.loopky.ui.community.CommunityNavigation
+import com.github.jvsena42.loopky.ui.community.CommunityRoute
 import com.github.jvsena42.loopky.ui.decks.DecksRoute
 import com.github.jvsena42.loopky.ui.discover.DiscoverRoute
 import com.github.jvsena42.loopky.ui.home.HomeRoute
@@ -48,6 +50,9 @@ fun MainScreen(
     onNavigateSessions: () -> Unit = {},
     onNavigateFollows: (pubky: String, source: FollowSource) -> Unit = { _, _ -> },
     onNavigateRecap: (year: Int) -> Unit = {},
+    onNavigateCommunityThread: (uri: String) -> Unit = {},
+    /** "Make this deck" on a Community request: the Anki + AI import, answering it. */
+    onNavigateMakeDeck: (request: String) -> Unit = {},
     /** Opens the backup menu, from Profile's card or the daily reminder sheet. */
     onBackUpNow: () -> Unit = {},
     onSignOut: () -> Unit = {},
@@ -69,7 +74,7 @@ fun MainScreen(
         scope.launch { pagerState.animateScrollToPage(tab.ordinal) }
     }
 
-    // Wide windows put the destinations down the leading edge instead of across the bottom: four
+    // Wide windows put the destinations down the leading edge instead of across the bottom: five
     // tabs stretched over a landscape tablet leave the content squeezed under a bar it never
     // needed, and the thumb that a bottom bar is designed for isn't where the hand is on a tablet.
     // The rail and the bar are otherwise interchangeable — same tabs, same tags, same callback —
@@ -143,6 +148,14 @@ fun MainScreen(
                         onOpenProfile = onNavigateProfile,
                         onOpenDeck = onNavigateDeckDetail,
                         onOpenSessions = onNavigateSessions,
+                    )
+                    LoopkyTab.COMMUNITY -> CommunityRoute(
+                        navigation = CommunityNavigation(
+                            openThread = onNavigateCommunityThread,
+                            openProfile = onNavigateProfile,
+                            openDeck = onNavigateDeckDetail,
+                            makeDeck = onNavigateMakeDeck,
+                        ),
                     )
                     LoopkyTab.PROFILE -> ProfileRoute(
                         onSignedOut = onSignOut,
