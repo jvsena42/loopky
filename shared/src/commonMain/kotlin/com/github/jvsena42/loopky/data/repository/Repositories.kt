@@ -921,6 +921,12 @@ data class TaggedSubject(
     /** Capped by the indexer — count with [taggersCount], not `taggers.size`. */
     val taggers: List<String>,
     val taggersCount: Int,
+    /**
+     * False when the indexer cut the asked-for label from the subject's tag list (it keeps five),
+     * so [taggersCount] is the subject's total over every label instead. Read
+     * [TagRepository.taggerCounts] where the label's own count matters.
+     */
+    val countIsForLabel: Boolean = true,
 )
 
 /**
@@ -1139,8 +1145,9 @@ interface DiscoveryRepository {
      * Decks tagged with [languageCode]'s language label (`"portuguese"` for `pt-BR`, see
      * [LanguageTags]) come first; when there are fewer than [limit] of them the rest of the network
      * tops the list up, also most-followed first. "Followed" is the tagger count of
-     * [ReservedTags.FOLLOWED] on the manifest, read per deck: the indexer's own popularity sort
-     * counts every label and is gone from newer builds (see `NexusResourceSorting`).
+     * [ReservedTags.FOLLOWED] on the manifest, read off that label's index; the whole tag is
+     * ranked before any manifest is fetched, because the indexer lists it newest-first and its own
+     * popularity sort counts every label and is gone from newer builds (see `NexusResourceSorting`).
      *
      * Never throws — an empty list means nothing to recommend or an unreachable indexer, and the
      * caller hides the section either way rather than claiming the network is empty.

@@ -64,7 +64,8 @@ class DiscoveryRepositoryRecommendedTest {
 
         assertEquals(listOf("many", "few", "none"), ranked.map { it.deck.id })
         assertEquals(listOf(7, 1, 0), ranked.map { it.followerCount })
-        assertEquals(setOf(Tag("portuguese")), tagRepo.taggedRequests.map { it.first }.toSet())
+        // The language index and the follower index, and not the whole network: the language filled the list.
+        assertEquals(setOf(Tag("portuguese"), ReservedTags.FOLLOWED), tagRepo.taggedRequests.map { it.first }.toSet())
     }
 
     @Test
@@ -99,6 +100,39 @@ class DiscoveryRepositoryRecommendedTest {
         assertEquals(listOf("full"), repo.recommendedDecks(null).map { it.deck.id })
     }
 
+    /** On production the most-followed Portuguese deck sat 55th of 57 in the newest-first index. */
+    @Test
+    fun theMostFollowedDeckLeadsWhereverItSitsInTheIndex() = runTest {
+        val newest = (1..150).map { "new$it" }
+        newest.forEach { publish("a", it, followers = null) }
+        publish("b", "oldest-popular", followers = 13)
+        indexed(Tag("portuguese"), *(newest.map { "a" to it } + ("b" to "oldest-popular")).toTypedArray())
+
+        val ranked = repo.recommendedDecks("pt-BR", limit = 6)
+
+        assertEquals("oldest-popular", ranked.first().deck.id)
+        assertEquals(13, ranked.first().followerCount)
+        assertEquals(6, ranked.size)
+    }
+
+    /** The indexer keeps five labels per subject; a deck with more lost its follower count to the total. */
+    @Test
+    fun aCutOffFollowerLabelIsReadExactlyRatherThanFromTheTotal() = runTest {
+        publish("a", "many-tags", followers = null)
+        publish("b", "followed", followers = 3)
+        val manyTags = manifestUri("a", "many-tags")
+        tagRepo.subjectsByTag = tagRepo.subjectsByTag + (
+            ReservedTags.FOLLOWED to tagRepo.subjectsByTag[ReservedTags.FOLLOWED].orEmpty() +
+                TaggedSubject(uri = manyTags, taggers = emptyList(), taggersCount = 9, countIsForLabel = false)
+            )
+        tagRepo.counts = mapOf(manyTags to mapOf(ReservedTags.FOLLOWED to 1))
+        indexed(ReservedTags.DECK, "a" to "many-tags", "b" to "followed")
+
+        val ranked = repo.recommendedDecks(null)
+
+        assertEquals(listOf("followed" to 3, "many-tags" to 1), ranked.map { it.deck.id to it.followerCount })
+    }
+
     @Test
     fun anUnreachableIndexerRecommendsNothingRatherThanThrowing() = runTest {
         // No subjects at all: the fake answers empty, which is the shape a failed read degrades to.
@@ -109,7 +143,10 @@ class DiscoveryRepositoryRecommendedTest {
         val dto = testDeck(id = deckId, authorPubky = author, title = deckId, cardCount = cardCount).toDto()
         pubky.store[manifestUri(author, deckId).value] = loopkyJson.encodeToString(dto)
         if (followers != null) {
-            tagRepo.counts = tagRepo.counts + (manifestUri(author, deckId) to mapOf(ReservedTags.FOLLOWED to followers))
+            val followed =
+                TaggedSubject(uri = manifestUri(author, deckId), taggers = emptyList(), taggersCount = followers)
+            tagRepo.subjectsByTag = tagRepo.subjectsByTag +
+                (ReservedTags.FOLLOWED to tagRepo.subjectsByTag[ReservedTags.FOLLOWED].orEmpty() + followed)
         }
     }
 
