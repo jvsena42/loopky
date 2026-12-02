@@ -486,40 +486,101 @@ class DiscoveryRepositoryImpl(
         DeckPage(decks = kept, nextCursor = skip, hasMore = !exhausted)
     }
 
-    override suspend fun recommendedDecks(languageCode: String?, limit: Int): List<RecommendedDeck> {
-        // forPair leads with the umbrella label; the language's own label is the one after it.
-        val languageTag = LanguageTags.forPair(languageCode, null).drop(1).firstOrNull()
-        val inLanguage = languageTag?.let { rankedByFollowers(it) }.orEmpty()
-        if (inLanguage.size >= limit) return inLanguage.take(limit)
-        val seen = inLanguage.mapTo(mutableSetOf()) { it.deck.authorPubky + "/" + it.deck.id }
-        val others = rankedByFollowers(ReservedTags.DECK)
-            .filterNot { it.deck.authorPubky + "/" + it.deck.id in seen }
-        Log.d(TAG, "recommendedDecks('${languageTag?.value}'): ${inLanguage.size} in language + ${others.size} others")
-        return (inLanguage + others).take(limit)
-    }
+    override suspend fun recommendedDecks(languageCode: String?, limit: Int): List<RecommendedDeck> =
+        coroutineScope {
+            // forPair leads with the umbrella label; the language's own label is the one after it.
+            val languageTag = LanguageTags.forPair(languageCode, null).drop(1).firstOrNull()
+            val followers = async { followerCounts() }
+            val blocked = async { blockedOrEmpty() }
+            val inLanguage = languageTag
+                ?.let { rankedByFollowers(it, followers.await(), blocked.await(), limit, emptySet()) }
+                .orEmpty()
+            if (inLanguage.size >= limit) return@coroutineScope inLanguage
+            val seen = inLanguage.mapTo(mutableSetOf()) { it.deck.pubkyUri.value }
+            val others = rankedByFollowers(
+                ReservedTags.DECK,
+                followers.await(),
+                blocked.await(),
+                limit - inLanguage.size,
+                seen,
+            )
+            Log.d(TAG, "recommendedDecks('${languageTag?.value}'): ${inLanguage.size} in language + ${others.size} others")
+            inLanguage + others
+        }
 
     /**
-     * One page of [tag]'s decks, ranked by their [ReservedTags.FOLLOWED] tagger count. The page is
-     * newest-first, so this ranks a recent sample rather than the whole network: the indexer has no
-     * stable popularity order to page through (see `NexusResourceSorting`).
+     * Manifest URI → follower count, off the [ReservedTags.FOLLOWED] index: its per-label tagger
+     * count is the number of followers, so the network costs a request or two rather than a
+     * `by-uri` read per deck. Only a deck whose label the indexer cut off is read one by one — its
+     * stream count is every label's taggers summed, which ranked one-follower decks at five.
+     * Empty on failure, which ranks everything newest-first.
      */
-    private suspend fun rankedByFollowers(tag: Tag): List<RecommendedDeck> {
-        val decks = runSuspendCatching { decksByTagGlobalPage(tag, RECOMMENDATION_POOL).decks }
+    private suspend fun followerCounts(): Map<String, Int> =
+        runSuspendCatching { allSubjects(ReservedTags.FOLLOWED) }
+            .onFailure { Log.w(TAG, "recommendedDecks: follower index FAILED — ${it.message}") }
+            .getOrDefault(emptyList())
+            .distinctBy { it.uri.value }
+            .mapConcurrently { subject ->
+                val count = if (subject.countIsForLabel) {
+                    subject.taggersCount
+                } else {
+                    runSuspendCatching { tagRepository.taggerCounts(subject.uri)[ReservedTags.FOLLOWED] }
+                        .getOrNull() ?: 0
+                }
+                subject.uri.value to count
+            }
+            .toMap()
+
+    /**
+     * [tag]'s whole index ranked by [followers], newest first among equals, then verified from the
+     * top until [limit] decks pass. Ranking before verifying is the point: the index is ordered
+     * newest-first, and a page of it missed the most-followed decks entirely — on production the
+     * top Portuguese deck sat 55th of 57.
+     */
+    private suspend fun rankedByFollowers(
+        tag: Tag,
+        followers: Map<String, Int>,
+        blocked: Set<String>,
+        limit: Int,
+        exclude: Set<String>,
+    ): List<RecommendedDeck> {
+        val subjects = runSuspendCatching { allSubjects(tag) }
             .onFailure { Log.w(TAG, "recommendedDecks('${tag.value}'): FAILED — ${it.message}") }
             .getOrElse { return emptyList() }
-        return decks
-            // Nothing to study in an empty deck, and an interrupted publish may still be filling.
-            .filter { it.cardCount > 0 && !it.incomplete }
-            .mapConcurrently { deck ->
-                val counts = runSuspendCatching { tagRepository.taggerCounts(deck.pubkyUri) }
-                    .getOrDefault(emptyMap())
-                RecommendedDeck(deck, counts[ReservedTags.FOLLOWED] ?: 0)
+        val ordered = subjects
+            .filter { subject ->
+                val ref = PubkyUris.parseDeckManifest(subject.uri.value)
+                ref != null && ref.authorPubky !in blocked && subject.uri.value !in exclude
             }
-            .sortedWith(
-                compareByDescending<RecommendedDeck> { it.followerCount }
-                    .thenByDescending { it.deck.cardCount }
-                    .thenBy { it.deck.title },
-            )
+            .distinctBy { it.uri.value }
+            .sortedByDescending { followers[it.uri.value] ?: 0 }
+
+        val kept = mutableListOf<RecommendedDeck>()
+        for (batch in ordered.chunked(limit)) {
+            batch
+                .mapConcurrently { subject -> verifiedDeck(subject) }
+                .filterNotNull()
+                // Nothing to study in an empty deck, and an interrupted publish may still be filling.
+                .filter { it.cardCount > 0 && !it.incomplete }
+                .forEach { deck -> kept += RecommendedDeck(deck, followers[deck.pubkyUri.value] ?: 0) }
+            if (kept.size >= limit) break
+        }
+        return kept.take(limit)
+    }
+
+    /** Every subject carrying [tag], newest first, up to [MAX_RECOMMENDATION_SUBJECTS]. Throws like the reads it makes. */
+    private suspend fun allSubjects(tag: Tag): List<TaggedSubject> {
+        val all = mutableListOf<TaggedSubject>()
+        var skip = 0
+        while (skip < MAX_RECOMMENDATION_SUBJECTS) {
+            val page = tagRepository.taggedSubjects(tag, RECOMMENDATION_PAGE, skip, NexusResourceSorting.Timeline)
+            if (page.isEmpty()) break
+            all += page
+            // By what was asked for, as in decksByTagGlobalPage: a page comes back short of
+            // entries the indexer dropped itself.
+            skip += RECOMMENDATION_PAGE
+        }
+        return all
     }
 
     /**
@@ -876,11 +937,11 @@ class DiscoveryRepositoryImpl(
          */
         private const val MAX_REFILL_REQUESTS = 4
 
-        /**
-         * Decks [recommendedDecks] ranks per source. Each costs a manifest fetch and a tagger-count
-         * read, and the empty Study tab waits on them.
-         */
-        private const val RECOMMENDATION_POOL = 24
+        /** One indexer read of a tag [recommendedDecks] ranks; the indexer's own ceiling. */
+        private const val RECOMMENDATION_PAGE = 100
+
+        /** How far into a tag's index [recommendedDecks] reads, so a huge label stays a few requests. */
+        private const val MAX_RECOMMENDATION_SUBJECTS = 500
     }
 }
 

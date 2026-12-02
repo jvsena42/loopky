@@ -210,6 +210,7 @@ class TagRepositoryImpl(
                     uri = PubkyUri(resource.details.uri),
                     taggers = details?.taggers.orEmpty(),
                     taggersCount = details?.taggers_count ?: resource.taggers_count,
+                    countIsForLabel = details != null,
                 )
             }
     }
