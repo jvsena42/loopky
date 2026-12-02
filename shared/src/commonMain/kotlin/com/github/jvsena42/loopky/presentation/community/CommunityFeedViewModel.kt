@@ -170,9 +170,7 @@ class CommunityFeedViewModel(
     fun onDelete(post: CommunityPost) = actions.delete(post)
 
     /** The reader just blocked [pubky] from a report or the author's menu. */
-    fun onAuthorBlocked(pubky: String) {
-        _state.update { s -> s.copy(posts = s.posts.filterNot { it.authorPubky == pubky }) }
-    }
+    fun onAuthorBlocked(pubky: String) = communityRepository.accountBlocked(pubky)
 
     private fun replace(post: CommunityPost) = update(post.uri) { post }
 
@@ -189,6 +187,9 @@ class CommunityFeedViewModel(
             }
             is CommunityChange.Edited -> replace(change.post)
             is CommunityChange.Deleted -> _state.update { s -> s.copy(posts = s.posts.filterNot { it.uri == change.uri }) }
+            is CommunityChange.Blocked -> _state.update { s ->
+                s.copy(posts = s.posts.filterNot { it.authorPubky == change.pubky })
+            }
             is CommunityChange.Replied -> _state.update { s ->
                 s.copy(posts = s.posts.map { if (it.uri == change.parent) it.copy(replyCount = it.replyCount + 1) else it })
             }

@@ -411,6 +411,36 @@ class CommunityViewModelsTest {
     }
 
     @Test
+    fun `a block made in a thread leaves the feed too`() = runTest(main) {
+        community.pages[Triple(CommunityFilter.All, null, null)] = Result.success(
+            CommunityPage(listOf(communityPost("a"), communityPost("b", author = "mallory")), null),
+        )
+        val feedVm = feed()
+        feedVm.onStart()
+        val reply = ThreadNode(communityPost("re", author = "mallory", parent = rootUri), 1, emptyList(), false)
+        val threadVm = thread(ThreadNode(communityPost("root", replyCount = 1), 0, listOf(reply), false))
+        advanceUntilIdle()
+
+        threadVm.onAuthorBlocked("mallory")
+        advanceUntilIdle()
+
+        assertEquals(listOf("a"), feedVm.state.value.posts.map { it.id })
+        val rows = assertIs<CommunityThreadUiState.Content>(threadVm.state.value).rows
+        assertEquals(listOf("root"), rows.map { it.post.id })
+    }
+
+    @Test
+    fun `blocking the root's author hides the thread`() = runTest(main) {
+        val vm = thread()
+        advanceUntilIdle()
+
+        vm.onAuthorBlocked(COMMUNITY_AUTHOR)
+        advanceUntilIdle()
+
+        assertEquals(CommunityThreadUiState.Hidden, vm.state.value)
+    }
+
+    @Test
     fun `a hidden author's thread shows nothing of theirs`() = runTest(main) {
         community.threads[rootUri] = Result.failure(HiddenAccountException(COMMUNITY_AUTHOR))
         val vm = CommunityThreadViewModel(rootUri, community, decks, PubkyEnvironment.Staging)

@@ -73,6 +73,10 @@ class CommunityRepositoryImpl(
     private val _changes = MutableSharedFlow<CommunityChange>(extraBufferCapacity = 8)
     override val changes: SharedFlow<CommunityChange> = _changes.asSharedFlow()
 
+    override fun accountBlocked(pubky: String) {
+        _changes.tryEmit(CommunityChange.Blocked(pubky))
+    }
+
     private val loopkyUsers = mutableMapOf<String, Boolean>()
     private val cacheLock = Mutex()
     private val cacheAccount = AccountStamp(session)

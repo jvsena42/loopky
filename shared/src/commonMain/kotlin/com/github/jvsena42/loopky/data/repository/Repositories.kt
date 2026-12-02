@@ -1350,6 +1350,12 @@ interface CommunityRepository {
      */
     suspend fun ensureFeedRecord(): Result<Unit>
 
+    /**
+     * Tells every Community screen that the user just blocked [pubky], so each drops their posts.
+     * Reporting blocks from a sheet the screens do not share; this is how the others hear of it.
+     */
+    fun accountBlocked(pubky: String)
+
     /** The user's own writes, so a screen can show them before the indexer catches up. */
     val changes: SharedFlow<CommunityChange>
 }
@@ -1360,6 +1366,7 @@ sealed interface CommunityChange {
     data class Replied(val parent: PubkyUri, val reply: CommunityPost) : CommunityChange
     data class Edited(val post: CommunityPost) : CommunityChange
     data class Deleted(val uri: PubkyUri) : CommunityChange
+    data class Blocked(val pubky: String) : CommunityChange
 }
 
 /**
