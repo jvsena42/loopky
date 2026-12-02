@@ -29,6 +29,7 @@
     <string name="home_empty_subtitle">找一个卡组来学习，或者自己创建一个。</string>
     <string name="home_create_first_deck">创建你的第一个卡组</string>
     <string name="home_discover_decks">发现卡组</string>
+    <string name="home_recommended_title">从热门卡组开始</string>
 
     <!-- Decks library -->
     <string name="decks_title">你的卡组</string>

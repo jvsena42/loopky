@@ -28,6 +28,7 @@
     <string name="home_empty_subtitle">Trouve un paquet à étudier ou crée le tien.</string>
     <string name="home_create_first_deck">Crée ton premier paquet</string>
     <string name="home_discover_decks">Découvrir des paquets</string>
+    <string name="home_recommended_title">Paquets populaires pour commencer</string>
 
     <!-- Decks library -->
     <string name="decks_title">Tes paquets</string>

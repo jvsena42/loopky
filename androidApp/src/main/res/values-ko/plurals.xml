@@ -92,4 +92,7 @@
     <plurals name="recap_stat_cards_created">
         <item quantity="other">카드 %1$d장 작성</item>
     </plurals>
+    <plurals name="home_recommended_followers">
+        <item quantity="other">팔로워 %1$d명</item>
+    </plurals>
 </resources>

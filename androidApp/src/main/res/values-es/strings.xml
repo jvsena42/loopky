@@ -28,6 +28,7 @@
     <string name="home_empty_subtitle">Encuentra un mazo para estudiar o crea el tuyo.</string>
     <string name="home_create_first_deck">Crea tu primer mazo</string>
     <string name="home_discover_decks">Descubrir mazos</string>
+    <string name="home_recommended_title">Mazos populares para empezar</string>
 
     <!-- Decks library -->
     <string name="decks_title">Tus mazos</string>

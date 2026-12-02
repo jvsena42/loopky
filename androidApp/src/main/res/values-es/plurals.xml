@@ -153,4 +153,9 @@
         <item quantity="many">%1$d de tarjetas escritas</item>
         <item quantity="other">%1$d tarjetas escritas</item>
     </plurals>
+    <plurals name="home_recommended_followers">
+        <item quantity="one">%1$d seguidor</item>
+        <item quantity="many">%1$d de seguidores</item>
+        <item quantity="other">%1$d seguidores</item>
+    </plurals>
 </resources>
