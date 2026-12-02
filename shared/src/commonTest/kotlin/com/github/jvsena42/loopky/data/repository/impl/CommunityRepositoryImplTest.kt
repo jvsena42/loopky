@@ -311,6 +311,20 @@ class CommunityRepositoryImplTest {
     }
 
     @Test
+    fun `a deleted post kept for its replies stays out of the feed`() = runTest {
+        http.respond(
+            allStream(),
+            posts(
+                post("a1", author = "alice", taggers = listOf("alice")),
+                post("a2", author = "alice", taggers = listOf("alice"), replies = 1, deleted = true),
+            ),
+        )
+        http.respond(allStream(start = 799), "[]")
+
+        assertEquals(listOf("a1"), repo.feed(CommunityFilter.All).getOrThrow().posts.map { it.id })
+    }
+
+    @Test
     fun `a blocked author's thread is refused`() = runTest {
         pubky.store["pubky://$TEST_PUBKY/pub/pubky.app/mutes/bob"] = """{"created_at":1}"""
         http.respond(
@@ -347,6 +361,7 @@ class CommunityRepositoryImplTest {
             replies: Int = 0,
             uniqueTags: Int = 1,
             repliedTo: String? = null,
+            deleted: Boolean = false,
         ): String {
             val community = if (taggers.isEmpty() && taggersCount == 0) {
                 emptyList()
@@ -355,7 +370,7 @@ class CommunityRepositoryImplTest {
             }
             val tags = (community + extra.map { tag(it, listOf(author), 1) }).joinToString(",", "[", "]")
             return """{"details":{"content":"text $id","id":"$id","indexed_at":$indexedAt,"author":"$author",""" +
-                """"kind":"short","uri":"pubky://$author/pub/pubky.app/posts/$id"},""" +
+                """"kind":"short","uri":"pubky://$author/pub/pubky.app/posts/$id","deleted":$deleted},""" +
                 """"counts":{"tags":1,"unique_tags":$uniqueTags,"replies":$replies,"reposts":0},"tags":$tags,""" +
                 """"relationships":{"replied":${repliedTo?.let { "\"$it\"" } ?: "null"}}}"""
         }

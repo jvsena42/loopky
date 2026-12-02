@@ -97,8 +97,11 @@ class CommunityRepositoryImpl(
                     break
                 }
                 // A reply labelled on pubky.app would read as a top-level post here, and only under All.
+                // A deleted post with replies stays indexed as a placeholder: its thread shows it,
+                // the feed does not.
                 val candidates = raw.filter {
                     it.details.author !in hidden &&
+                        !it.details.deleted &&
                         it.relationships.replied == null &&
                         (topicLabel == null || it.hasLabel(topicLabel))
                 }
