@@ -973,7 +973,8 @@ tab is hidden for guests, and every write needs a session.
 - **Threads.** The root by `/v0/post`, then `source=post_replies` ascending, three levels deep like
   pubky.app; a reply at the third level with replies of its own links to a thread of its own. A
   deleted reply that still has replies stays as a placeholder. The user's writes are applied from
-  `CommunityRepository.changes` at once, because the indexer takes seconds to see them.
+  `CommunityRepository.changes` at once, because the indexer takes seconds to see them; a deleted
+  reply carries its parent, so the parent's reply count drops with it.
 - **Deck links** in a post's text (`loopky.app/deck/?author=…&id=…` or `pubky://…/pub/loopky/decks/…`)
   are drawn as deck cards (`CommunityText`). pubky.app's `embed` is not used.
 - **Answering a request.** "Make this deck" opens the Anki + AI import with the request's URI. It
@@ -984,7 +985,9 @@ tab is hidden for guests, and every write needs a session.
   decks, for one made outside the app. Only a request the author put in the Community is answered.
 - **Blocked authors.** A thread whose root is by a hidden account fails with
   `HiddenAccountException` and shows only the blocked notice, as a profile or deck reached by a link
-  does.
+  does. A block made from any community screen (a report blocks) goes through
+  `CommunityRepository.accountBlocked`, so every open feed and thread drops that author at once,
+  and a thread whose root they wrote turns into the notice.
 - **Authors.** Tapping one opens their Loopky profile when they labelled their own profile
   `loopky-user`; otherwise the reader is asked whether to open pubky.app. A failed check offers
   nothing.
