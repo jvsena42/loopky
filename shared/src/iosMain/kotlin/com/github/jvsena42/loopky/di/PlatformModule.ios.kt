@@ -55,6 +55,11 @@ import com.github.jvsena42.loopky.presentation.backup.BackupQuizViewModel
 import com.github.jvsena42.loopky.presentation.backup.BackupReminderViewModel
 import com.github.jvsena42.loopky.presentation.backup.BackupRingViewModel
 import com.github.jvsena42.loopky.presentation.backup.BackupStartViewModel
+import com.github.jvsena42.loopky.presentation.community.CommunityComposerViewModel
+import com.github.jvsena42.loopky.presentation.community.CommunityFeedViewModel
+import com.github.jvsena42.loopky.presentation.community.CommunityText
+import com.github.jvsena42.loopky.presentation.community.CommunityThreadViewModel
+import com.github.jvsena42.loopky.presentation.community.PostSegment
 import com.github.jvsena42.loopky.presentation.decks.DeckDetailViewModel
 import com.github.jvsena42.loopky.presentation.decks.DeckEditorViewModel
 import com.github.jvsena42.loopky.presentation.decks.DecksLibraryViewModel
@@ -238,6 +243,9 @@ object IosDependencies {
     /** Bulk file import. Resolvable now that `MediaProcessor` has an iOS binding. */
     fun bulkImportViewModel(): BulkImportViewModel = koin.get()
 
+    /** The Anki + AI import started from a Community deck request, which the published deck answers. */
+    fun bulkImportViewModelAnswering(request: String): BulkImportViewModel = koin.get { parametersOf(request) }
+
     fun triageViewModel(): TriageViewModel = koin.get()
 
     /**
@@ -296,6 +304,19 @@ object IosDependencies {
     /** [deck] null reports the profile of [accountPubky]; a deck reports the deck and its author. */
     fun reportViewModel(accountPubky: String, deck: Deck?): ReportViewModel =
         koin.get { parametersOf(accountPubky, deck) }
+
+    /** A Community post or reply, by its author and URI. */
+    fun reportPostViewModel(accountPubky: String, postUri: String): ReportViewModel =
+        koin.get { parametersOf(accountPubky, null, postUri) }
+
+    fun communityFeedViewModel(): CommunityFeedViewModel = koin.get()
+
+    fun communityThreadViewModel(uri: String): CommunityThreadViewModel = koin.get { parametersOf(uri) }
+
+    fun communityComposerViewModel(): CommunityComposerViewModel = koin.get()
+
+    /** [CommunityText.segments] for Swift, which cannot call into a Kotlin `object` as tidily. */
+    fun communitySegments(content: String): List<PostSegment> = CommunityText.segments(content)
 
     /**
      * Both parameters are mandatory — the Koin binding reads them with `params.get()`, not

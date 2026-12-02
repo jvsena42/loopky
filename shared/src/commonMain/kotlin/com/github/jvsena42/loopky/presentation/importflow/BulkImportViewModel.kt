@@ -10,6 +10,7 @@ import com.github.jvsena42.loopky.data.anki.ApkgReader
 import com.github.jvsena42.loopky.data.repository.ImportRepository
 import com.github.jvsena42.loopky.domain.model.DraftCardImage
 import com.github.jvsena42.loopky.domain.model.ImportDraft
+import com.github.jvsena42.loopky.domain.model.PubkyUri
 import com.github.jvsena42.loopky.domain.model.Separator
 import com.github.jvsena42.loopky.domain.model.frontBackOf
 import com.github.jvsena42.loopky.platform.MediaProcessor
@@ -37,6 +38,8 @@ import kotlinx.coroutines.launch
 class BulkImportViewModel(
     private val importRepository: ImportRepository,
     private val mediaProcessor: MediaProcessor,
+    /** The Community deck request this import was started from, which the published deck answers. */
+    private val answering: PubkyUri? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow<BulkImportUiState>(BulkImportUiState.Idle)
     val state: StateFlow<BulkImportUiState> = _state.asStateFlow()
@@ -278,6 +281,7 @@ class BulkImportViewModel(
     /** One confirmation for the whole file — the point of the summary. */
     fun onConfirm() {
         _state.value as? BulkImportUiState.Ready ?: return
+        importRepository.answerRequest(answering)
         viewModelScope.launch { _effects.emit(BulkImportEffect.Continue) }
     }
 
