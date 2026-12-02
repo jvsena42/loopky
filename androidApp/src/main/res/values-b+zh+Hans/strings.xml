@@ -27,7 +27,7 @@
     <string name="home_checking_due">正在查看待复习的卡片…</string>
     <string name="home_empty_title">还没有卡组</string>
     <string name="home_empty_subtitle">找一个卡组来学习，或者自己创建一个。</string>
-    <string name="home_create_first_deck">创建你的第一个卡组</string>
+    <string name="home_import_or_ask_ai">从 Anki 导入，或让 AI 来建</string>
     <string name="home_discover_decks">发现卡组</string>
     <string name="home_recommended_title">从热门卡组开始</string>
 

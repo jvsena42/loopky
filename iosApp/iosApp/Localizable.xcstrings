@@ -26085,73 +26085,73 @@
         }
       }
     },
-    "home_create_first_deck": {
+    "home_import_or_ask_ai": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erstelle deinen ersten Stapel"
+            "value": "Aus Anki importieren oder deine KI fragen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create your first deck"
+            "value": "Import from Anki or ask your AI"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crea tu primer mazo"
+            "value": "Importar de Anki o pedírselo a tu IA"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crée ton premier paquet"
+            "value": "Importer depuis Anki ou demander à ton IA"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crea il tuo primo mazzo"
+            "value": "Importa da Anki o chiedi alla tua IA"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "最初のデッキを作成"
+            "value": "Anki から読み込むか AI に頼む"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "첫 덱 만들기"
+            "value": "Anki에서 가져오거나 AI에게 맡기기"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crie seu primeiro baralho"
+            "value": "Importar do Anki ou pedir à sua IA"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tạo bộ thẻ đầu tiên"
+            "value": "Nhập từ Anki hoặc nhờ AI của bạn"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "创建你的第一个卡组"
+            "value": "从 Anki 导入，或让 AI 来建"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "建立你的第一個牌組"
+            "value": "從 Anki 匯入，或讓 AI 來建"
           }
         }
       }

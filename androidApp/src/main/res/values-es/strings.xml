@@ -26,7 +26,7 @@
     <string name="home_checking_due">Comprobando qué hay pendiente…</string>
     <string name="home_empty_title">Aún no hay mazos</string>
     <string name="home_empty_subtitle">Encuentra un mazo para estudiar o crea el tuyo.</string>
-    <string name="home_create_first_deck">Crea tu primer mazo</string>
+    <string name="home_import_or_ask_ai">Importar de Anki o pedírselo a tu IA</string>
     <string name="home_discover_decks">Descubrir mazos</string>
     <string name="home_recommended_title">Mazos populares para empezar</string>
 
