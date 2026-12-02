@@ -1074,7 +1074,7 @@
     <string name="community_filter_me">Moi</string>
     <string name="community_new_post">Nouvelle publication</string>
     <string name="community_empty_all">Aucune publication pour l’instant. Lancez la conversation.</string>
-    <string name="community_empty_friends">Personne que vous suivez mutuellement n’a encore publié.</string>
+    <string name="community_empty_friends">Personne que vous suivez n’a encore publié.</string>
     <string name="community_empty_me">Vous n’avez encore rien publié dans la Communauté.</string>
     <string name="community_empty_topic">Aucune publication sur %1$s pour l’instant.</string>
     <string name="community_load_failed">Impossible d’actualiser la Communauté.</string>

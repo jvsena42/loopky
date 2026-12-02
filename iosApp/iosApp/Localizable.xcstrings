@@ -71650,67 +71650,67 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch hat niemand gepostet, dem du gegenseitig folgst."
+            "value": "Noch hat niemand gepostet, dem du folgst."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nobody you follow mutually has posted yet."
+            "value": "Nobody you follow has posted yet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nadie a quien sigues mutuamente ha publicado aún."
+            "value": "Nadie a quien sigues ha publicado aún."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personne que vous suivez mutuellement n’a encore publié."
+            "value": "Personne que vous suivez n’a encore publié."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuno che segui reciprocamente ha ancora pubblicato."
+            "value": "Nessuno che segui ha ancora pubblicato."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "相互フォローの人はまだ投稿していません。"
+            "value": "フォロー中の人はまだ投稿していません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "서로 팔로우하는 사람이 아직 게시하지 않았어요."
+            "value": "팔로우하는 사람이 아직 게시하지 않았어요."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ninguém que você segue mutuamente publicou ainda."
+            "value": "Ninguém que você segue publicou ainda."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa ai theo dõi lẫn nhau với bạn đăng bài."
+            "value": "Chưa ai bạn theo dõi đăng bài."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你互相关注的人还没有发帖。"
+            "value": "你关注的人还没有发帖。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你互相追蹤的人還沒有發文。"
+            "value": "你追蹤的人還沒有發文。"
           }
         }
       }

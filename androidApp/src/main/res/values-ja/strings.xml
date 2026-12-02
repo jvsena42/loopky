@@ -1129,7 +1129,7 @@
     <string name="community_filter_me">自分</string>
     <string name="community_new_post">新規投稿</string>
     <string name="community_empty_all">まだ投稿がありません。会話を始めましょう。</string>
-    <string name="community_empty_friends">相互フォローの人はまだ投稿していません。</string>
+    <string name="community_empty_friends">フォロー中の人はまだ投稿していません。</string>
     <string name="community_empty_me">まだコミュニティに投稿していません。</string>
     <string name="community_empty_topic">%1$s についての投稿はまだありません。</string>
     <string name="community_load_failed">コミュニティを更新できませんでした。</string>

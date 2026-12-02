@@ -1149,7 +1149,7 @@
     <string name="community_filter_me">Tôi</string>
     <string name="community_new_post">Bài đăng mới</string>
     <string name="community_empty_all">Chưa có bài đăng nào. Hãy bắt đầu trò chuyện.</string>
-    <string name="community_empty_friends">Chưa ai theo dõi lẫn nhau với bạn đăng bài.</string>
+    <string name="community_empty_friends">Chưa ai bạn theo dõi đăng bài.</string>
     <string name="community_empty_me">Bạn chưa đăng gì trong Cộng đồng.</string>
     <string name="community_empty_topic">Chưa có bài đăng nào về %1$s.</string>
     <string name="community_load_failed">Không thể làm mới Cộng đồng.</string>
