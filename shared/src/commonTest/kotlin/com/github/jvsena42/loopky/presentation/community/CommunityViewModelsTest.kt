@@ -359,8 +359,8 @@ class CommunityViewModelsTest {
         advanceUntilIdle()
 
         val previews = vm.deckPreviews.value
-        assertEquals(DeckLinkPreview.Ready("Hiragana", null, 0), previews[DeckLinkPreviews.key("alice", "d1")])
-        assertEquals(DeckLinkPreview.Unavailable, previews[DeckLinkPreviews.key("alice", "missing")])
+        assertEquals(DeckLinkPreview.Ready("Hiragana", null, 0), previews[deckLinkKey("alice", "d1")])
+        assertEquals(DeckLinkPreview.Unavailable, previews[deckLinkKey("alice", "missing")])
     }
 
     // ── review fixes ────────────────────────────────────────────────────

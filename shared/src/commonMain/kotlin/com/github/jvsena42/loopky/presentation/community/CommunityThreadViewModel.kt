@@ -50,7 +50,7 @@ class CommunityThreadViewModel(
     private val actions = CommunityPostActions(communityRepository, environment, viewModelScope, _effects)
     private val decks = DeckLinkPreviews(deckRepository, viewModelScope)
 
-    /** Linked decks, by [DeckLinkPreviews.key]; filled as their cards are drawn. */
+    /** Linked decks, by [deckLinkKey]; filled as their cards are drawn. */
     val deckPreviews: StateFlow<Map<String, DeckLinkPreview>> = decks.previews
     private var loadJob: Job? = null
 
