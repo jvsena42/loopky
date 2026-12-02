@@ -61,7 +61,9 @@ import com.github.jvsena42.loopky.ui.components.LoopkyPullToRefreshBox
 import com.github.jvsena42.loopky.ui.components.errorMessage
 import com.github.jvsena42.loopky.ui.discover.SectionSpinner
 import com.github.jvsena42.loopky.ui.layout.PaneWidth
+import com.github.jvsena42.loopky.ui.layout.ScreenBottomInsetSpacer
 import com.github.jvsena42.loopky.ui.layout.contentPane
+import com.github.jvsena42.loopky.ui.layout.withoutBottom
 import com.github.jvsena42.loopky.ui.theme.LoopkyTheme
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -84,7 +86,7 @@ fun ThreadRoute(uri: String, navigation: CommunityNavigation, onBack: () -> Unit
         onAddTag = viewModel::onAddTag,
         onToggleTag = viewModel::onToggleTag,
         onDelete = viewModel::onDelete,
-        onBlocked = { onBack() },
+        onBlocked = viewModel::onAuthorBlocked,
     )
     content?.deckPicker?.let { picker ->
         DeckPickerSheet(picker, onPick = viewModel::onDeckPicked, onDismiss = viewModel::onDeckPickerDismiss)
@@ -161,7 +163,8 @@ private fun ThreadScreen(
             )
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        // A scrolling list passes under the navigation bar, so only the top bar's edge is padded here.
+        Box(modifier = Modifier.fillMaxSize().padding(padding.withoutBottom())) {
             when (state) {
                 CommunityThreadUiState.Loading -> SectionSpinner(Modifier.align(Alignment.Center))
                 CommunityThreadUiState.Hidden -> BlockedAccountNotice(
@@ -259,6 +262,7 @@ private fun ThreadList(
                 )
             }
         }
+        item(key = "bottom_inset") { ScreenBottomInsetSpacer() }
     }
 }
 

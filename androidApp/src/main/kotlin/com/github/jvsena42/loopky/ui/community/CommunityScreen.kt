@@ -57,6 +57,7 @@ import com.github.jvsena42.loopky.ui.layout.ScreenBottomInsetSpacer
 import com.github.jvsena42.loopky.ui.layout.ScreenTopInsetSpacer
 import com.github.jvsena42.loopky.ui.layout.StatusBarScrim
 import com.github.jvsena42.loopky.ui.layout.contentPane
+import com.github.jvsena42.loopky.ui.layout.screenBottom
 import com.github.jvsena42.loopky.ui.layout.screenSides
 import com.github.jvsena42.loopky.ui.theme.LoopkyTheme
 import org.koin.compose.koinInject
@@ -174,6 +175,7 @@ private fun CommunityScreen(
             contentColor = colors.foregroundOnAccent,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .windowInsetsPadding(WindowInsets.screenBottom)
                 .padding(20.dp)
                 .testTag("community_new_post"),
         )
