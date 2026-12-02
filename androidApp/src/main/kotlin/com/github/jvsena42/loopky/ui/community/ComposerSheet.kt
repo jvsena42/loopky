@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -144,60 +146,73 @@ private fun ComposerContent(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("community_composer")
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .imePadding(),
     ) {
-        Text(
-            text = stringResource(title),
-            fontSize = 20.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = colors.foregroundPrimary,
-        )
-        Column(horizontalAlignment = Alignment.End) {
-            OutlinedTextField(
-                value = text,
-                onValueChange = onTextChange,
-                enabled = !state.isPosting,
-                placeholder = { Text(stringResource(placeholder)) },
-                minLines = 4,
-                maxLines = 10,
-                shape = RoundedCornerShape(14.dp),
-                colors = fieldColors,
-                modifier = Modifier.fillMaxWidth().testTag("community_composer_input"),
-            )
-            CharacterCounter(
-                current = text.trim().length,
-                max = CommunityLimits.MAX_POST_LENGTH,
-                modifier = Modifier.padding(top = 4.dp, end = 4.dp),
-            )
-        }
-        if (state.hasSignInLink) {
+        // Post sits beside the title, pinned above the scrolling form: inside this sheet the keyboard
+        // covers the bottom of the scroll range, so a button under the form could not be reached
+        // while typing.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+        ) {
             Text(
-                text = stringResource(R.string.community_composer_sign_in_link),
-                color = colors.danger,
-                fontSize = 13.sp,
+                text = stringResource(title),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = colors.foregroundPrimary,
+                modifier = Modifier.weight(1f),
+            )
+            LoopkyPrimaryButton(
+                label = stringResource(submit),
+                onClick = onSubmit,
+                enabled = state.canSubmit,
+                loading = state.isPosting,
+                modifier = Modifier.width(IntrinsicSize.Max).testTag("community_composer_submit"),
             )
         }
-        if (state.showsTopics) {
-            TopicPicker(state, fieldColors, onToggleTopic, onTopicInputChange, onAddTopic)
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(horizontalAlignment = Alignment.End) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = onTextChange,
+                    enabled = !state.isPosting,
+                    placeholder = { Text(stringResource(placeholder)) },
+                    minLines = 4,
+                    maxLines = 10,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth().testTag("community_composer_input"),
+                )
+                CharacterCounter(
+                    current = text.trim().length,
+                    max = CommunityLimits.MAX_POST_LENGTH,
+                    modifier = Modifier.padding(top = 4.dp, end = 4.dp),
+                )
+            }
+            if (state.hasSignInLink) {
+                Text(
+                    text = stringResource(R.string.community_composer_sign_in_link),
+                    color = colors.danger,
+                    fontSize = 13.sp,
+                )
+            }
+            if (state.showsTopics) {
+                TopicPicker(state, fieldColors, onToggleTopic, onTopicInputChange, onAddTopic)
+            }
+            state.error?.let { reason ->
+                Text(
+                    text = errorMessage(reason),
+                    color = colors.danger,
+                    fontSize = 13.sp,
+                    modifier = Modifier.testTag("community_composer_error"),
+                )
+            }
         }
-        state.error?.let { reason ->
-            Text(
-                text = errorMessage(reason),
-                color = colors.danger,
-                fontSize = 13.sp,
-                modifier = Modifier.testTag("community_composer_error"),
-            )
-        }
-        LoopkyPrimaryButton(
-            label = stringResource(submit),
-            onClick = onSubmit,
-            enabled = state.canSubmit,
-            loading = state.isPosting,
-            modifier = Modifier.testTag("community_composer_submit"),
-        )
     }
 }
 
