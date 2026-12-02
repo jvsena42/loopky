@@ -26,7 +26,7 @@
     <string name="home_checking_due">Verificando o que há para revisar…</string>
     <string name="home_empty_title">Nenhum baralho ainda</string>
     <string name="home_empty_subtitle">Encontre um baralho para estudar ou crie o seu.</string>
-    <string name="home_create_first_deck">Crie seu primeiro baralho</string>
+    <string name="home_import_or_ask_ai">Importar do Anki ou pedir à sua IA</string>
     <string name="home_discover_decks">Descobrir baralhos</string>
     <string name="home_recommended_title">Baralhos populares para começar</string>
 

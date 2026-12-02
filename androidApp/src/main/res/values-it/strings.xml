@@ -26,7 +26,7 @@
     <string name="home_checking_due">Controllo cosa c\'è da ripassare…</string>
     <string name="home_empty_title">Ancora nessun mazzo</string>
     <string name="home_empty_subtitle">Trova un mazzo da studiare o creane uno tuo.</string>
-    <string name="home_create_first_deck">Crea il tuo primo mazzo</string>
+    <string name="home_import_or_ask_ai">Importa da Anki o chiedi alla tua IA</string>
     <string name="home_discover_decks">Scopri i mazzi</string>
     <string name="home_recommended_title">Mazzi popolari per iniziare</string>
 

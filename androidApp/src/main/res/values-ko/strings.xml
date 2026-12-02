@@ -27,7 +27,7 @@
     <string name="home_checking_due">복습할 카드를 확인하는 중…</string>
     <string name="home_empty_title">아직 덱이 없어요</string>
     <string name="home_empty_subtitle">공부할 덱을 찾거나 직접 만들어 보세요.</string>
-    <string name="home_create_first_deck">첫 덱 만들기</string>
+    <string name="home_import_or_ask_ai">Anki에서 가져오거나 AI에게 맡기기</string>
     <string name="home_discover_decks">덱 탐색하기</string>
     <string name="home_recommended_title">시작하기 좋은 인기 덱</string>
 

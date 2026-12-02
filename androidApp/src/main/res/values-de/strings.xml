@@ -26,7 +26,7 @@
     <string name="home_checking_due">Prüfe, was fällig ist…</string>
     <string name="home_empty_title">Noch keine Stapel</string>
     <string name="home_empty_subtitle">Finde einen Stapel zum Lernen oder erstelle deinen eigenen.</string>
-    <string name="home_create_first_deck">Erstelle deinen ersten Stapel</string>
+    <string name="home_import_or_ask_ai">Aus Anki importieren oder deine KI fragen</string>
     <string name="home_discover_decks">Stapel entdecken</string>
     <string name="home_recommended_title">Beliebte Stapel für den Einstieg</string>
 
