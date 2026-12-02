@@ -1120,6 +1120,7 @@
     <string name="community_composer_topics_full">Höchstens fünf Tags.</string>
     <string name="community_composer_tag_too_long">Ein Tag darf höchstens 20 Zeichen haben.</string>
     <string name="community_composer_tag_reserved">Dieser Tag ist für Loopky reserviert.</string>
+    <string name="community_time_now">jetzt</string>
     <string name="community_reply_lead">Ich habe ein Deck zu deinem Wunsch erstellt:</string>
     <string name="community_reply_prompt_title">Auf den Wunsch antworten?</string>
     <string name="community_reply_prompt_body">Eine Antwort mit %1$s posten, damit die Person es findet.</string>

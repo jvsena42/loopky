@@ -1120,6 +1120,7 @@
     <string name="community_composer_topics_full">Cinco etiquetas como máximo.</string>
     <string name="community_composer_tag_too_long">Una etiqueta puede tener 20 caracteres como máximo.</string>
     <string name="community_composer_tag_reserved">Esa etiqueta está reservada para Loopky.</string>
+    <string name="community_time_now">ahora</string>
     <string name="community_reply_lead">Hice un mazo para tu petición:</string>
     <string name="community_reply_prompt_title">¿Responder a la petición?</string>
     <string name="community_reply_prompt_body">Publica una respuesta con %1$s para que lo encuentre.</string>

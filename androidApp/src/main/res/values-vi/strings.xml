@@ -1195,6 +1195,7 @@
     <string name="community_composer_topics_full">Tối đa năm nhãn.</string>
     <string name="community_composer_tag_too_long">Nhãn chỉ được tối đa 20 ký tự.</string>
     <string name="community_composer_tag_reserved">Nhãn này dành riêng cho Loopky.</string>
+    <string name="community_time_now">vừa xong</string>
     <string name="community_reply_lead">Mình đã tạo một bộ thẻ cho yêu cầu của bạn:</string>
     <string name="community_reply_prompt_title">Trả lời yêu cầu?</string>
     <string name="community_reply_prompt_body">Đăng câu trả lời kèm %1$s để họ tìm thấy.</string>

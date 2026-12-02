@@ -1125,6 +1125,7 @@
     <string name="community_composer_topics_full">最多五个标签。</string>
     <string name="community_composer_tag_too_long">标签最多 20 个字符。</string>
     <string name="community_composer_tag_reserved">这个标签是 Loopky 保留的。</string>
+    <string name="community_time_now">刚刚</string>
     <string name="community_reply_lead">我为你的请求做了一个卡组：</string>
     <string name="community_reply_prompt_title">回复这个请求？</string>
     <string name="community_reply_prompt_body">回复并附上 %1$s，让对方能找到它。</string>

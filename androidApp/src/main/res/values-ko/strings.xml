@@ -1132,6 +1132,7 @@
     <string name="community_composer_topics_full">태그는 최대 5개예요.</string>
     <string name="community_composer_tag_too_long">태그는 최대 20자예요.</string>
     <string name="community_composer_tag_reserved">이 태그는 Loopky 전용이에요.</string>
+    <string name="community_time_now">방금</string>
     <string name="community_reply_lead">요청하신 덱을 만들었어요:</string>
     <string name="community_reply_prompt_title">요청에 답글을 달까요?</string>
     <string name="community_reply_prompt_body">%1$s 덱을 담아 답글을 달아 찾을 수 있게 하세요.</string>

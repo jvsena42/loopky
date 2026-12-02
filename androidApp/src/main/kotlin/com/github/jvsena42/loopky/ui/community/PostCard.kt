@@ -179,13 +179,19 @@ private fun PostHeader(post: CommunityPost, isOwn: Boolean, onAuthor: (String) -
             YouBadge()
         }
         Spacer(Modifier.width(8.dp))
+        val now = System.currentTimeMillis()
         Text(
-            text = DateUtils.getRelativeTimeSpanString(
-                post.indexedAt,
-                System.currentTimeMillis(),
-                DateUtils.MINUTE_IN_MILLIS,
-                DateUtils.FORMAT_ABBREV_RELATIVE,
-            ).toString(),
+            // Under a minute, DateUtils says "0 min. ago".
+            text = if (now - post.indexedAt < DateUtils.MINUTE_IN_MILLIS) {
+                stringResource(R.string.community_time_now)
+            } else {
+                DateUtils.getRelativeTimeSpanString(
+                    post.indexedAt,
+                    now,
+                    DateUtils.MINUTE_IN_MILLIS,
+                    DateUtils.FORMAT_ABBREV_RELATIVE,
+                ).toString()
+            },
             color = colors.foregroundMuted,
             fontSize = 12.sp,
             maxLines = 1,
