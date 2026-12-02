@@ -114,6 +114,9 @@ class CommunityThreadViewModel(
         if (root.isAnswerableRequest) _effects.tryEmit(CommunityEffect.MakeDeck(root.uri))
     }
 
+    /** For Swift: a `Tag` handed back across the bridge arrives as an unreadable object. */
+    fun onToggleTagLabel(post: CommunityPost, label: String) = onToggleTag(post, Tag(label))
+
     fun onToggleTag(post: CommunityPost, tag: Tag) = actions.toggleTag(post, tag, ::update)
 
     fun onAddTag(post: CommunityPost, raw: String) = actions.addTag(post, raw, ::update)

@@ -49,6 +49,9 @@ class CommunityComposerViewModel(
         if (mode is ComposerMode.NewPost && !suggestionsLoaded) loadSuggestions()
     }
 
+    /** For Swift: a `Tag` handed back across the bridge arrives as an unreadable object. */
+    fun startWithTopicLabel(mode: ComposerMode, label: String?) = start(mode, label?.let(::Tag))
+
     private fun loadSuggestions() {
         suggestionsLoaded = true
         viewModelScope.launch {
@@ -64,6 +67,9 @@ class CommunityComposerViewModel(
     fun onTextChange(text: String) {
         _state.update { if (it.isPosting || it.isSent) it else it.copy(text = text, error = null) }
     }
+
+    /** For Swift: a `Tag` handed back across the bridge arrives as an unreadable object. */
+    fun onToggleTopicLabel(label: String) = onToggleTopic(Tag(label))
 
     fun onToggleTopic(topic: Tag) {
         _state.update { s ->
