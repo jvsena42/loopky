@@ -506,6 +506,17 @@ Kotlin lint is detekt (`config/detekt/detekt.yml`, with `detekt-formatting` + `d
   label list is pubky-moderation's `to_tag`, misspelling included (`harassement`). And the sign-in consent starts
   **unticked** and names the Terms of Use: guideline 1.2 needs agreement, which a pre-ticked box
   is not. Architecture.md §7.9.
+- **The Community tab is pubky.app posts the author labelled `loopky-community`, and only the
+  author's label counts.** Nexus streams any post anyone labelled, so `CommunityRepositoryImpl`
+  keeps a post only when its author is among that label's taggers — drop the check and anyone can
+  put anyone's post in the feed. Four things not to undo. The label is **reserved**, written with
+  `putReservedTag`, and a new post whose label fails is deleted again, as a deck request is;
+  replies are never labelled. Topic chips AND on this side, because the indexer ORs `tags`. The
+  request a "Make this deck" import answers travels **only** on the import draft
+  (`ImportRepository.answerRequest`) and is dropped by any new parse or `clear()`, so no other
+  publish can reply to it, and the reply is previewed before it is posted. And a reply or a label
+  on someone else's post makes the account read as Direct in `PubkyAppFootprintReader` — a known
+  gap, written down in Architecture.md §7.11, not a bug to "fix" by loosening the strict rules.
 - **Pubky is the source of truth for published decks.** The app is not offline-first in v1 — repos talk directly to `PubkyClient` and keep only an in-memory cache for the session. A persistent SQLDelight cache may come later. There are no private/local-only decks in v1 (spec §11).
 - **Homeserver layout is fixed.** Decks published under `/pub/loopky/decks/{deckId}/{manifest.json, cards/{n}.json, media/{sha256}.{ext}}`. Cards are stored in **chunk records** (~100 per record, `CHUNK_SIZE` in `DeckDtos.kt`), and the manifest carries a chunk table + `card_count` — **not** a per-card index. Study order is the card's own sparse `ord`, not manifest position. Sync diffs `chunks[].updated_at`. Single-card writes go through `DeckRepository.upsertCard`/`deleteCard`, which own the chunk write and the manifest patch together — never write a chunk without patching the manifest. Full schemas in `docs/Architecture.md §8.0`. Binary media is written raw via the FFI's `put_bytes_with_session`; reads come back Base64-encoded from the FFI transport and are decoded in `MediaRepositoryImpl`.
 - **Card deletes leave holes; a background pass folds them away, and it leaves gaps in the chunk numbering.** `deleteCard` shrinks a chunk's `count` rather than resequencing every later card, so `DeckRepository.compactDeck` reclaims the density off the critical path — one pair of neighbouring chunks at a time, asked for via `BackgroundTasks.scheduleDeckCompaction`, never performed inline. Two traps: a merge is the one chunk write that goes **landing record → manifest → source record** (every other one is chunk-then-manifest), because emptying the source first would leave the manifest pointing at a 404; and folding a pair drops its higher `n`, so the chunk table is **not contiguous** — anything that walks it must read `chunks[].n`, never `0 until chunks.size`. See Architecture.md §8.4.
