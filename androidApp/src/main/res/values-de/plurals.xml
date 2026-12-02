@@ -128,4 +128,12 @@
         <item quantity="one">%1$d Follower</item>
         <item quantity="other">%1$d Follower</item>
     </plurals>
+    <plurals name="community_reply_count">
+        <item quantity="one">%1$d Antwort</item>
+        <item quantity="other">%1$d Antworten</item>
+    </plurals>
+    <plurals name="community_continue_thread">
+        <item quantity="one">Unterhaltung fortsetzen (%1$d Antwort)</item>
+        <item quantity="other">Unterhaltung fortsetzen (%1$d Antworten)</item>
+    </plurals>
 </resources>

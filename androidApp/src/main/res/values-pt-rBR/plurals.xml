@@ -127,4 +127,12 @@
         <item quantity="one">%1$d seguidor</item>
         <item quantity="other">%1$d seguidores</item>
     </plurals>
+    <plurals name="community_reply_count">
+        <item quantity="one">%1$d resposta</item>
+        <item quantity="other">%1$d respostas</item>
+    </plurals>
+    <plurals name="community_continue_thread">
+        <item quantity="one">Continuar conversa (%1$d resposta)</item>
+        <item quantity="other">Continuar conversa (%1$d respostas)</item>
+    </plurals>
 </resources>
