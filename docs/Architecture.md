@@ -932,6 +932,66 @@ connector's page, pubky.app. `SignerRepository` is the whole surface; Settings �
 Nothing records what was approved: the homeserver's grant list is the record, which is also why the
 adoption dashboard cannot count sign-ins Loopky approved.
 
+### 7.11 The Community tab
+
+A forum for discussing what people learn, built from ordinary pubky.app posts so it is also
+readable, and writable, from pubky.app. `CommunityRepository` is the whole surface; the feed,
+a thread and the composer are three ViewModels in `presentation/community/`. Signed-in only: the
+tab is hidden for guests, and every write needs a session.
+
+- **Membership.** A post belongs to the Community when **its author** labelled it
+  `loopky-community` (`ReservedTags.COMMUNITY`, so nobody can type it in a tag field). Nexus
+  lists any post anyone labelled, so the stream is filtered: the author must be among the label's
+  taggers, and a label with more taggers than the stream lists is asked about with
+  `/post/{a}/{id}/taggers/loopky-community`. A stranger labelling someone's post does not put it in
+  the feed. Deck requests and deck announcements carry the label from this release on; older ones
+  are not back-filled.
+- **Filters.** `/v0/stream/posts` with `tags=loopky-community` and `source=all`,
+  `source=friends&observer_id=me` (mutual follows, never the reader's own posts) or
+  `source=author&author_id=me`. A topic chip narrows the feed: Nexus ORs `tags`, so the AND is
+  done here, reading up to four windows of 30 to fill a page. The chips are Discover's topics
+  (`trendingDeckTags`) plus labels on loaded posts. The cursor is the last post's `indexed_at - 1`;
+  an empty read ends the feed.
+- **Hidden accounts.** The same three lists discovery uses: blocks (`BlockedAccounts`), pubky.app's
+  moderation bot (`ModeratorFlags`) and followee reports (`FriendReports`), now Koin singles shared
+  with `DiscoveryRepositoryImpl`. Nexus applies none of them.
+- **Kinds.** Read from the author's own labels: both request labels make a deck request, `loopky-deck`
+  an announcement, anything else a discussion. Reserved and request labels are badges, never chips.
+- **Writes.** `SocialPosts` writes a short post in whichever layout the account is on (§7.7, #616):
+  `posts/{id}` in v0, `posts/{id}/{editId}.json` in v1, where an edit is a new version above the
+  head and a delete removes every version. A new post's community label is written with
+  `putReservedTag`; if it fails the post is deleted again, as a deck request is. Topics (at most
+  five, folded by `TagLabels`) are best-effort. A reply is never labelled. Text is capped at
+  2,000 characters and refuses a sign-in link.
+- **Threads.** The root by `/v0/post`, then `source=post_replies` ascending, three levels deep like
+  pubky.app; a reply at the third level with replies of its own links to a thread of its own. A
+  deleted reply that still has replies stays as a placeholder. The user's writes are applied from
+  `CommunityRepository.changes` at once, because the indexer takes seconds to see them.
+- **Deck links** in a post's text (`loopky.app/deck/?author=…&id=…` or `pubky://…/pub/loopky/decks/…`)
+  are drawn as deck cards (`CommunityText`). pubky.app's `embed` is not used.
+- **Answering a request.** "Make this deck" opens the Anki + AI import with the request's URI. It
+  travels on the import draft (`ImportRepository.answerRequest`) and nowhere else: a new parse or
+  `clear()` drops it, so no other publish can reply to it. When the undo window ends,
+  `PublishDeckViewModel` previews the reply (a localized line and the deck's link) before posting
+  it, then offers the usual announcement. A thread can also answer with one of the reader's own
+  decks, for one made outside the app. Only a request the author put in the Community is answered.
+- **Authors.** Tapping one opens their Loopky profile when they labelled their own profile
+  `loopky-user`; otherwise the reader is asked whether to open pubky.app. A failed check offers
+  nothing.
+- **Reports** reuse §7.9 with a `ReportSubject.OfPost`, which links pubky.app's post page and
+  blocks the author.
+- **Saved feed.** The first visit writes the Community as a pubky.app saved feed, so it shows in
+  pubky.app too. Its id is the spec's content hash, through the FFI's `createTagId` (blake3 of the
+  input, which is split at its first colon and joined back): `/pub/pubky.app/feeds/{id}` in v0,
+  the private `/priv/social/v1/feeds/{id}.json` in v1. `CommunityFeedRecordJvmTest` pins both ids
+  against blake3 computed outside the app.
+- **Delete account and migration.** A community post (short, no embed, the author's
+  `loopky-community` label) and the community feed record count as Loopky's in
+  `LoopkyPubkyAppRecords`; any other feed is another app's. The migrator moves the feed to its v1
+  private path. **Known gap:** a reply, or a label on someone else's post, carries nothing that
+  says Loopky wrote it, so an account that replied or tagged in the Community reads as Direct and is
+  no longer offered the pubky.app delete or Loopky's own migration.
+
 ## 8. Data model & persistence
 
 ### 8.0 Homeserver layout (canonical)
