@@ -2,17 +2,13 @@ package com.github.jvsena42.loopky.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -34,7 +30,6 @@ import com.github.jvsena42.loopky.ui.theme.LoopkyTheme
 @Composable
 fun RecommendedDecksSection(
     decks: List<RecommendedDeckSummary>,
-    isLoading: Boolean,
     columns: Int,
     onDeckClick: (deckId: String, authorPubky: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -50,20 +45,6 @@ fun RecommendedDecksSection(
             fontSize = 18.sp,
             fontWeight = FontWeight.ExtraBold,
         )
-        if (isLoading && decks.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 24.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(
-                    color = colors.accentPrimary,
-                    strokeWidth = 3.dp,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-        }
         decks.chunked(columns).forEach { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -108,7 +89,6 @@ private fun RecommendedDecksSectionPreview() {
                 RecommendedDeckSummary("2", "Verbos irregulares", "b2", 80, 3, "V"),
                 RecommendedDeckSummary("3", "Capitais do mundo", "c3", 195, 0, "🌍"),
             ),
-            isLoading = false,
             columns = 2,
             onDeckClick = { _, _ -> },
             modifier = Modifier

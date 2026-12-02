@@ -98,13 +98,13 @@ struct HomeView: View {
     /// at every width, so the grid takes the screen's column count.
     @ViewBuilder
     private func emptyContent(_ empty: HomeEmptyData) -> some View {
-        if empty.recommendations.isEmpty && !empty.isLoading {
+        // The empty card stands in while the ranking runs and when it finds nothing.
+        if empty.recommendations.isEmpty {
             EmptyStateCard()
             HomeCtaButtons(onImport: onImport, onDiscover: onDiscover)
         } else {
             RecommendedDecksSection(
                 decks: empty.recommendations,
-                isLoading: empty.isLoading,
                 columns: deckGridColumns(widthClass),
                 onOpenDeck: onOpenRecommendedDeck
             )
@@ -149,10 +149,9 @@ enum HomeViewState: Equatable {
     case error(String)
 }
 
-/// The empty state: decks to recommend, most-followed first, and whether they are still loading.
+/// The empty state: decks to recommend, most-followed first.
 struct HomeEmptyData: Equatable {
     var recommendations: [RecommendedDeckData] = []
-    var isLoading: Bool = false
 }
 
 struct RecommendedDeckData: Equatable, Identifiable {

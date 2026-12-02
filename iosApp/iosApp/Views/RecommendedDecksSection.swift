@@ -6,7 +6,6 @@ import Shared
 /// says less than how many people chose the deck.
 struct RecommendedDecksSection: View {
     let decks: [RecommendedDeckData]
-    let isLoading: Bool
     let columns: Int
     let onOpenDeck: (String, String) -> Void
 
@@ -15,12 +14,6 @@ struct RecommendedDecksSection: View {
             Text("home_recommended_title")
                 .font(.system(size: 18, weight: .heavy))
                 .foregroundColor(LoopkyColor.foregroundPrimary)
-            if isLoading && decks.isEmpty {
-                ProgressView()
-                    .tint(LoopkyColor.accentPrimary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 24)
-            }
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: columns),
                 alignment: .leading,

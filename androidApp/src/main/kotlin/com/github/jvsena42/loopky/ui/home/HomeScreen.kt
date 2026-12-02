@@ -169,7 +169,9 @@ private fun HomeScreenContent(
     onRecommendedDeckClick: (String, String) -> Unit,
 ) {
     if (state is HomeUiState.Empty) {
-        if (state.recommendations.isEmpty() && !state.recommendationsLoading) {
+        // The empty card stands in while the ranking runs and when it finds nothing; the grid
+        // replaces it only once there is a deck to show.
+        if (state.recommendations.isEmpty()) {
             HomeEmptyScreen(
                 greetingName = state.identity.labelOrFallback(),
                 onImportClick = onImportClick,
@@ -299,7 +301,6 @@ private fun HomeRecommendedScreen(
         GreetingHeader(name = state.identity.labelOrFallback())
         RecommendedDecksSection(
             decks = state.recommendations,
-            isLoading = state.recommendationsLoading,
             columns = deckGridColumns(),
             onDeckClick = onRecommendedDeckClick,
         )
