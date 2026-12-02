@@ -1420,9 +1420,16 @@ class FakeImportRepository(var draft: ImportDraft? = null) : ImportRepository {
         return row.copy(fields = fields, isValid = front.isNotBlank() || back.isNotBlank())
     }
 
+    var answering: PubkyUri? = null
+    override fun answerRequest(request: PubkyUri?) {
+        answering = request
+    }
+    override fun answeringRequest(): PubkyUri? = answering
+
     override fun clear() {
         clearCount++
         draft = null
+        answering = null
         triageDecisions.clear()
         rowEdits.clear()
         rowImages.clear()

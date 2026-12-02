@@ -1,5 +1,6 @@
 package com.github.jvsena42.loopky.data.repository.impl
 
+import com.github.jvsena42.loopky.data.pubky.CommunityFeedRecord
 import com.github.jvsena42.loopky.data.pubky.LoopkyPubkyAppRecords
 import com.github.jvsena42.loopky.data.pubky.PubkyClient
 import com.github.jvsena42.loopky.data.pubky.PubkyPaths
@@ -134,9 +135,11 @@ class AccountEraser(
                 }
         }
 
-        // 4. Loopky's posts. Uncounted on purpose: a stale post in a feed is untidy rather than a
-        // failed deletion, and a user with a busy feed should not be blocked by one unreadable record.
+        // 4. Loopky's posts and its saved Community feed. Uncounted on purpose: a stale post in a
+        // feed is untidy rather than a failed deletion, and a user with a busy feed should not be
+        // blocked by one unreadable record.
         deleteLoopkyPosts(owner)
+        deleteCommunityFeeds(owner)
 
         // 5. On request, the rest of pubky.app: profile, follows, blocks, labels.
         if (deletePubkyApp) failures += deletePubkyAppRecords(owner, privateRecords(owner), progress)
@@ -215,6 +218,25 @@ class AccountEraser(
     }
 
     /**
+     * The feed record [CommunityFeedRecord] names, in whichever layout holds one. Read first, so an
+     * account that never opened the Community tab sees no delete at all.
+     */
+    private suspend fun deleteCommunityFeeds(owner: String) {
+        val secret = session.current()?.sessionSecret
+        for (layout in listOf(SocialLayout.Legacy, SocialLayout.SocialV1)) {
+            val path = communityFeedPath(owner, layout)
+            val read = when (layout) {
+                SocialLayout.Legacy -> pubky.get(path)
+                SocialLayout.SocialV1 -> secret?.let { pubky.getWithSession(path, it) } ?: continue
+            }
+            if (read.isSuccess || read.exceptionOrNull()?.isNotFound() == false) deleteRecord(path)
+        }
+    }
+
+    private fun communityFeedPath(owner: String, layout: SocialLayout): String =
+        CommunityFeedRecord.path(layout, owner, CommunityFeedRecord.id(layout) { uri, label -> pubky.createTagId(uri, label).getOrThrow() })
+
+    /**
      * Deletes only the records judged Loopky's, never a bare listing: the gate in [erase] ran before
      * steps 1–4, and another Pubky app may have written since. Anything else refuses before a
      * single pubky.app record goes, and a record written after this listing is never deleted.
@@ -252,10 +274,11 @@ class AccountEraser(
      * last one's numbers. The signup token is deliberately not here.
      */
     /**
-     * A migrated user's blocks, under `/priv/social/v1/mutes/`, which only the session can list, and
-     * the migration flag. Anything else under `/priv/social/v1/` is pubky.app's own state
-     * (bookmarks, feeds), so the account used pubky.app and the delete stops. The flag is the
-     * account's whichever app wrote it: the public tree already proved it Loopky's.
+     * A migrated user's blocks, under `/priv/social/v1/mutes/`, which only the session can list, the
+     * migration flag, and Loopky's Community feed. Anything else under `/priv/social/v1/` is
+     * pubky.app's own state (bookmarks, other feeds), so the account used pubky.app and the delete
+     * stops. The flag is the account's whichever app wrote it: the public tree already proved it
+     * Loopky's.
      */
     private suspend fun privateRecords(owner: String): List<String> {
         val secret = session.current()?.sessionSecret ?: return emptyList()
@@ -265,7 +288,10 @@ class AccountEraser(
             .filterNot { it.endsWith("/") }
         val mutes = SocialLayout.SocialV1.mutesRoot(owner)
         val flag = "${root}_migrated.json"
-        if (entries.any { !it.startsWith(mutes) && it != flag }) throw PubkyAppFootprintChangedException(PubkyAppFootprint.Direct)
+        val feed = communityFeedPath(owner, SocialLayout.SocialV1)
+        if (entries.any { !it.startsWith(mutes) && it != flag && it != feed }) {
+            throw PubkyAppFootprintChangedException(PubkyAppFootprint.Direct)
+        }
         return entries
     }
 

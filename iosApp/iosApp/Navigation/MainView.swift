@@ -26,6 +26,9 @@ struct MainView: View {
     /// Leave the guest shell for the sign-in flow.
     var onSignIn: () -> Void = {}
     var onOpenSessions: () -> Void = {}
+    var onOpenCommunityThread: (String) -> Void = { _ in }
+    /// "Make this deck" on a Community request: the Anki + AI import, answering it.
+    var onMakeDeck: (String) -> Void = { _ in }
 
     /// Search is presented over the tabs rather than pushed: it is a way to reach a screen, not a
     /// place in the tab hierarchy, and dismissing it must return to whatever tab asked for it.
@@ -66,7 +69,7 @@ struct MainView: View {
         // floats over the content and samples it, so Loopky only tints it and never repaints it.
         //
         // `.sidebarAdaptable` is the iPad half of #173, and the counterpart of the navigation rail
-        // #140 gave Android on expanded windows: at a regular width the same four destinations
+        // #140 gave Android on expanded windows: at a regular width the same five destinations
         // become a sidebar, with the tab-bar morph and the drag-to-reorder iPad users expect, and
         // at a compact width — an iPhone, or this app in Slide Over — it is an ordinary tab bar.
         // The destinations, their order and their tags are unchanged, so every deeplink and every
@@ -101,6 +104,15 @@ struct MainView: View {
                     onOpenDeck: { deckId, author in onDeckTap(deckId, author) },
                     onSearch: { isSearching = true }
                 )
+            }
+
+            Tab(LoopkyTab.community.title, systemImage: LoopkyTab.community.iconName, value: LoopkyTab.community) {
+                CommunityScreen(navigation: CommunityNavigation(
+                    openThread: onOpenCommunityThread,
+                    openProfile: onOpenProfile,
+                    openDeck: { deckId, author in onDeckTap(deckId, author) },
+                    makeDeck: onMakeDeck
+                ))
             }
 
             Tab(LoopkyTab.profile.title, systemImage: LoopkyTab.profile.iconName, value: LoopkyTab.profile) {

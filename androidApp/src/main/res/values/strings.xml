@@ -1097,7 +1097,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">Can’t find the deck you need?</string>
-    <string name="deck_request_cta_body">Ask for it. Your request goes on Pubky, where deck makers can pick it up.</string>
+    <string name="deck_request_cta_body">Ask for it in the Loopky Community, where deck makers can pick it up.</string>
     <string name="deck_request_cta_button">Request a deck</string>
     <string name="deck_request_title">Request a deck</string>
     <string name="deck_request_body">Say what you want to learn. It’s posted publicly on your Pubky feed, so anyone making decks can see it.</string>
@@ -1146,4 +1146,67 @@
     <string name="force_update_title">Update Loopky</string>
     <string name="force_update_message">This version of Loopky no longer works with the network it connects to. Update to keep using it.</string>
     <string name="force_update_action">Update</string>
+
+    <!-- Community tab -->
+    <string name="nav_tab_community">Community</string>
+    <string name="community_title">Community</string>
+    <string name="community_filter_all">All</string>
+    <string name="community_filter_friends">Friends</string>
+    <string name="community_filter_me">Me</string>
+    <string name="community_new_post">New post</string>
+    <string name="community_empty_all">No posts yet. Start the conversation.</string>
+    <string name="community_empty_friends">Nobody you follow has posted yet.</string>
+    <string name="community_empty_me">You haven’t posted in the Community yet.</string>
+    <string name="community_empty_topic">No posts about %1$s yet.</string>
+    <string name="community_load_failed">Couldn’t refresh the Community.</string>
+    <string name="community_load_more_retry">Couldn’t load more. Try again</string>
+    <string name="community_badge_request">Deck request</string>
+    <string name="community_badge_announcement">New deck</string>
+    <string name="community_make_deck">Make this deck</string>
+    <string name="community_reply">Reply</string>
+    <string name="community_add_tag">Add a tag</string>
+    <string name="community_more">More</string>
+    <string name="community_edit">Edit</string>
+    <string name="community_delete">Delete</string>
+    <string name="community_report">Report</string>
+    <string name="community_cancel">Cancel</string>
+    <string name="community_tag_count">%1$s · %2$d</string>
+    <string name="community_deck_card_untitled">A Loopky deck</string>
+    <string name="community_deck_card_open">Open deck</string>
+    <string name="community_deleted_placeholder">This post was deleted.</string>
+    <string name="community_deleted">Post deleted</string>
+    <string name="community_delete_title">Delete this post?</string>
+    <string name="community_delete_body">It will be removed from Loopky and pubky.app.</string>
+    <string name="community_pubky_app_title">Open on pubky.app?</string>
+    <string name="community_pubky_app_body">%1$s has no Loopky profile. Open their profile on pubky.app?</string>
+    <string name="community_pubky_app_open">Open pubky.app</string>
+    <string name="community_thread_title">Thread</string>
+    <string name="community_back">Back</string>
+    <string name="community_no_replies">No replies yet.</string>
+    <string name="community_answer_with_deck">Answer with one of your decks</string>
+    <string name="community_pick_deck_title">Pick a deck</string>
+    <string name="community_pick_deck_empty">You don’t have any decks yet.</string>
+    <string name="community_composer_new_title">New post</string>
+    <string name="community_composer_reply_title">Reply</string>
+    <string name="community_composer_edit_title">Edit post</string>
+    <string name="community_composer_placeholder">What are you learning?</string>
+    <string name="community_composer_reply_placeholder">Write a reply</string>
+    <string name="community_composer_post">Post</string>
+    <string name="community_composer_reply_submit">Reply</string>
+    <string name="community_composer_save">Save</string>
+    <string name="community_composer_sign_in_link">Sign-in links can’t be posted.</string>
+    <string name="community_composer_topics">TAGS</string>
+    <string name="community_composer_topic_input">Add tags, e.g. kanji, jlpt</string>
+    <string name="community_composer_topic_add">Add</string>
+    <string name="community_composer_topics_full">Five tags at most.</string>
+    <string name="community_composer_tag_too_long">A tag can be 20 characters at most.</string>
+    <string name="community_composer_tag_reserved">That tag is reserved for Loopky.</string>
+    <string name="community_time_now">now</string>
+    <string name="community_reply_lead">I made a deck for your request:</string>
+    <string name="community_reply_prompt_title">Reply to the request?</string>
+    <string name="community_reply_prompt_body">Post a reply with %1$s so they can find it.</string>
+    <string name="community_reply_prompt_confirm">Reply</string>
+    <string name="community_reply_prompt_dismiss">Not now</string>
+    <string name="community_reply_posted">Reply posted</string>
+    <string name="community_reply_failed">Couldn’t post the reply. Your deck is published.</string>
 </resources>

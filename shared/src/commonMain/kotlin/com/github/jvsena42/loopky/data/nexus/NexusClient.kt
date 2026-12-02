@@ -17,6 +17,7 @@ import kotlin.concurrent.Volatile
  * Loopky writes tag records to the user's homeserver in the pubky-app-specs format and Nexus indexes
  * them from there, so reads and writes meet without Loopky running a backend.
  */
+@Suppress("TooManyFunctions")
 class NexusClient(
     private val http: HttpFetcher,
     /**
@@ -267,6 +268,62 @@ class NexusClient(
         }
     }
 
+    /**
+     * One page of `/v0/stream/posts`. [NexusPostStream] carries the source and the ids it needs;
+     * the indexer quietly falls back to `all` when one is missing, so the stream type insists on
+     * them.
+     *
+     * [tags] is ORed by the indexer, at most five. One label on `all` reads a sorted index; any
+     * other combination runs a graph query that can time out, and leaves replies out.
+     *
+     * [start] is the inclusive upper bound on `indexed_at` (timeline order), so the next page asks
+     * for the last post's time minus one.
+     */
+    @Suppress("LongParameterList")
+    suspend fun streamPosts(
+        stream: NexusPostStream,
+        tags: List<String> = emptyList(),
+        viewerId: String? = null,
+        start: Long? = null,
+        limit: Int = DEFAULT_POST_STREAM_LIMIT,
+        ascending: Boolean = false,
+    ): Result<List<NexusPostDto>> = runSuspendCatching {
+        require(tags.size <= MAX_STREAM_TAGS) { "The indexer takes at most $MAX_STREAM_TAGS tags" }
+        val url = buildString {
+            append("$baseUrl/v0/stream/posts?")
+            append(stream.query())
+            if (tags.isNotEmpty()) append("&tags=${tags.joinToString(",") { encodeUriComponent(it) }}")
+            viewerId?.let { append("&viewer_id=${encodeUriComponent(it)}") }
+            start?.let { append("&start=$it") }
+            if (ascending) append("&order=ascending")
+            append("&limit=${limit.coerceIn(1, MAX_POST_STREAM_LIMIT)}")
+        }
+        withIndexerRetry("streamPosts") {
+            loopkyJson.decodeFromString(ListSerializer(NexusPostDto.serializer()), fetch(url).getOrThrow())
+        }
+    }
+
+    /** One post with its counts and labels. Fails with a 404 [HttpError] for a post the indexer does not hold. */
+    suspend fun post(authorId: String, postId: String, viewerId: String? = null): Result<NexusPostDto> =
+        runSuspendCatching {
+            val url = buildString {
+                append("$baseUrl/v0/post/${encodeUriComponent(authorId)}/${encodeUriComponent(postId)}")
+                append("?limit_tags=$MAX_POST_TAGS&limit_taggers=$POST_TAGGERS_LIMIT")
+                viewerId?.let { append("&viewer_id=${encodeUriComponent(it)}") }
+            }
+            withIndexerRetry("post") { loopkyJson.decodeFromString(NexusPostDto.serializer(), fetch(url).getOrThrow()) }
+        }
+
+    /** Whether [tagger] is among the taggers of [label] on one post, however many there are. */
+    suspend fun isPostTaggedBy(authorId: String, postId: String, label: String, tagger: String): Result<Boolean> =
+        runSuspendCatching {
+            val url = "$baseUrl/v0/post/${encodeUriComponent(authorId)}/${encodeUriComponent(postId)}" +
+                "/taggers/${encodeUriComponent(label)}?limit=1&viewer_id=${encodeUriComponent(tagger)}"
+            withIndexerRetry("isPostTaggedBy") {
+                loopkyJson.decodeFromString(NexusTaggersDto.serializer(), fetch(url).getOrThrow()).relationship
+            }
+        }
+
     companion object {
         private const val TAG = "Loopky/Nexus"
         private const val HTTP_BAD_REQUEST = 400
@@ -289,6 +346,13 @@ class NexusClient(
         private const val MAX_USER_TAGGERS_LIMIT = 100
         private const val DEFAULT_FOLLOWS_LIMIT = 60
         private const val MAX_FOLLOWS_LIMIT = 200
+        private const val DEFAULT_POST_STREAM_LIMIT = 20
+
+        /** The indexer's own ceiling on one stream page. */
+        const val MAX_POST_STREAM_LIMIT = 50
+        private const val MAX_STREAM_TAGS = 5
+        private const val MAX_POST_TAGS = 20
+        private const val POST_TAGGERS_LIMIT = 20
     }
 }
 
@@ -372,4 +436,76 @@ data class NexusPostKeyDto(
 data class NexusTaggersDto(
     val users: List<String> = emptyList(),
     val relationship: Boolean = false,
+)
+
+/** Where a post stream reads from, with the ids each source needs. */
+sealed interface NexusPostStream {
+    fun query(): String
+
+    data object All : NexusPostStream {
+        override fun query() = "source=all"
+    }
+
+    /**
+     * Posts by every account [observerId] follows, never their own. Not `source=friends`, which
+     * needs the follow returned.
+     */
+    data class Following(val observerId: String) : NexusPostStream {
+        override fun query() = "source=following&observer_id=${encodeUriComponent(observerId)}"
+    }
+
+    data class Author(val authorId: String) : NexusPostStream {
+        override fun query() = "source=author&author_id=${encodeUriComponent(authorId)}"
+    }
+
+    /** The direct replies to one post; nothing below them. */
+    data class Replies(val authorId: String, val postId: String) : NexusPostStream {
+        override fun query() =
+            "source=post_replies&author_id=${encodeUriComponent(authorId)}&post_id=${encodeUriComponent(postId)}"
+    }
+}
+
+/** One entry of `/v0/stream/posts` or `/v0/post/{author}/{id}` (Nexus `PostView`). */
+@Serializable
+data class NexusPostDto(
+    val details: NexusPostDetailsDto,
+    val counts: NexusPostCountsDto = NexusPostCountsDto(),
+    val tags: List<NexusPostTagDto> = emptyList(),
+    val relationships: NexusPostRelationshipsDto = NexusPostRelationshipsDto(),
+)
+
+@Serializable
+data class NexusPostDetailsDto(
+    val id: String,
+    val author: String,
+    val uri: String,
+    val content: String = "",
+    val kind: String = "",
+    val indexed_at: Long = 0,
+    val deleted: Boolean = false,
+)
+
+@Serializable
+data class NexusPostCountsDto(
+    val tags: Int = 0,
+    val unique_tags: Int = 0,
+    val replies: Int = 0,
+)
+
+/**
+ * One label on a post. [taggers] is capped by the request; [taggers_count] is the real number.
+ * [relationship] is whether the request's `viewer_id` is among them.
+ */
+@Serializable
+data class NexusPostTagDto(
+    val label: String,
+    val taggers: List<String> = emptyList(),
+    val taggers_count: Int = 0,
+    val relationship: Boolean = false,
+)
+
+/** [replied] is the parent's URI on a reply. */
+@Serializable
+data class NexusPostRelationshipsDto(
+    val replied: String? = null,
 )

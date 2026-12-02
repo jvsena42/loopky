@@ -95,4 +95,10 @@
     <plurals name="home_recommended_followers">
         <item quantity="other">%1$d người theo dõi</item>
     </plurals>
+    <plurals name="community_reply_count">
+        <item quantity="other">%1$d câu trả lời</item>
+    </plurals>
+    <plurals name="community_continue_thread">
+        <item quantity="other">Xem tiếp (%1$d câu trả lời)</item>
+    </plurals>
 </resources>

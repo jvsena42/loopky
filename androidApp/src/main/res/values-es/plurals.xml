@@ -158,4 +158,14 @@
         <item quantity="many">%1$d de seguidores</item>
         <item quantity="other">%1$d seguidores</item>
     </plurals>
+    <plurals name="community_reply_count">
+        <item quantity="one">%1$d respuesta</item>
+        <item quantity="many">%1$d de respuestas</item>
+        <item quantity="other">%1$d respuestas</item>
+    </plurals>
+    <plurals name="community_continue_thread">
+        <item quantity="one">Seguir la conversación (%1$d respuesta)</item>
+        <item quantity="many">Seguir la conversación (%1$d de respuestas)</item>
+        <item quantity="other">Seguir la conversación (%1$d respuestas)</item>
+    </plurals>
 </resources>

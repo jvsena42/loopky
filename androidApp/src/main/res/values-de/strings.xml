@@ -1016,7 +1016,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">Du findest nicht den Stapel, den du brauchst?</string>
-    <string name="deck_request_cta_body">Frag danach. Deine Anfrage landet auf Pubky, wo Leute, die Stapel erstellen, sie aufgreifen können.</string>
+    <string name="deck_request_cta_body">Frag in der Loopky Community danach, wo Leute, die Stapel erstellen, sie aufgreifen können.</string>
     <string name="deck_request_cta_button">Stapel anfragen</string>
     <string name="deck_request_title">Stapel anfragen</string>
     <string name="deck_request_body">Sag, was du lernen willst. Die Anfrage wird öffentlich in deinem Pubky-Feed gepostet, damit alle, die Stapel erstellen, sie sehen.</string>
@@ -1065,4 +1065,67 @@
     <string name="force_update_title">Loopky aktualisieren</string>
     <string name="force_update_message">Diese Version von Loopky funktioniert nicht mehr mit dem Netzwerk, mit dem sie sich verbindet. Aktualisiere Loopky, um es weiter zu nutzen.</string>
     <string name="force_update_action">Aktualisieren</string>
+
+    <!-- Community tab -->
+    <string name="nav_tab_community">Community</string>
+    <string name="community_title">Community</string>
+    <string name="community_filter_all">Alle</string>
+    <string name="community_filter_friends">Freunde</string>
+    <string name="community_filter_me">Ich</string>
+    <string name="community_new_post">Neuer Beitrag</string>
+    <string name="community_empty_all">Noch keine Beiträge. Fang das Gespräch an.</string>
+    <string name="community_empty_friends">Noch hat niemand gepostet, dem du folgst.</string>
+    <string name="community_empty_me">Du hast noch nichts in der Community gepostet.</string>
+    <string name="community_empty_topic">Noch keine Beiträge zu %1$s.</string>
+    <string name="community_load_failed">Die Community konnte nicht aktualisiert werden.</string>
+    <string name="community_load_more_retry">Mehr laden fehlgeschlagen. Erneut versuchen</string>
+    <string name="community_badge_request">Deck-Wunsch</string>
+    <string name="community_badge_announcement">Neues Deck</string>
+    <string name="community_make_deck">Dieses Deck erstellen</string>
+    <string name="community_reply">Antworten</string>
+    <string name="community_add_tag">Tag hinzufügen</string>
+    <string name="community_more">Mehr</string>
+    <string name="community_edit">Bearbeiten</string>
+    <string name="community_delete">Löschen</string>
+    <string name="community_report">Melden</string>
+    <string name="community_cancel">Abbrechen</string>
+    <string name="community_tag_count">%1$s · %2$d</string>
+    <string name="community_deck_card_untitled">Ein Loopky-Deck</string>
+    <string name="community_deck_card_open">Deck öffnen</string>
+    <string name="community_deleted_placeholder">Dieser Beitrag wurde gelöscht.</string>
+    <string name="community_deleted">Beitrag gelöscht</string>
+    <string name="community_delete_title">Diesen Beitrag löschen?</string>
+    <string name="community_delete_body">Er wird aus Loopky und pubky.app entfernt.</string>
+    <string name="community_pubky_app_title">Auf pubky.app öffnen?</string>
+    <string name="community_pubky_app_body">%1$s hat kein Loopky-Profil. Das Profil auf pubky.app öffnen?</string>
+    <string name="community_pubky_app_open">pubky.app öffnen</string>
+    <string name="community_thread_title">Unterhaltung</string>
+    <string name="community_back">Zurück</string>
+    <string name="community_no_replies">Noch keine Antworten.</string>
+    <string name="community_answer_with_deck">Mit einem deiner Decks antworten</string>
+    <string name="community_pick_deck_title">Deck auswählen</string>
+    <string name="community_pick_deck_empty">Du hast noch keine Decks.</string>
+    <string name="community_composer_new_title">Neuer Beitrag</string>
+    <string name="community_composer_reply_title">Antworten</string>
+    <string name="community_composer_edit_title">Beitrag bearbeiten</string>
+    <string name="community_composer_placeholder">Was lernst du gerade?</string>
+    <string name="community_composer_reply_placeholder">Antwort schreiben</string>
+    <string name="community_composer_post">Posten</string>
+    <string name="community_composer_reply_submit">Antworten</string>
+    <string name="community_composer_save">Speichern</string>
+    <string name="community_composer_sign_in_link">Anmeldelinks können nicht gepostet werden.</string>
+    <string name="community_composer_topics">TAGS</string>
+    <string name="community_composer_topic_input">Tags hinzufügen, z. B. kanji, jlpt</string>
+    <string name="community_composer_topic_add">Hinzufügen</string>
+    <string name="community_composer_topics_full">Höchstens fünf Tags.</string>
+    <string name="community_composer_tag_too_long">Ein Tag darf höchstens 20 Zeichen haben.</string>
+    <string name="community_composer_tag_reserved">Dieser Tag ist für Loopky reserviert.</string>
+    <string name="community_time_now">jetzt</string>
+    <string name="community_reply_lead">Ich habe ein Deck zu deinem Wunsch erstellt:</string>
+    <string name="community_reply_prompt_title">Auf den Wunsch antworten?</string>
+    <string name="community_reply_prompt_body">Eine Antwort mit %1$s posten, damit die Person es findet.</string>
+    <string name="community_reply_prompt_confirm">Antworten</string>
+    <string name="community_reply_prompt_dismiss">Jetzt nicht</string>
+    <string name="community_reply_posted">Antwort gepostet</string>
+    <string name="community_reply_failed">Die Antwort konnte nicht gepostet werden. Dein Deck ist veröffentlicht.</string>
 </resources>

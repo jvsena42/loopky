@@ -774,7 +774,7 @@ class DiscoveryRepositoryImplTest {
     }
 
     @Test
-    fun `announceDeck tags the post with the deck topics and loopky-deck`() = runTest {
+    fun `announceDeck tags the post with the deck topics and its reserved labels`() = runTest {
         val deck = testDeck(id = "d1", tags = listOf(Tag("kanji"), Tag("japanese")))
 
         val postUri = repo.announceDeck(
@@ -787,7 +787,7 @@ class DiscoveryRepositoryImplTest {
             listOf(postUri to Tag("kanji"), postUri to Tag("japanese")),
             tagRepo.putTags,
         )
-        assertEquals(listOf(postUri to ReservedTags.DECK), tagRepo.putReservedTags)
+        assertEquals(listOf(postUri to ReservedTags.DECK, postUri to ReservedTags.COMMUNITY), tagRepo.putReservedTags)
     }
 
     @Test

@@ -47,4 +47,27 @@ internal object PostIds {
             }
         }
     }
+
+    /** The microsecond timestamp [id] encodes, or null when it is not a 13-character id. */
+    fun decode(id: String): Long? {
+        if (id.length != ID_LENGTH) return null
+        var value = 0L
+        var bits = 0
+        for (char in id) {
+            val digit = CROCKFORD.indexOf(char.uppercaseChar()).takeIf { it >= 0 } ?: return null
+            value = (value shl BITS_PER_CHAR) or digit.toLong()
+            bits += BITS_PER_CHAR
+        }
+        // The last character carries one bit of the timestamp and four of padding.
+        return value ushr (bits - ID_BYTES * BYTE_BITS)
+    }
+
+    /**
+     * An id for a new version of a post whose newest is [head]: now, or just above [head] when a
+     * faster clock wrote that one. A version below the head would never be read as the newest.
+     */
+    fun above(head: String?, nowMicros: Long): String {
+        val floor = head?.let(::decode)?.plus(1) ?: return create(nowMicros)
+        return create(maxOf(nowMicros, floor))
+    }
 }
