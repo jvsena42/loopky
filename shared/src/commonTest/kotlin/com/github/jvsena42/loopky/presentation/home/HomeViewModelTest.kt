@@ -322,7 +322,7 @@ class HomeViewModelTest {
         val effects = collectEffects(vm)
         advanceUntilIdle()
 
-        vm.onRecommendedDeckClick("popular")
+        vm.onRecommendedDeckClick("popular", "author1")
         advanceUntilIdle()
 
         assertEquals<HomeEffect>(HomeEffect.NavigateDeck("popular", "author1"), effects.last())
@@ -331,6 +331,9 @@ class HomeViewModelTest {
     /** A reload fires on every deck change; re-ranking the network each time would be the slow part twice. */
     @Test
     fun recommendationsAreFetchedOncePerSession() = runTest {
+        discoveryRepo.recommended = listOf(
+            RecommendedDeck(testDeck(id = "popular", authorPubky = "author1", cardCount = 30), followerCount = 9),
+        )
         val vm = viewModel()
         advanceUntilIdle()
 

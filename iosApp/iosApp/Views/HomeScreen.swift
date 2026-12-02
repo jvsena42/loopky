@@ -29,7 +29,7 @@ struct HomeScreen: View {
             onStartStudy: { viewModel?.onStartStudyClick() },
             onOpenDeck: { viewModel?.onDeckClick(deckId: $0) },
             onSeeAllDecks: { viewModel?.onSeeAllDecksClick() },
-            onOpenRecommendedDeck: { viewModel?.onRecommendedDeckClick(deckId: $0) },
+            onOpenRecommendedDeck: { viewModel?.onRecommendedDeckClick(deckId: $0, authorPubky: $1) },
             recapYear: uiState?.recapYear?.intValue,
             onOpenRecap: { viewModel?.onRecapClick() },
             onDismissRecap: { viewModel?.onRecapDismiss() }
@@ -57,7 +57,7 @@ struct HomeScreen: View {
             return .empty(HomeEmptyData(
                 recommendations: empty.recommendations.map { deck in
                     RecommendedDeckData(
-                        id: deck.id,
+                        deckId: deck.id,
                         title: deck.title,
                         cardCount: Int(deck.cardCount),
                         followerCount: Int(deck.followerCount),
