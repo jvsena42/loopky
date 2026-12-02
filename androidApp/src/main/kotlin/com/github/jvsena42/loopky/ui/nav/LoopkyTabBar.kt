@@ -67,7 +67,8 @@ fun LoopkyTabBar(
                 },
                 colors = ShortNavigationBarItemDefaults.colors(
                     selectedIconColor = colors.foregroundOnAccent,
-                    selectedTextColor = colors.foregroundOnAccent,
+                    selectedTextColorTopIconPosition = colors.foregroundOnAccent,
+                    selectedTextColorStartIconPosition = colors.foregroundOnAccent,
                     selectedIndicatorColor = colors.accentPrimary,
                     unselectedIconColor = colors.navBarInactive,
                     unselectedTextColor = colors.navBarInactive,
