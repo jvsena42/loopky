@@ -56,7 +56,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * The report sheet for a profile ([deck] null) or a deck. It says before sending that the report
+ * The report sheet for a profile ([deck] null), a deck, or a Community post. It says before sending that the report
  * also blocks the account, and hands [onSent] whether that block landed (#577).
  */
 @Composable
@@ -65,9 +65,11 @@ fun ReportSheetHost(
     deck: Deck?,
     onDismiss: () -> Unit,
     onSent: (blocked: Boolean) -> Unit,
+    /** A Community post's URI, when the post is what is reported rather than its author. */
+    postUri: String? = null,
 ) {
-    val viewModel = koinViewModel<ReportViewModel>(key = "report:$accountPubky:${deck?.id}") {
-        parametersOf(accountPubky, deck)
+    val viewModel = koinViewModel<ReportViewModel>(key = "report:$accountPubky:${deck?.id}:$postUri") {
+        parametersOf(accountPubky, deck, postUri)
     }
     val currentOnSent by rememberUpdatedState(onSent)
     LaunchedEffect(viewModel) {

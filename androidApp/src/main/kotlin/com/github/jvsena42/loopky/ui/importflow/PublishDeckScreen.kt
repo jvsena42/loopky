@@ -70,6 +70,7 @@ import com.github.jvsena42.loopky.presentation.importflow.PublishDeckEffect
 import com.github.jvsena42.loopky.presentation.importflow.PublishDeckUiState
 import com.github.jvsena42.loopky.presentation.importflow.PublishDeckViewModel
 import com.github.jvsena42.loopky.presentation.importflow.PublishError
+import com.github.jvsena42.loopky.ui.community.RequestReplyDialog
 import com.github.jvsena42.loopky.ui.components.AddTagSheet
 import com.github.jvsena42.loopky.ui.components.CharacterCounter
 import com.github.jvsena42.loopky.ui.components.DeckStudyOptions
@@ -124,12 +125,20 @@ fun PublishDeckRoute(
                 is PublishDeckEffect.Published -> currentPublished(effect.deckId)
                 PublishDeckEffect.Shared -> context.toast(R.string.share_prompt_posted)
                 PublishDeckEffect.ShareFailed -> context.toast(R.string.share_prompt_failed)
-                PublishDeckEffect.RequestReplied, PublishDeckEffect.RequestReplyFailed -> Unit
+                PublishDeckEffect.RequestReplied -> context.toast(R.string.community_reply_posted)
+                PublishDeckEffect.RequestReplyFailed -> context.toast(R.string.community_reply_failed)
             }
         }
     }
 
     val state by viewModel.state.collectAsStateWithLifecycle()
+    state.requestReply?.let { prompt ->
+        RequestReplyDialog(
+            prompt = prompt,
+            onConfirm = viewModel::onRequestReplyConfirm,
+            onDismiss = viewModel::onRequestReplyDismiss,
+        )
+    }
     PublishDeckScreen(
         state = state,
         onTitleChanged = viewModel::onTitleChanged,
@@ -805,7 +814,8 @@ private fun PublishedContent(
         Spacer(Modifier.height(10.dp))
 
         // The share prompt replaces Done/Undo rather than stacking a dialog over them: by the
-        // time it appears the undo window is over, so those two controls are spent (#39).
+        // time it appears the undo window is over, so those two controls are spent (#39). The
+        // request reply's dialog hides them for the same reason.
         val prompt = state.sharePrompt
         if (prompt != null) {
             SharePromptBody(
@@ -827,7 +837,7 @@ private fun PublishedContent(
                 enabled = !prompt.isPosting,
                 modifier = Modifier.testTag("share_prompt_dismiss"),
             )
-        } else {
+        } else if (state.requestReply == null) {
             // Done button
             LoopkyPrimaryButton(
                 label = stringResource(R.string.publish_done),
