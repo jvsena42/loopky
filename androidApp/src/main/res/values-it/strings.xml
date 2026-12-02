@@ -1114,10 +1114,10 @@
     <string name="community_composer_reply_submit">Rispondi</string>
     <string name="community_composer_save">Salva</string>
     <string name="community_composer_sign_in_link">I link di accesso non possono essere pubblicati.</string>
-    <string name="community_composer_topics">ARGOMENTI</string>
-    <string name="community_composer_topic_input">Aggiungi un argomento</string>
+    <string name="community_composer_topics">TAG</string>
+    <string name="community_composer_topic_input">Aggiungi tag, es. kanji</string>
     <string name="community_composer_topic_add">Aggiungi</string>
-    <string name="community_composer_topics_full">Al massimo cinque argomenti.</string>
+    <string name="community_composer_topics_full">Al massimo cinque tag.</string>
     <string name="community_reply_lead">Ho creato un mazzo per la tua richiesta:</string>
     <string name="community_reply_prompt_title">Rispondere alla richiesta?</string>
     <string name="community_reply_prompt_body">Pubblica una risposta con %1$s così potrà trovarlo.</string>

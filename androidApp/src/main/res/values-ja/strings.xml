@@ -1169,10 +1169,10 @@
     <string name="community_composer_reply_submit">返信</string>
     <string name="community_composer_save">保存</string>
     <string name="community_composer_sign_in_link">サインインリンクは投稿できません。</string>
-    <string name="community_composer_topics">トピック</string>
-    <string name="community_composer_topic_input">トピックを追加</string>
+    <string name="community_composer_topics">タグ</string>
+    <string name="community_composer_topic_input">タグを追加（例: kanji）</string>
     <string name="community_composer_topic_add">追加</string>
-    <string name="community_composer_topics_full">トピックは5つまでです。</string>
+    <string name="community_composer_topics_full">タグは5つまでです。</string>
     <string name="community_reply_lead">リクエストに応えてデッキを作りました：</string>
     <string name="community_reply_prompt_title">リクエストに返信しますか？</string>
     <string name="community_reply_prompt_body">%1$s を添えて返信し、相手に見つけてもらいましょう。</string>
