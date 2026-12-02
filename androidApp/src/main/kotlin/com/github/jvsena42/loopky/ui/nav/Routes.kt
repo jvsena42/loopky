@@ -70,6 +70,9 @@ object Routes {
 
     /** Bulk file import: summary + one confirm, not the swipe queue (spec §5.4). */
     const val IMPORT_BULK = "import/bulk"
+
+    /** [IMPORT_BULK]'s destination; `request` is the Community request a "Make this deck" answers. */
+    const val IMPORT_BULK_ROUTE = "import/bulk?request={request}"
     const val IMPORT_TRIAGE = "import/triage"
     const val IMPORT_TRIAGE_EDIT = "import/triage/edit/{rowIndex}"
     const val IMPORT_PUBLISH = "import/publish"
@@ -103,6 +106,8 @@ object Routes {
 
     const val RECAP = "recap/{year}"
 
+    const val COMMUNITY_THREAD = "community/thread?uri={uri}"
+
     /** [Routes.SETTINGS]'s `focus` value for the Unsplash access key row. */
     const val SETTINGS_FOCUS_UNSPLASH = "unsplash"
 
@@ -122,6 +127,11 @@ object Routes {
         "follows/" + Uri.encode(pubky) + "/" + source.name.lowercase()
 
     fun recap(year: Int) = "recap/$year"
+
+    /** A post URI carries slashes and a scheme, so it travels encoded as a query argument. */
+    fun communityThread(uri: String) = "community/thread?uri=" + Uri.encode(uri)
+
+    fun makeDeck(request: String) = "import/bulk?request=" + Uri.encode(request)
 
     /** Labels are sanitized to lowercase with no whitespace, but encode anyway — they are free text. */
     fun tagBrowse(tag: String) = "tag/" + Uri.encode(tag)

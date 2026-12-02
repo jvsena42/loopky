@@ -252,7 +252,7 @@ struct AgentPromptCard: View {
 }
 
 /// Wraps its children onto as many rows as the width needs, like Compose's `FlowRow`.
-private struct ChipFlow: Layout {
+struct ChipFlow: Layout {
     var spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

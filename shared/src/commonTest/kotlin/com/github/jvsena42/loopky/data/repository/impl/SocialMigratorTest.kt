@@ -1,5 +1,7 @@
 package com.github.jvsena42.loopky.data.repository.impl
 
+import com.github.jvsena42.loopky.data.pubky.CommunityFeedRecord
+import com.github.jvsena42.loopky.data.pubky.FeedDto
 import com.github.jvsena42.loopky.data.pubky.ProfileDto
 import com.github.jvsena42.loopky.data.pubky.SocialEpoch
 import com.github.jvsena42.loopky.data.pubky.SocialEpochs
@@ -16,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class SocialMigratorTest {
@@ -84,6 +87,21 @@ class SocialMigratorTest {
         assertTrue(v1.tag(owner, pubky.createTagId(deck, "loopky-deck").getOrThrow()) in pubky.store)
         assertTrue(pubky.store.keys.containsAll(listOf(v0.profile(owner), v0.follow(owner, FRIEND))), "v0 stays")
         assertEquals(SocialEpoch.V1, epochs.of(owner))
+    }
+
+    @Test
+    fun theCommunityFeedMovesToItsPrivateV1Record() = runTest {
+        loopkyAccount()
+        val hashId = { uri: String, label: String -> pubky.createTagId(uri, label).getOrThrow() }
+        val v0Feed = CommunityFeedRecord.path(v0, owner, CommunityFeedRecord.id(v0, hashId))
+        pubky.store[v0Feed] = loopkyJson.encodeToString(FeedDto.serializer(), CommunityFeedRecord.body(42L))
+
+        assertIs<MigrationOutcome.Migrated>(migrator.migrate(session))
+
+        val v1Feed = CommunityFeedRecord.path(v1, owner, CommunityFeedRecord.id(v1, hashId))
+        assertTrue(v1Feed.contains("/priv/social/v1/feeds/"), v1Feed)
+        val moved = loopkyJson.decodeFromString(FeedDto.serializer(), pubky.store.getValue(v1Feed))
+        assertEquals(CommunityFeedRecord.body(42L), moved)
     }
 
     @Test

@@ -97,4 +97,10 @@
     <plurals name="home_recommended_followers">
         <item quantity="other">%1$d 位关注者</item>
     </plurals>
+    <plurals name="community_reply_count">
+        <item quantity="other">%1$d 条回复</item>
+    </plurals>
+    <plurals name="community_continue_thread">
+        <item quantity="other">继续查看（%1$d 条回复）</item>
+    </plurals>
 </resources>

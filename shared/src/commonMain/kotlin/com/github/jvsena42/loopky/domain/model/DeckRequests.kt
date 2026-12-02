@@ -30,5 +30,8 @@ object DeckRequests {
      * Whatever follows the first blank line is the request verbatim, which is what a reader of the
      * tag parses out without knowing which language the lead was in.
      */
-    fun compose(lead: String, request: String): String = "${lead.trim()}\n\n${request.trim()}"
+    fun compose(lead: String, request: String): String = "${lead.trim()}$LEAD_SEPARATOR${request.trim()}"
+
+    /** What splits the localized lead from the request in [compose]. */
+    const val LEAD_SEPARATOR = "\n\n"
 }

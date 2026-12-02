@@ -46,6 +46,22 @@ class PostIdsTest {
         assertTrue(id.none { it in "ILOU" }, "Crockford excludes I, L, O and U: $id")
     }
 
+    @Test
+    fun `decode reads back what create wrote`() {
+        val micros = 1_755_500_123_456_789L
+        assertEquals(micros, PostIds.decode(PostIds.create(micros)))
+        assertEquals(null, PostIds.decode("short"))
+        assertEquals(null, PostIds.decode("0033S7HHWWWU0"))
+    }
+
+    @Test
+    fun `an edit id is never at or below the head it follows`() {
+        val head = PostIds.create(2_000_000L)
+        assertEquals(PostIds.create(3_000_000L), PostIds.above(head, nowMicros = 3_000_000L))
+        assertEquals(PostIds.create(2_000_001L), PostIds.above(head, nowMicros = 1_000_000L))
+        assertEquals(PostIds.create(5L), PostIds.above(null, nowMicros = 5L))
+    }
+
     /** Straight MSB-first Crockford decode of the leading 64 bits — the inverse of the encoder. */
     private fun decode(id: String): Long {
         val alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"

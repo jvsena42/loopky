@@ -1091,7 +1091,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">找不到需要的牌組？</string>
-    <string name="deck_request_cta_body">提出請求吧。你的請求會發布到 Pubky，製作牌組的人可以看到並接手。</string>
+    <string name="deck_request_cta_body">在 Loopky 社群提出請求吧，製作牌組的人可以看到並接手。</string>
     <string name="deck_request_cta_button">請求牌組</string>
     <string name="deck_request_title">請求牌組</string>
     <string name="deck_request_body">說說你想學什麼。它會公開發布到你的 Pubky 動態，所有製作牌組的人都看得到。</string>
@@ -1140,4 +1140,67 @@
     <string name="force_update_title">更新 Loopky</string>
     <string name="force_update_message">此版本的 Loopky 已無法與其連線的網路搭配使用。請更新以繼續使用。</string>
     <string name="force_update_action">更新</string>
+
+    <!-- Community tab -->
+    <string name="nav_tab_community">社群</string>
+    <string name="community_title">社群</string>
+    <string name="community_filter_all">全部</string>
+    <string name="community_filter_friends">好友</string>
+    <string name="community_filter_me">我</string>
+    <string name="community_new_post">發文</string>
+    <string name="community_empty_all">還沒有貼文。來開啟話題吧。</string>
+    <string name="community_empty_friends">你追蹤的人還沒有發文。</string>
+    <string name="community_empty_me">你還沒有在社群發文。</string>
+    <string name="community_empty_topic">還沒有關於 %1$s 的貼文。</string>
+    <string name="community_load_failed">無法重新整理社群。</string>
+    <string name="community_load_more_retry">無法載入更多。重試</string>
+    <string name="community_badge_request">卡組請求</string>
+    <string name="community_badge_announcement">新卡組</string>
+    <string name="community_make_deck">製作這個卡組</string>
+    <string name="community_reply">回覆</string>
+    <string name="community_add_tag">新增標籤</string>
+    <string name="community_more">更多</string>
+    <string name="community_edit">編輯</string>
+    <string name="community_delete">刪除</string>
+    <string name="community_report">檢舉</string>
+    <string name="community_cancel">取消</string>
+    <string name="community_tag_count">%1$s · %2$d</string>
+    <string name="community_deck_card_untitled">一個 Loopky 卡組</string>
+    <string name="community_deck_card_open">開啟卡組</string>
+    <string name="community_deleted_placeholder">此貼文已刪除。</string>
+    <string name="community_deleted">貼文已刪除</string>
+    <string name="community_delete_title">刪除這則貼文？</string>
+    <string name="community_delete_body">它將從 Loopky 和 pubky.app 中移除。</string>
+    <string name="community_pubky_app_title">在 pubky.app 開啟？</string>
+    <string name="community_pubky_app_body">%1$s 沒有 Loopky 個人檔案。在 pubky.app 開啟其個人檔案？</string>
+    <string name="community_pubky_app_open">開啟 pubky.app</string>
+    <string name="community_thread_title">討論串</string>
+    <string name="community_back">返回</string>
+    <string name="community_no_replies">還沒有回覆。</string>
+    <string name="community_answer_with_deck">用你的卡組回答</string>
+    <string name="community_pick_deck_title">選擇卡組</string>
+    <string name="community_pick_deck_empty">你還沒有卡組。</string>
+    <string name="community_composer_new_title">發文</string>
+    <string name="community_composer_reply_title">回覆</string>
+    <string name="community_composer_edit_title">編輯貼文</string>
+    <string name="community_composer_placeholder">你在學什麼？</string>
+    <string name="community_composer_reply_placeholder">撰寫回覆</string>
+    <string name="community_composer_post">發佈</string>
+    <string name="community_composer_reply_submit">回覆</string>
+    <string name="community_composer_save">儲存</string>
+    <string name="community_composer_sign_in_link">不能發佈登入連結。</string>
+    <string name="community_composer_topics">標籤</string>
+    <string name="community_composer_topic_input">新增標籤，例如 kanji, jlpt</string>
+    <string name="community_composer_topic_add">新增</string>
+    <string name="community_composer_topics_full">最多五個標籤。</string>
+    <string name="community_composer_tag_too_long">標籤最多 20 個字元。</string>
+    <string name="community_composer_tag_reserved">這個標籤是 Loopky 保留的。</string>
+    <string name="community_time_now">剛剛</string>
+    <string name="community_reply_lead">我為你的請求做了一個卡組：</string>
+    <string name="community_reply_prompt_title">回覆這個請求？</string>
+    <string name="community_reply_prompt_body">回覆並附上 %1$s，讓對方能找到它。</string>
+    <string name="community_reply_prompt_confirm">回覆</string>
+    <string name="community_reply_prompt_dismiss">暫不</string>
+    <string name="community_reply_posted">已發佈回覆</string>
+    <string name="community_reply_failed">無法發佈回覆。你的卡組已發佈。</string>
 </resources>
