@@ -1115,9 +1115,11 @@
     <string name="community_composer_save">Enregistrer</string>
     <string name="community_composer_sign_in_link">Les liens de connexion ne peuvent pas être publiés.</string>
     <string name="community_composer_topics">TAGS</string>
-    <string name="community_composer_topic_input">Ajouter un tag, p. ex. kanji</string>
+    <string name="community_composer_topic_input">Ajouter des tags, p. ex. kanji, jlpt</string>
     <string name="community_composer_topic_add">Ajouter</string>
     <string name="community_composer_topics_full">Cinq tags au maximum.</string>
+    <string name="community_composer_tag_too_long">Un tag fait 20 caractères au maximum.</string>
+    <string name="community_composer_tag_reserved">Ce tag est réservé à Loopky.</string>
     <string name="community_reply_lead">J’ai créé un paquet pour votre demande :</string>
     <string name="community_reply_prompt_title">Répondre à la demande ?</string>
     <string name="community_reply_prompt_body">Publier une réponse avec %1$s pour que la personne le trouve.</string>

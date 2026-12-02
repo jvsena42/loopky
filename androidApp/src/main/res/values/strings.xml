@@ -1196,9 +1196,11 @@
     <string name="community_composer_save">Save</string>
     <string name="community_composer_sign_in_link">Sign-in links can’t be posted.</string>
     <string name="community_composer_topics">TAGS</string>
-    <string name="community_composer_topic_input">Add a tag, e.g. kanji</string>
+    <string name="community_composer_topic_input">Add tags, e.g. kanji, jlpt</string>
     <string name="community_composer_topic_add">Add</string>
     <string name="community_composer_topics_full">Five tags at most.</string>
+    <string name="community_composer_tag_too_long">A tag can be 20 characters at most.</string>
+    <string name="community_composer_tag_reserved">That tag is reserved for Loopky.</string>
     <string name="community_reply_lead">I made a deck for your request:</string>
     <string name="community_reply_prompt_title">Reply to the request?</string>
     <string name="community_reply_prompt_body">Post a reply with %1$s so they can find it.</string>
