@@ -7,7 +7,7 @@ import Shared
 /// pager, which recreates the VM when a page leaves composition), so the VM lives in
 /// `@State` and is rebuilt in `onAppear` rather than `init`.
 struct HomeScreen: View {
-    var onOpenDeck: (String) -> Void = { _ in }
+    var onOpenDeck: (String, String?) -> Void = { _, _ in }
     var onCreateDeck: () -> Void = {}
     var onDiscover: () -> Void = {}
     var onStartStudy: () -> Void = {}
@@ -29,6 +29,7 @@ struct HomeScreen: View {
             onStartStudy: { viewModel?.onStartStudyClick() },
             onOpenDeck: { viewModel?.onDeckClick(deckId: $0) },
             onSeeAllDecks: { viewModel?.onSeeAllDecksClick() },
+            onOpenRecommendedDeck: { viewModel?.onRecommendedDeckClick(deckId: $0) },
             recapYear: uiState?.recapYear?.intValue,
             onOpenRecap: { viewModel?.onRecapClick() },
             onDismissRecap: { viewModel?.onRecapDismiss() }
@@ -52,8 +53,21 @@ struct HomeScreen: View {
 
     private var viewState: HomeViewState {
         switch uiState {
-        case is HomeUiStateEmpty:
-            return .empty
+        case let empty as HomeUiStateEmpty:
+            return .empty(HomeEmptyData(
+                recommendations: empty.recommendations.map { deck in
+                    RecommendedDeckData(
+                        id: deck.id,
+                        title: deck.title,
+                        cardCount: Int(deck.cardCount),
+                        followerCount: Int(deck.followerCount),
+                        coverEmoji: deck.coverEmoji,
+                        coverImage: deck.coverImage,
+                        authorPubky: deck.authorPubky
+                    )
+                },
+                isLoading: empty.recommendationsLoading
+            ))
         case let content as HomeUiStateContent:
             return .content(HomeContentData(
                 // `studyTarget`, not `dueToday`: today's intent is everything overdue plus
@@ -102,7 +116,7 @@ struct HomeScreen: View {
             case is HomeEffectNavigateStartStudy:
                 onStartStudy()
             case let navigate as HomeEffectNavigateDeck:
-                onOpenDeck(navigate.deckId)
+                onOpenDeck(navigate.deckId, navigate.authorPubky)
             case is HomeEffectNavigateToOnboarding:
                 onSignedOut()
             case is HomeEffectNavigateAllDecks:

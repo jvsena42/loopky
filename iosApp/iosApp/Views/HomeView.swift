@@ -8,13 +8,14 @@ import Shared
 /// SwiftUI Home screen: the daily study state, and the empty state before any deck exists.
 struct HomeView: View {
     var greetingName: String = "there"
-    var state: HomeViewState = .empty
+    var state: HomeViewState = .empty(HomeEmptyData())
     var onCreateDeck: () -> Void = {}
     var onDiscover: () -> Void = {}
     var onStartStudy: () -> Void = {}
     var onOpenDeck: (String) -> Void = { _ in }
     /// "See all" over today's decks — the full library, i.e. the Decks tab.
     var onSeeAllDecks: () -> Void = {}
+    var onOpenRecommendedDeck: (String) -> Void = { _ in }
     /// The year whose recap is on offer, or nil outside the December window.
     var recapYear: Int?
     var onOpenRecap: () -> Void = {}
@@ -36,12 +37,8 @@ struct HomeView: View {
                     switch state {
                     case .loading:
                         ProgressView().frame(maxWidth: .infinity)
-                    case .empty:
-                        EmptyStateCard()
-                        HomeCtaButtons(
-                            onCreateDeck: onCreateDeck,
-                            onDiscover: onDiscover
-                        )
+                    case .empty(let empty):
+                        emptyContent(empty)
                     case .content(let content):
                         if widthClass.isExpanded {
                             wideContent(content)
@@ -96,6 +93,41 @@ struct HomeView: View {
         }
     }
 
+    /// The empty state. With decks to recommend they sit between the "no decks" card and the
+    /// buttons, because they are the reason to be here; on a landscape iPad the card and buttons
+    /// take a column of their own and the decks get the rest.
+    @ViewBuilder
+    private func emptyContent(_ empty: HomeEmptyData) -> some View {
+        if empty.recommendations.isEmpty && !empty.isLoading {
+            EmptyStateCard()
+            HomeCtaButtons(onCreateDeck: onCreateDeck, onDiscover: onDiscover)
+        } else if widthClass.isExpanded {
+            HStack(alignment: .top, spacing: 24) {
+                VStack(spacing: 24) {
+                    EmptyStateCard()
+                    HomeCtaButtons(onCreateDeck: onCreateDeck, onDiscover: onDiscover)
+                }
+                .frame(width: heroPaneWidth)
+                RecommendedDecksSection(
+                    decks: empty.recommendations,
+                    isLoading: empty.isLoading,
+                    columns: wideRecommendedColumns,
+                    onOpenDeck: onOpenRecommendedDeck
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            EmptyStateCard()
+            RecommendedDecksSection(
+                decks: empty.recommendations,
+                isLoading: empty.isLoading,
+                columns: deckGridColumns(widthClass),
+                onOpenDeck: onOpenRecommendedDeck
+            )
+            HomeCtaButtons(onCreateDeck: onCreateDeck, onDiscover: onDiscover)
+        }
+    }
+
     /// Nothing due *and* nothing unseen is a different card, not a hero reading zero: a primary CTA
     /// whose only outcome is "All done!" is a dead end dressed as an action.
     @ViewBuilder
@@ -124,11 +156,36 @@ private let heroPaneWidth: CGFloat = 340
 /// the screen-wide count would give rows too narrow to read.
 private let wideDeckColumns = 2
 
+/// Tiles, not rows, so the right pane holds three across.
+private let wideRecommendedColumns = 3
+
 enum HomeViewState: Equatable {
     case loading
-    case empty
+    case empty(HomeEmptyData)
     case content(HomeContentData)
     case error(String)
+}
+
+/// The empty state: decks to recommend, most-followed first, and whether they are still loading.
+struct HomeEmptyData: Equatable {
+    var recommendations: [RecommendedDeckData] = []
+    var isLoading: Bool = false
+}
+
+struct RecommendedDeckData: Equatable, Identifiable {
+    let id: String
+    let title: String
+    let cardCount: Int
+    let followerCount: Int
+    let coverEmoji: String
+    var coverImage: MediaRef.Image?
+    var authorPubky: String = ""
+
+    static func == (lhs: RecommendedDeckData, rhs: RecommendedDeckData) -> Bool {
+        lhs.id == rhs.id && lhs.authorPubky == rhs.authorPubky && lhs.title == rhs.title
+            && lhs.cardCount == rhs.cardCount && lhs.followerCount == rhs.followerCount
+            && lhs.coverEmoji == rhs.coverEmoji && lhs.coverImage === rhs.coverImage
+    }
 }
 
 /// Everything the loaded Today screen renders.
@@ -179,8 +236,16 @@ struct HomeDeckSummary: Equatable, Identifiable {
 struct HomeView_Previews: PreviewProvider {
     static var previews: some View {
         Group {
-            HomeView(greetingName: "Maria", state: .empty)
+            HomeView(greetingName: "Maria", state: .empty(HomeEmptyData()))
                 .previewDisplayName("Empty")
+            HomeView(
+                greetingName: "Maria",
+                state: .empty(HomeEmptyData(recommendations: [
+                    RecommendedDeckData(id: "1", title: "Inglês básico", cardCount: 120, followerCount: 14, coverEmoji: "🇬🇧"),
+                    RecommendedDeckData(id: "2", title: "Verbos irregulares", cardCount: 80, followerCount: 3, coverEmoji: "V"),
+                ]))
+            )
+            .previewDisplayName("Empty with recommendations")
             HomeView(
                 greetingName: "Maria",
                 state: .content(HomeContentData(
