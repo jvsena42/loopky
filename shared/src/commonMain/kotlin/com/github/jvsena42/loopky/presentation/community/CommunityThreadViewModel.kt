@@ -281,12 +281,15 @@ internal fun ThreadNode.withoutAuthor(pubky: String): ThreadNode = copy(
     replies = replies.filterNot { it.post.authorPubky == pubky }.map { it.withoutAuthor(pubky) },
 )
 
-internal fun ThreadNode.without(target: PubkyUri): ThreadNode = copy(
-    replies = replies.mapNotNull { child ->
+internal fun ThreadNode.without(target: PubkyUri): ThreadNode {
+    val kept = replies.mapNotNull { child ->
         when {
             child.post.uri != target -> child.without(target)
             child.replies.isEmpty() && !child.hasMoreBelow -> null
             else -> child.copy(post = child.post.copy(content = "", isDeleted = true))
         }
-    },
-)
+    }
+    // A reply gone for good leaves its parent's count; a placeholder still counts, as on the indexer.
+    val removed = replies.size - kept.size
+    return copy(post = post.copy(replyCount = (post.replyCount - removed).coerceAtLeast(0)), replies = kept)
+}
