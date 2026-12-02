@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// The four primary destinations. Drives the native `TabView` in `MainView`.
+/// The five primary destinations. Drives the native `TabView` in `MainView`.
 enum LoopkyTab: String, CaseIterable {
     case study
     case decks
     case discover
+    case community
     case profile
 
     /// SF Symbol for the native tab item.
@@ -13,6 +14,7 @@ enum LoopkyTab: String, CaseIterable {
         case .study: return "flame.fill"
         case .decks: return "square.stack.3d.up.fill"
         case .discover: return "safari.fill"
+        case .community: return "bubble.left.and.bubble.right.fill"
         case .profile: return "person.fill"
         }
     }
@@ -25,6 +27,7 @@ enum LoopkyTab: String, CaseIterable {
         case .study: return "nav_tab_study"
         case .decks: return "nav_tab_decks"
         case .discover: return "nav_tab_discover"
+        case .community: return "nav_tab_community"
         case .profile: return "nav_tab_profile"
         }
     }
