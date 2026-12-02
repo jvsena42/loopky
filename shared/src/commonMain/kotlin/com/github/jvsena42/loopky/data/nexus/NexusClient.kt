@@ -446,9 +446,12 @@ sealed interface NexusPostStream {
         override fun query() = "source=all"
     }
 
-    /** Posts by accounts [observerId] follows and that follow them back, never their own. */
-    data class Friends(val observerId: String) : NexusPostStream {
-        override fun query() = "source=friends&observer_id=${encodeUriComponent(observerId)}"
+    /**
+     * Posts by every account [observerId] follows, never their own. Not `source=friends`, which
+     * needs the follow returned.
+     */
+    data class Following(val observerId: String) : NexusPostStream {
+        override fun query() = "source=following&observer_id=${encodeUriComponent(observerId)}"
     }
 
     data class Author(val authorId: String) : NexusPostStream {
