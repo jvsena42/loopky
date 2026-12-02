@@ -1091,7 +1091,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">找不到需要的牌組？</string>
-    <string name="deck_request_cta_body">提出請求吧。你的請求會發布到 Pubky，製作牌組的人可以看到並接手。</string>
+    <string name="deck_request_cta_body">在 Loopky 社群提出請求吧，製作牌組的人可以看到並接手。</string>
     <string name="deck_request_cta_button">請求牌組</string>
     <string name="deck_request_title">請求牌組</string>
     <string name="deck_request_body">說說你想學什麼。它會公開發布到你的 Pubky 動態，所有製作牌組的人都看得到。</string>

@@ -1016,7 +1016,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">Tu ne trouves pas le paquet qu’il te faut ?</string>
-    <string name="deck_request_cta_body">Demande-le. Ta demande est publiée sur Pubky, où les créateurs de paquets peuvent la voir.</string>
+    <string name="deck_request_cta_body">Demande-le dans la Communauté Loopky, où les créateurs de paquets peuvent le voir.</string>
     <string name="deck_request_cta_button">Demander un paquet</string>
     <string name="deck_request_title">Demander un paquet</string>
     <string name="deck_request_body">Dis ce que tu veux apprendre. C’est publié sur ton fil Pubky, pour que tous ceux qui créent des paquets puissent le voir.</string>

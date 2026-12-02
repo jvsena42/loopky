@@ -1091,7 +1091,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">Không tìm thấy bộ thẻ bạn cần?</string>
-    <string name="deck_request_cta_body">Hãy yêu cầu. Yêu cầu của bạn được đăng lên Pubky, nơi người tạo bộ thẻ có thể thấy.</string>
+    <string name="deck_request_cta_body">Hãy yêu cầu trong Cộng đồng Loopky, nơi người tạo bộ thẻ có thể thấy.</string>
     <string name="deck_request_cta_button">Yêu cầu bộ thẻ</string>
     <string name="deck_request_title">Yêu cầu bộ thẻ</string>
     <string name="deck_request_body">Cho biết bạn muốn học gì. Nội dung được đăng công khai trên bảng tin Pubky của bạn để bất kỳ ai tạo bộ thẻ cũng thấy.</string>

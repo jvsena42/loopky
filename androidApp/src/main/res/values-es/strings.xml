@@ -1016,7 +1016,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">¿No encuentras el mazo que necesitas?</string>
-    <string name="deck_request_cta_body">Pídelo. Tu solicitud se publica en Pubky, donde quien crea mazos puede atenderla.</string>
+    <string name="deck_request_cta_body">Pídelo en la Comunidad de Loopky, donde quien crea mazos puede atenderlo.</string>
     <string name="deck_request_cta_button">Pedir un mazo</string>
     <string name="deck_request_title">Pedir un mazo</string>
     <string name="deck_request_body">Di qué quieres aprender. Se publica en tu feed de Pubky, así que cualquiera que cree mazos puede verlo.</string>
