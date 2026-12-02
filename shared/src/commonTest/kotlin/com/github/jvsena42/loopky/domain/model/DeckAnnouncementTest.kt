@@ -168,10 +168,10 @@ class DeckAnnouncementTest {
     }
 
     @Test
-    fun `a deck with no topics still announces itself as a Loopky deck`() {
+    fun `a deck with no topics still announces itself as a Loopky deck in the community`() {
         val announcement = DeckAnnouncement.of(testDeck(), DeckAnnouncement.Kind.Created)
 
-        assertEquals(listOf(ReservedTags.DECK), announcement.tags)
+        assertEquals(listOf(ReservedTags.DECK, ReservedTags.COMMUNITY), announcement.tags)
     }
 
     @Test
@@ -179,9 +179,9 @@ class DeckAnnouncementTest {
         val many = (1..12).map { Tag("topic$it") }
         val announcement = DeckAnnouncement.of(testDeck(tags = many), DeckAnnouncement.Kind.Created)
 
-        // Five topics plus the reserved label; each costs a homeserver write of its own.
-        assertEquals(expected = 6, actual = announcement.tags.size)
-        assertEquals(ReservedTags.DECK, announcement.tags.last())
+        // Five topics plus the two reserved labels; each costs a homeserver write of its own.
+        assertEquals(expected = 7, actual = announcement.tags.size)
+        assertEquals(listOf(ReservedTags.DECK, ReservedTags.COMMUNITY), announcement.tags.takeLast(2))
     }
 
     @Test
@@ -189,7 +189,7 @@ class DeckAnnouncementTest {
         val deck = testDeck(tags = listOf(Tag("loopky-user"), Tag("kanji")))
 
         assertEquals(
-            listOf(Tag("kanji"), ReservedTags.DECK),
+            listOf(Tag("kanji"), ReservedTags.DECK, ReservedTags.COMMUNITY),
             DeckAnnouncement.of(deck, DeckAnnouncement.Kind.Created).tags,
         )
     }
