@@ -47,6 +47,10 @@ class CommunityThreadViewModel(
     val effects: SharedFlow<CommunityEffect> = _effects.asSharedFlow()
 
     private val actions = CommunityPostActions(communityRepository, environment, viewModelScope, _effects)
+    private val decks = DeckLinkPreviews(deckRepository, viewModelScope)
+
+    /** Linked decks, by [DeckLinkPreviews.key]; filled as their cards are drawn. */
+    val deckPreviews: StateFlow<Map<String, DeckLinkPreview>> = decks.previews
     private var loadJob: Job? = null
 
     init {
@@ -95,6 +99,8 @@ class CommunityThreadViewModel(
     }
 
     fun onAuthorClick(pubky: String) = actions.openAuthor(pubky)
+
+    fun onDeckLinkShown(authorPubky: String, deckId: String) = decks.request(authorPubky, deckId)
 
     fun onDeckClick(authorPubky: String, deckId: String) {
         _effects.tryEmit(CommunityEffect.OpenDeck(authorPubky, deckId))
