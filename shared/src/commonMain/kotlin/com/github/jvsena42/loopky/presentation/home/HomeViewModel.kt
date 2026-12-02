@@ -55,7 +55,10 @@ class HomeViewModel(
     private var recommendationsJob: Job? = null
 
     /** Kept for the session, so a silent reload of an empty library does not re-rank the network. */
-    private var recommendations: List<RecommendedDeckSummary>? = null
+    private var cachedRecommendations: List<RecommendedDeckSummary>? = null
+
+    /** Whose [cachedRecommendations] they are: own decks and blocks are filtered per account. */
+    private var recommendationsFor: String? = null
 
     init {
         load()
@@ -117,19 +120,25 @@ class HomeViewModel(
                         .getOrDefault(emptyList())
                     val decks = (owned + followed).distinctBy { it.id }
 
-                    val next = if (decks.isEmpty()) {
-                        HomeUiState.Empty(
-                            identity = identity,
-                            recommendations = recommendations.orEmpty(),
-                            recommendationsLoading = recommendations == null,
-                        )
-                    } else {
-                        content(identity, decks)
+                    if (identity?.pubky != recommendationsFor) {
+                        recommendationsJob?.cancel()
+                        cachedRecommendations = null
+                        recommendationsFor = identity?.pubky
                     }
+                    val next = if (decks.isEmpty()) HomeUiState.Empty(identity) else content(identity, decks)
                     // Asked after the round trips above, not before them: a dismissal tapped
                     // while this load was in flight must not be undone by an answer read earlier.
                     val recapYear = recapYearOffered(identity)
-                    _state.update { (next as? HomeUiState.Content)?.copy(recapYear = recapYear) ?: next }
+                    _state.update {
+                        when (next) {
+                            is HomeUiState.Content -> next.copy(recapYear = recapYear)
+                            // Read inside the update, not before the suspension above: the
+                            // recommendations may have landed meanwhile, and a stale copy would
+                            // leave the spinner up with nothing left to clear it.
+                            is HomeUiState.Empty -> next.withRecommendations()
+                            else -> next
+                        }
+                    }
                     Log.d(TAG, "load: owned=${owned.size} followed=${followed.size}")
                     if (next is HomeUiState.Empty) loadRecommendations()
                     refreshIdentity(identity)
@@ -282,10 +291,12 @@ class HomeViewModel(
      * [load]'s: a silent reload cancels [load], and the ranking it would throw away is the slow part.
      */
     private fun loadRecommendations() {
-        if (recommendations != null || recommendationsJob?.isActive == true) return
+        if (cachedRecommendations != null || recommendationsJob?.isActive == true) return
         recommendationsJob = viewModelScope.launch {
             val ranked = discoveryRepository.recommendedDecks(languageTag).map { it.toSummary() }
-            recommendations = ranked
+            // An empty answer is also what an unreachable indexer gives, so it is not kept: the
+            // next load asks again.
+            cachedRecommendations = ranked.takeIf { it.isNotEmpty() }
             _state.update { current ->
                 (current as? HomeUiState.Empty)
                     ?.copy(recommendations = ranked, recommendationsLoading = false)
@@ -293,6 +304,11 @@ class HomeViewModel(
             }
         }
     }
+
+    private fun HomeUiState.Empty.withRecommendations(): HomeUiState.Empty = copy(
+        recommendations = cachedRecommendations.orEmpty(),
+        recommendationsLoading = cachedRecommendations == null,
+    )
 
     /**
      * The session's copy of the name is written at sign-in, so a name edited on Profile would
@@ -361,10 +377,9 @@ class HomeViewModel(
         viewModelScope.launch { _effects.emit(HomeEffect.NavigateAllDecks) }
     }
 
-    fun onRecommendedDeckClick(deckId: String) {
-        val deck = (_state.value as? HomeUiState.Empty)
-            ?.recommendations?.firstOrNull { it.id == deckId } ?: return
-        viewModelScope.launch { _effects.emit(HomeEffect.NavigateDeck(deck.id, deck.authorPubky)) }
+    /** By author as well as id: two authors can publish the same deck id. */
+    fun onRecommendedDeckClick(deckId: String, authorPubky: String) {
+        viewModelScope.launch { _effects.emit(HomeEffect.NavigateDeck(deckId, authorPubky)) }
     }
 
     fun onDeckClick(deckId: String) {

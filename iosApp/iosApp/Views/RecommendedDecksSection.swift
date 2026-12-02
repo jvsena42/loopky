@@ -8,7 +8,7 @@ struct RecommendedDecksSection: View {
     let decks: [RecommendedDeckData]
     let isLoading: Bool
     let columns: Int
-    let onOpenDeck: (String) -> Void
+    let onOpenDeck: (String, String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -34,10 +34,10 @@ struct RecommendedDecksSection: View {
                         authorLabel: followersLabel(deck.followerCount),
                         coverImage: deck.coverImage,
                         authorPubky: deck.authorPubky,
-                        deckId: deck.id,
-                        onTap: { onOpenDeck(deck.id) }
+                        deckId: deck.deckId,
+                        onTap: { onOpenDeck(deck.deckId, deck.authorPubky) }
                     )
-                    .accessibilityIdentifier("home_recommended_deck_\(deck.id)")
+                    .accessibilityIdentifier("home_recommended_deck_\(deck.deckId)")
                 }
             }
         }

@@ -118,7 +118,7 @@ fun HomeScreen(
     onRecapClick: () -> Unit = {},
     onRecapDismiss: () -> Unit = {},
     onRequestDeckClick: () -> Unit = {},
-    onRecommendedDeckClick: (String) -> Unit = {},
+    onRecommendedDeckClick: (String, String) -> Unit = { _, _ -> },
 ) {
     val colors = LoopkyTheme.colors
     Box(
@@ -166,7 +166,7 @@ private fun HomeScreenContent(
     onRecapClick: () -> Unit,
     onRecapDismiss: () -> Unit,
     onRequestDeckClick: () -> Unit,
-    onRecommendedDeckClick: (String) -> Unit,
+    onRecommendedDeckClick: (String, String) -> Unit,
 ) {
     if (state is HomeUiState.Empty) {
         if (state.recommendations.isEmpty() && !state.recommendationsLoading) {
@@ -284,7 +284,7 @@ private fun HomeRecommendedScreen(
     onImportClick: () -> Unit,
     onDiscoverClick: () -> Unit,
     onRequestDeckClick: () -> Unit,
-    onRecommendedDeckClick: (String) -> Unit,
+    onRecommendedDeckClick: (String, String) -> Unit,
 ) {
     val wide = windowWidthClass().isExpanded
     Column(

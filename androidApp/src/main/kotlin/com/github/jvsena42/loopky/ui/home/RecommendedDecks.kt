@@ -36,7 +36,7 @@ fun RecommendedDecksSection(
     decks: List<RecommendedDeckSummary>,
     isLoading: Boolean,
     columns: Int,
-    onDeckClick: (String) -> Unit,
+    onDeckClick: (deckId: String, authorPubky: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LoopkyTheme.colors
@@ -86,7 +86,7 @@ fun RecommendedDecksSection(
                         } else {
                             ""
                         },
-                        onClick = { onDeckClick(deck.id) },
+                        onClick = { onDeckClick(deck.id, deck.authorPubky) },
                         modifier = Modifier
                             .weight(1f)
                             .testTag("home_recommended_deck_${deck.id}"),
@@ -110,7 +110,7 @@ private fun RecommendedDecksSectionPreview() {
             ),
             isLoading = false,
             columns = 2,
-            onDeckClick = {},
+            onDeckClick = { _, _ -> },
             modifier = Modifier
                 .background(LoopkyTheme.colors.surfacePrimary)
                 .padding(20.dp),

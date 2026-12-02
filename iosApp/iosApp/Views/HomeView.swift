@@ -15,7 +15,7 @@ struct HomeView: View {
     var onOpenDeck: (String) -> Void = { _ in }
     /// "See all" over today's decks — the full library, i.e. the Decks tab.
     var onSeeAllDecks: () -> Void = {}
-    var onOpenRecommendedDeck: (String) -> Void = { _ in }
+    var onOpenRecommendedDeck: (String, String) -> Void = { _, _ in }
     /// The year whose recap is on offer, or nil outside the December window.
     var recapYear: Int?
     var onOpenRecap: () -> Void = {}
@@ -156,7 +156,9 @@ struct HomeEmptyData: Equatable {
 }
 
 struct RecommendedDeckData: Equatable, Identifiable {
-    let id: String
+    /// Author and deck id: two authors can publish the same deck id, and `ForEach` needs them apart.
+    var id: String { "\(authorPubky)/\(deckId)" }
+    let deckId: String
     let title: String
     let cardCount: Int
     let followerCount: Int
@@ -165,7 +167,7 @@ struct RecommendedDeckData: Equatable, Identifiable {
     var authorPubky: String = ""
 
     static func == (lhs: RecommendedDeckData, rhs: RecommendedDeckData) -> Bool {
-        lhs.id == rhs.id && lhs.authorPubky == rhs.authorPubky && lhs.title == rhs.title
+        lhs.deckId == rhs.deckId && lhs.authorPubky == rhs.authorPubky && lhs.title == rhs.title
             && lhs.cardCount == rhs.cardCount && lhs.followerCount == rhs.followerCount
             && lhs.coverEmoji == rhs.coverEmoji && lhs.coverImage === rhs.coverImage
     }
@@ -224,8 +226,8 @@ struct HomeView_Previews: PreviewProvider {
             HomeView(
                 greetingName: "Maria",
                 state: .empty(HomeEmptyData(recommendations: [
-                    RecommendedDeckData(id: "1", title: "Inglês básico", cardCount: 120, followerCount: 14, coverEmoji: "🇬🇧"),
-                    RecommendedDeckData(id: "2", title: "Verbos irregulares", cardCount: 80, followerCount: 3, coverEmoji: "V"),
+                    RecommendedDeckData(deckId: "1", title: "Inglês básico", cardCount: 120, followerCount: 14, coverEmoji: "🇬🇧"),
+                    RecommendedDeckData(deckId: "2", title: "Verbos irregulares", cardCount: 80, followerCount: 3, coverEmoji: "V"),
                 ]))
             )
             .previewDisplayName("Empty with recommendations")
