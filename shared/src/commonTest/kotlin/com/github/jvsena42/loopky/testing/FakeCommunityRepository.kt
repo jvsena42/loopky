@@ -69,7 +69,7 @@ class FakeCommunityRepository : CommunityRepository {
 
     override suspend fun delete(post: CommunityPost): Result<Unit> = write {
         deleted += post.uri
-        _changes.tryEmit(CommunityChange.Deleted(post.uri))
+        _changes.tryEmit(CommunityChange.Deleted(post.uri, post.parentUri))
         Unit
     }
 

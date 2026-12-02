@@ -186,7 +186,13 @@ class CommunityFeedViewModel(
                 if (fits) s.copy(posts = listOf(change.post) + s.posts.filterNot { it.uri == change.post.uri }) else s
             }
             is CommunityChange.Edited -> replace(change.post)
-            is CommunityChange.Deleted -> _state.update { s -> s.copy(posts = s.posts.filterNot { it.uri == change.uri }) }
+            is CommunityChange.Deleted -> _state.update { s ->
+                s.copy(
+                    posts = s.posts.filterNot { it.uri == change.uri }.map {
+                        if (it.uri == change.parent) it.copy(replyCount = (it.replyCount - 1).coerceAtLeast(0)) else it
+                    },
+                )
+            }
             is CommunityChange.Blocked -> _state.update { s ->
                 s.copy(posts = s.posts.filterNot { it.authorPubky == change.pubky })
             }

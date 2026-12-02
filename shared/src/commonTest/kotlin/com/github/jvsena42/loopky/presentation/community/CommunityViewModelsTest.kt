@@ -402,12 +402,29 @@ class CommunityViewModelsTest {
         vm.onDelete(reply.post)
         advanceUntilIdle()
         assertEquals(listOf<CommunityEffect>(CommunityEffect.PostDeleted), effects)
+        val root = assertIs<CommunityThreadUiState.Content>(vm.state.value).rows.single().post
+        assertEquals(0, root.replyCount)
 
         effects.clear()
         vm.onDelete(communityPost("root"))
         advanceUntilIdle()
         assertEquals(1, effects.count { it == CommunityEffect.ThreadGone })
         assertEquals(1, effects.count { it == CommunityEffect.PostDeleted })
+    }
+
+    @Test
+    fun `a deleted reply lowers its post's count in the feed`() = runTest(main) {
+        community.pages[Triple(CommunityFilter.All, null, null)] = Result.success(
+            CommunityPage(listOf(communityPost("root", replyCount = 2)), null),
+        )
+        val vm = feed()
+        vm.onStart()
+        advanceUntilIdle()
+
+        vm.onDelete(communityPost("re", parent = rootUri))
+        advanceUntilIdle()
+
+        assertEquals(1, vm.state.value.posts.single().replyCount)
     }
 
     @Test

@@ -219,7 +219,7 @@ class CommunityRepositoryImpl(
     override suspend fun delete(post: CommunityPost): Result<Unit> = runSuspendCatching {
         requireOwn(post)
         posts.delete(post.id)
-        _changes.tryEmit(CommunityChange.Deleted(post.uri))
+        _changes.tryEmit(CommunityChange.Deleted(post.uri, post.parentUri))
         Unit
     }.onFailure { Log.w(TAG, "delete: FAILED — ${it.message}", it) }
 

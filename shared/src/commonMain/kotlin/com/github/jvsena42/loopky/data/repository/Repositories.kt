@@ -1365,7 +1365,7 @@ sealed interface CommunityChange {
     data class Published(val post: CommunityPost) : CommunityChange
     data class Replied(val parent: PubkyUri, val reply: CommunityPost) : CommunityChange
     data class Edited(val post: CommunityPost) : CommunityChange
-    data class Deleted(val uri: PubkyUri) : CommunityChange
+    data class Deleted(val uri: PubkyUri, val parent: PubkyUri? = null) : CommunityChange
     data class Blocked(val pubky: String) : CommunityChange
 }
 
