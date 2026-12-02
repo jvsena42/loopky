@@ -9,6 +9,7 @@ import com.github.jvsena42.loopky.domain.model.CommunityLimits
 import com.github.jvsena42.loopky.domain.model.CommunityPost
 import com.github.jvsena42.loopky.domain.model.ErrorReason
 import com.github.jvsena42.loopky.domain.model.PubkyUri
+import com.github.jvsena42.loopky.domain.model.ReservedTags
 import com.github.jvsena42.loopky.domain.model.SignInLinks
 import com.github.jvsena42.loopky.domain.model.Tag
 import com.github.jvsena42.loopky.domain.model.TagLabels
@@ -81,20 +82,58 @@ class CommunityComposerViewModel(
         }
     }
 
+    /** A comma adds the tags typed before it, as pubky.app's tag field does; the rest stays to type. */
     fun onTopicInputChange(text: String) {
-        _state.update { it.copy(topicInput = text) }
+        val last = text.indexOfLast { TAG_SEPARATORS.matches(it.toString()) }
+        if (last < 0) {
+            _state.update { it.copy(topicInput = text, topicError = refusal(text).takeIf { e -> e == TopicInputError.TooLong }) }
+        } else {
+            addTopics(text.substring(0, last), tail = text.substring(last + 1).trimStart())
+        }
     }
 
-    /** The typed label, folded; a reserved or over-long one is left in the field. */
+    /** Every comma-separated tag in the field, folded; a reserved, over-long or surplus one stays there. */
     fun onAddTopicInput() {
-        val label = TagLabels.normalize(_state.value.topicInput) ?: return
+        addTopics(_state.value.topicInput, tail = "")
+    }
+
+    private fun addTopics(raw: String, tail: String) {
         _state.update { s ->
-            val tag = Tag(label)
-            when {
-                tag in s.topics -> s.copy(topicInput = "")
-                s.topics.size >= CommunityLimits.MAX_TOPICS -> s
-                else -> s.copy(topics = s.topics + tag, topicInput = "")
+            var topics = s.topics
+            val refused = mutableListOf<String>()
+            var error: TopicInputError? = null
+            raw.split(TAG_SEPARATORS).map { it.trim().removePrefix("#") }.filter { it.isNotEmpty() }.forEach { part ->
+                val label = TagLabels.normalize(part)
+                val reason = when {
+                    label == null -> refusal(part)
+                    Tag(label) in topics -> null
+                    topics.size >= CommunityLimits.MAX_TOPICS -> TopicInputError.TooMany
+                    else -> {
+                        topics = topics + Tag(label)
+                        null
+                    }
+                }
+                if (reason != null) {
+                    refused += part
+                    error = error ?: reason
+                }
             }
+            s.copy(
+                topics = topics,
+                topicInput = (refused + listOfNotNull(tail.ifEmpty { null })).joinToString(", "),
+                topicError = error,
+            )
+        }
+    }
+
+    /** Why [raw] cannot be a tag, or null when it can, or folds to nothing and is just dropped. */
+    private fun refusal(raw: String): TopicInputError? {
+        val folded = TagLabels.fold(raw.trim().removePrefix("#"))
+        return when {
+            folded.isEmpty() -> null
+            TagLabels.lengthOf(folded) > TagLabels.MAX_LENGTH -> TopicInputError.TooLong
+            ReservedTags.isReserved(folded) -> TopicInputError.Reserved
+            else -> null
         }
     }
 
@@ -116,6 +155,7 @@ class CommunityComposerViewModel(
 
     private companion object {
         const val TAG = "Loopky/CommunityComposerVM"
+        val TAG_SEPARATORS = Regex("[,，、\n]")
     }
 }
 
@@ -130,6 +170,8 @@ data class CommunityComposerUiState(
     val text: String = "",
     val topics: List<Tag> = emptyList(),
     val topicInput: String = "",
+    /** Why the last tag typed was not added; it stays in the field to fix. */
+    val topicError: TopicInputError? = null,
     val suggestions: List<Tag> = emptyList(),
     val isPosting: Boolean = false,
     /** Written: the host closes the sheet. */
@@ -151,3 +193,5 @@ data class CommunityComposerUiState(
     val canSubmit: Boolean
         get() = !isPosting && !isSent && CommunityLimits.isValidText(text) && !isUnchanged
 }
+
+enum class TopicInputError { TooLong, Reserved, TooMany }

@@ -309,6 +309,69 @@ class CommunityViewModelsTest {
     }
 
     @Test
+    fun `several tags typed with commas are added at once`() {
+        val vm = CommunityComposerViewModel(community, tags)
+        vm.start(ComposerMode.NewPost)
+
+        vm.onTopicInputChange("#Kanji, study tips，jlpt")
+        vm.onAddTopicInput()
+
+        assertEquals(listOf(Tag("kanji"), Tag("study-tips"), Tag("jlpt")), vm.state.value.topics)
+        assertEquals("", vm.state.value.topicInput)
+    }
+
+    @Test
+    fun `typing a comma adds the tags before it and keeps the rest in the field`() {
+        val vm = CommunityComposerViewModel(community, tags)
+        vm.start(ComposerMode.NewPost)
+
+        vm.onTopicInputChange("kanji, jap")
+
+        assertEquals(listOf(Tag("kanji")), vm.state.value.topics)
+        assertEquals("jap", vm.state.value.topicInput)
+    }
+
+    @Test
+    fun `a refused tag stays in the field while the others are added`() {
+        val vm = CommunityComposerViewModel(community, tags)
+        vm.start(ComposerMode.NewPost)
+
+        vm.onTopicInputChange("kanji, loopky-community, a, b, c, d")
+        vm.onAddTopicInput()
+
+        assertEquals(listOf(Tag("kanji"), Tag("a"), Tag("b"), Tag("c"), Tag("d")), vm.state.value.topics)
+        assertEquals("loopky-community", vm.state.value.topicInput)
+        assertEquals(TopicInputError.Reserved, vm.state.value.topicError)
+    }
+
+    @Test
+    fun `a tag over twenty characters is flagged while typing and kept`() {
+        val vm = CommunityComposerViewModel(community, tags)
+        vm.start(ComposerMode.NewPost)
+
+        vm.onTopicInputChange("a".repeat(21))
+        assertEquals(TopicInputError.TooLong, vm.state.value.topicError)
+        vm.onAddTopicInput()
+
+        assertEquals(emptyList(), vm.state.value.topics)
+        assertEquals("a".repeat(21), vm.state.value.topicInput)
+        vm.onTopicInputChange("kanji")
+        assertNull(vm.state.value.topicError)
+    }
+
+    @Test
+    fun `a sixth tag is refused as too many`() {
+        val vm = CommunityComposerViewModel(community, tags)
+        vm.start(ComposerMode.NewPost)
+
+        vm.onTopicInputChange("a, b, c, d, e, f")
+        vm.onAddTopicInput()
+
+        assertEquals("f", vm.state.value.topicInput)
+        assertEquals(TopicInputError.TooMany, vm.state.value.topicError)
+    }
+
+    @Test
     fun `an unchanged edit cannot be submitted`() {
         val vm = CommunityComposerViewModel(community, tags)
         val post = communityPost("a", content = "same")
