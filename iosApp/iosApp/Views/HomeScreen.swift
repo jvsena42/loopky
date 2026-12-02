@@ -8,7 +8,7 @@ import Shared
 /// `@State` and is rebuilt in `onAppear` rather than `init`.
 struct HomeScreen: View {
     var onOpenDeck: (String, String?) -> Void = { _, _ in }
-    var onCreateDeck: () -> Void = {}
+    var onImport: () -> Void = {}
     var onDiscover: () -> Void = {}
     var onStartStudy: () -> Void = {}
     var onSignedOut: () -> Void = {}
@@ -24,7 +24,7 @@ struct HomeScreen: View {
         HomeView(
             greetingName: greetingName,
             state: viewState,
-            onCreateDeck: { viewModel?.onCreateDeckClick() },
+            onImport: { viewModel?.onImportClick() },
             onDiscover: { viewModel?.onDiscoverClick() },
             onStartStudy: { viewModel?.onStartStudyClick() },
             onOpenDeck: { viewModel?.onDeckClick(deckId: $0) },
@@ -109,8 +109,8 @@ struct HomeScreen: View {
         guard effectSink == nil else { return }
         effectSink = FlowEffectSink(vm.effects) { effect in
             switch effect {
-            case is HomeEffectNavigateCreateDeck:
-                onCreateDeck()
+            case is HomeEffectNavigateImport:
+                onImport()
             case is HomeEffectNavigateDiscover:
                 onDiscover()
             case is HomeEffectNavigateStartStudy:

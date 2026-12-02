@@ -9,7 +9,7 @@ import Shared
 struct HomeView: View {
     var greetingName: String = "there"
     var state: HomeViewState = .empty(HomeEmptyData())
-    var onCreateDeck: () -> Void = {}
+    var onImport: () -> Void = {}
     var onDiscover: () -> Void = {}
     var onStartStudy: () -> Void = {}
     var onOpenDeck: (String) -> Void = { _ in }
@@ -93,38 +93,24 @@ struct HomeView: View {
         }
     }
 
-    /// The empty state. With decks to recommend they sit between the "no decks" card and the
-    /// buttons, because they are the reason to be here; on a landscape iPad the card and buttons
-    /// take a column of their own and the decks get the rest.
+    /// The empty state. With decks to recommend, the "no decks" card is left out: the decks say
+    /// what to do better than a card saying there is nothing, and they need the room. One column
+    /// at every width, so the grid takes the screen's column count.
     @ViewBuilder
     private func emptyContent(_ empty: HomeEmptyData) -> some View {
         if empty.recommendations.isEmpty && !empty.isLoading {
             EmptyStateCard()
-            HomeCtaButtons(onCreateDeck: onCreateDeck, onDiscover: onDiscover)
-        } else if widthClass.isExpanded {
-            HStack(alignment: .top, spacing: 24) {
-                VStack(spacing: 24) {
-                    EmptyStateCard()
-                    HomeCtaButtons(onCreateDeck: onCreateDeck, onDiscover: onDiscover)
-                }
-                .frame(width: heroPaneWidth)
-                RecommendedDecksSection(
-                    decks: empty.recommendations,
-                    isLoading: empty.isLoading,
-                    columns: wideRecommendedColumns,
-                    onOpenDeck: onOpenRecommendedDeck
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            HomeCtaButtons(onImport: onImport, onDiscover: onDiscover)
         } else {
-            EmptyStateCard()
             RecommendedDecksSection(
                 decks: empty.recommendations,
                 isLoading: empty.isLoading,
                 columns: deckGridColumns(widthClass),
                 onOpenDeck: onOpenRecommendedDeck
             )
-            HomeCtaButtons(onCreateDeck: onCreateDeck, onDiscover: onDiscover)
+            HomeCtaButtons(onImport: onImport, onDiscover: onDiscover)
+                .frame(maxWidth: PaneWidth.focused)
+                .frame(maxWidth: .infinity)
         }
     }
 
@@ -155,9 +141,6 @@ private let heroPaneWidth: CGFloat = 340
 /// Two across inside the right pane. The window may be wide, but this pane is only part of it, so
 /// the screen-wide count would give rows too narrow to read.
 private let wideDeckColumns = 2
-
-/// Tiles, not rows, so the right pane holds three across.
-private let wideRecommendedColumns = 3
 
 enum HomeViewState: Equatable {
     case loading

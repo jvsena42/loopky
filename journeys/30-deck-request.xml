@@ -10,7 +10,7 @@
     Requests are public posts: use a staging account, and delete what you post afterwards.
   </description>
   <actions>
-    <action>On an account with no decks, verify Home shows the empty card with "home_discover", "home_create_deck" and, under them, "home_request_deck" reading "Can’t find one? Request a deck"</action>
+    <action>On an account with no decks, verify Home shows the empty card with "home_discover", "home_import_deck" and, under them, "home_request_deck" reading "Can’t find one? Request a deck"</action>
     <action>Tap "home_request_deck" and verify a sheet "deck_request_sheet" titled "Request a deck" opens with an EMPTY "deck_request_input", a "0/280" counter, and "deck_request_submit" disabled</action>
     <action>Type "ab" and verify "deck_request_submit" is still disabled. Type "Japanese hiragana for beginners" instead and verify it enables, the counter follows, and "deck_request_preview" reads "I’d love a Loopky deck about:", a blank line, then exactly what was typed, with "loopky" and "deck-request" chips under it</action>
     <action>Tap "deck_request_submit" and verify a spinner, then "deck_request_sent" reading "Request posted". Tap "deck_request_done" and verify the sheet closes on Home</action>

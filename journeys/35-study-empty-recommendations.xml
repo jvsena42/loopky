@@ -1,7 +1,7 @@
 <journey name="Recommended decks on an empty Study tab — the device language's most-followed decks first">
   <description>
-    A reader who owns and follows no decks sees, between the "No decks yet" card and its buttons, a
-    grid of decks to start with. Decks tagged with the device language's label ("portuguese" for
+    A reader who owns and follows no decks sees a grid of decks to start with above the empty
+    state's buttons, in place of the "No decks yet" card. Decks tagged with the device language's label ("portuguese" for
     pt-BR) come first, most-followed first; when that language has fewer than six, the rest of the
     network tops the list up, also most-followed first. "Followed" is the loopky-followed tagger
     count on each manifest (DiscoveryRepository.recommendedDecks).
@@ -12,13 +12,13 @@
     people follow each (deck detail shows "N following").
   </description>
   <actions>
-    <action>Set the device (or the app) to Português (Brasil). Sign in on an account with no decks and open the Study tab. Verify "home_recommended" appears under the "No decks yet" card, titled "Baralhos populares para começar", with a spinner first and then deck tiles ("home_recommended_deck_{id}")</action>
+    <action>Set the device (or the app) to Português (Brasil). Sign in on an account with no decks and open the Study tab. Verify "home_recommended" appears under the greeting, with NO "No decks yet" card, titled "Baralhos populares para começar", with a spinner first and then deck tiles ("home_recommended_deck_{id}")</action>
     <action>Verify the decks tagged "portuguese" come first, ordered by follower count, highest first. Each tile's caption reads "N seguidor"/"N seguidores"; a deck nobody follows shows the card count alone, with no dangling "·"</action>
-    <action>Verify "home_discover", "home_create_deck" and "home_request_deck" are still there, below the grid, and the screen scrolls to them</action>
+    <action>Verify "home_discover", "home_import_deck" and "home_request_deck" are still there, below the grid, and the screen scrolls to them</action>
     <action>Tap a tile and verify deck detail opens on that deck, with Follow, even though its author is a stranger. Follow it, go back, and verify the Study tab now shows Today's decks rather than the recommendations</action>
     <action>Unfollow it again. Pull to refresh on the Study tab and verify the recommendations come back without a spinner (they are kept for the session)</action>
     <action>Switch the device to a language with no tagged decks on the network and relaunch. Verify the grid is the network's most-followed decks instead, in follower order</action>
-    <action>Go offline (airplane mode), force-stop and relaunch. Verify the empty state falls back to the plain centred card and buttons, with no recommendations section and no error</action>
-    <action>Expanded width (Pixel_9 with "wm size 2560x1600" + "wm density 320", or an iPad in landscape): verify the card and buttons sit in a left column and the recommendations fill the right pane three across. Medium width (1600x2560): verify three tiles per row under the card</action>
+    <action>Go offline (airplane mode), force-stop and relaunch. Verify the empty state falls back to the plain centred "No decks yet" card and buttons, with no recommendations section and no error</action>
+    <action>Expanded width (Pixel_9 with "wm size 2560x1600" + "wm density 320", or an iPad in landscape): verify the grid runs four across with the buttons centred under it at a reading width. Medium width (1600x2560): verify three across</action>
   </actions>
 </journey>
