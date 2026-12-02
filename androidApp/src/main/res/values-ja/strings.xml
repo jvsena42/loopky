@@ -1071,7 +1071,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">必要なデッキが見つかりませんか？</string>
-    <string name="deck_request_cta_body">リクエストしましょう。リクエストは Pubky に投稿され、デッキを作る人が見つけられます。</string>
+    <string name="deck_request_cta_body">Loopky コミュニティでリクエストしましょう。デッキを作る人が見つけられます。</string>
     <string name="deck_request_cta_button">デッキをリクエスト</string>
     <string name="deck_request_title">デッキをリクエスト</string>
     <string name="deck_request_body">学びたいことを書いてください。あなたの Pubky フィードに公開投稿されるので、デッキを作る人なら誰でも見られます。</string>

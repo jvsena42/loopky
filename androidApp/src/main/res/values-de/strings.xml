@@ -1016,7 +1016,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">Du findest nicht den Stapel, den du brauchst?</string>
-    <string name="deck_request_cta_body">Frag danach. Deine Anfrage landet auf Pubky, wo Leute, die Stapel erstellen, sie aufgreifen können.</string>
+    <string name="deck_request_cta_body">Frag in der Loopky Community danach, wo Leute, die Stapel erstellen, sie aufgreifen können.</string>
     <string name="deck_request_cta_button">Stapel anfragen</string>
     <string name="deck_request_title">Stapel anfragen</string>
     <string name="deck_request_body">Sag, was du lernen willst. Die Anfrage wird öffentlich in deinem Pubky-Feed gepostet, damit alle, die Stapel erstellen, sie sehen.</string>

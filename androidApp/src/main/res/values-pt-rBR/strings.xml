@@ -1016,7 +1016,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">Não achou o baralho que precisa?</string>
-    <string name="deck_request_cta_body">Peça. Seu pedido vai para o Pubky, onde quem cria baralhos pode atendê-lo.</string>
+    <string name="deck_request_cta_body">Peça na Comunidade do Loopky, onde quem cria baralhos pode atender.</string>
     <string name="deck_request_cta_button">Pedir um baralho</string>
     <string name="deck_request_title">Pedir um baralho</string>
     <string name="deck_request_body">Diga o que você quer aprender. O pedido é publicado no seu feed do Pubky, então qualquer pessoa que cria baralhos pode vê-lo.</string>

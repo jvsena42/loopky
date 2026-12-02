@@ -1021,7 +1021,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">找不到需要的卡组？</string>
-    <string name="deck_request_cta_body">提个需求吧。你的需求会发布到 Pubky，制作卡组的人可以看到并接手。</string>
+    <string name="deck_request_cta_body">在 Loopky 社区提个需求吧，制作卡组的人可以看到并接手。</string>
     <string name="deck_request_cta_button">请求卡组</string>
     <string name="deck_request_title">请求卡组</string>
     <string name="deck_request_body">说说你想学什么。它会公开发布到你的 Pubky 动态，所有制作卡组的人都能看到。</string>

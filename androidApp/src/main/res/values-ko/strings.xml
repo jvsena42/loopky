@@ -1028,7 +1028,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">필요한 덱을 찾지 못했나요?</string>
-    <string name="deck_request_cta_body">요청해 보세요. 요청은 Pubky에 올라가고, 덱을 만드는 사람들이 볼 수 있어요.</string>
+    <string name="deck_request_cta_body">Loopky 커뮤니티에 요청해 보세요. 덱을 만드는 사람들이 볼 수 있어요.</string>
     <string name="deck_request_cta_button">덱 요청하기</string>
     <string name="deck_request_title">덱 요청하기</string>
     <string name="deck_request_body">배우고 싶은 것을 적어 주세요. 내 Pubky 피드에 공개로 게시되어 덱을 만드는 누구나 볼 수 있어요.</string>

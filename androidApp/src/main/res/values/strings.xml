@@ -1097,7 +1097,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">Can’t find the deck you need?</string>
-    <string name="deck_request_cta_body">Ask for it. Your request goes on Pubky, where deck makers can pick it up.</string>
+    <string name="deck_request_cta_body">Ask for it in the Loopky Community, where deck makers can pick it up.</string>
     <string name="deck_request_cta_button">Request a deck</string>
     <string name="deck_request_title">Request a deck</string>
     <string name="deck_request_body">Say what you want to learn. It’s posted publicly on your Pubky feed, so anyone making decks can see it.</string>
