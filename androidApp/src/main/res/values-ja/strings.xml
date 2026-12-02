@@ -1175,6 +1175,7 @@
     <string name="community_composer_topics_full">タグは5つまでです。</string>
     <string name="community_composer_tag_too_long">タグは20文字までです。</string>
     <string name="community_composer_tag_reserved">このタグは Loopky 用に予約されています。</string>
+    <string name="community_time_now">たった今</string>
     <string name="community_reply_lead">リクエストに応えてデッキを作りました：</string>
     <string name="community_reply_prompt_title">リクエストに返信しますか？</string>
     <string name="community_reply_prompt_body">%1$s を添えて返信し、相手に見つけてもらいましょう。</string>

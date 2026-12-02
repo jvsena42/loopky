@@ -1120,6 +1120,7 @@
     <string name="community_composer_topics_full">Cinq tags au maximum.</string>
     <string name="community_composer_tag_too_long">Un tag fait 20 caractères au maximum.</string>
     <string name="community_composer_tag_reserved">Ce tag est réservé à Loopky.</string>
+    <string name="community_time_now">à l’instant</string>
     <string name="community_reply_lead">J’ai créé un paquet pour votre demande :</string>
     <string name="community_reply_prompt_title">Répondre à la demande ?</string>
     <string name="community_reply_prompt_body">Publier une réponse avec %1$s pour que la personne le trouve.</string>
