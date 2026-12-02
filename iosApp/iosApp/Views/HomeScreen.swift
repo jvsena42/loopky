@@ -7,8 +7,8 @@ import Shared
 /// pager, which recreates the VM when a page leaves composition), so the VM lives in
 /// `@State` and is rebuilt in `onAppear` rather than `init`.
 struct HomeScreen: View {
-    var onOpenDeck: (String) -> Void = { _ in }
-    var onCreateDeck: () -> Void = {}
+    var onOpenDeck: (String, String?) -> Void = { _, _ in }
+    var onImport: () -> Void = {}
     var onDiscover: () -> Void = {}
     var onStartStudy: () -> Void = {}
     var onSignedOut: () -> Void = {}
@@ -24,11 +24,12 @@ struct HomeScreen: View {
         HomeView(
             greetingName: greetingName,
             state: viewState,
-            onCreateDeck: { viewModel?.onCreateDeckClick() },
+            onImport: { viewModel?.onImportClick() },
             onDiscover: { viewModel?.onDiscoverClick() },
             onStartStudy: { viewModel?.onStartStudyClick() },
             onOpenDeck: { viewModel?.onDeckClick(deckId: $0) },
             onSeeAllDecks: { viewModel?.onSeeAllDecksClick() },
+            onOpenRecommendedDeck: { viewModel?.onRecommendedDeckClick(deckId: $0, authorPubky: $1) },
             recapYear: uiState?.recapYear?.intValue,
             onOpenRecap: { viewModel?.onRecapClick() },
             onDismissRecap: { viewModel?.onRecapDismiss() }
@@ -52,8 +53,20 @@ struct HomeScreen: View {
 
     private var viewState: HomeViewState {
         switch uiState {
-        case is HomeUiStateEmpty:
-            return .empty
+        case let empty as HomeUiStateEmpty:
+            return .empty(HomeEmptyData(
+                recommendations: empty.recommendations.map { deck in
+                    RecommendedDeckData(
+                        deckId: deck.id,
+                        title: deck.title,
+                        cardCount: Int(deck.cardCount),
+                        followerCount: Int(deck.followerCount),
+                        coverEmoji: deck.coverEmoji,
+                        coverImage: deck.coverImage,
+                        authorPubky: deck.authorPubky
+                    )
+                }
+            ))
         case let content as HomeUiStateContent:
             return .content(HomeContentData(
                 // `studyTarget`, not `dueToday`: today's intent is everything overdue plus
@@ -95,14 +108,14 @@ struct HomeScreen: View {
         guard effectSink == nil else { return }
         effectSink = FlowEffectSink(vm.effects) { effect in
             switch effect {
-            case is HomeEffectNavigateCreateDeck:
-                onCreateDeck()
+            case is HomeEffectNavigateImport:
+                onImport()
             case is HomeEffectNavigateDiscover:
                 onDiscover()
             case is HomeEffectNavigateStartStudy:
                 onStartStudy()
             case let navigate as HomeEffectNavigateDeck:
-                onOpenDeck(navigate.deckId)
+                onOpenDeck(navigate.deckId, navigate.authorPubky)
             case is HomeEffectNavigateToOnboarding:
                 onSignedOut()
             case is HomeEffectNavigateAllDecks:

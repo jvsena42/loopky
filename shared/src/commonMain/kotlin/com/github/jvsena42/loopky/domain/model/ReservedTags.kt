@@ -53,7 +53,15 @@ object ReservedTags {
      */
     val REPORTED = Tag("${PREFIX}reported")
 
-    val ALL: Set<Tag> = setOf(USER, DECK, FOLLOWED, CLONED, RECAP, REPORTED)
+    /**
+     * On a pubky.app post, by its author: the post belongs to the Community tab. Only the author's
+     * own label counts, because anyone can label anyone's post, and a stranger's label would put any
+     * post on the network into everyone's feed (`CommunityRepositoryImpl`). Never on a reply: Nexus
+     * puts a labelled reply in the tag stream beside the posts.
+     */
+    val COMMUNITY = Tag("${PREFIX}community")
+
+    val ALL: Set<Tag> = setOf(USER, DECK, FOLLOWED, CLONED, RECAP, REPORTED, COMMUNITY)
 
     /**
      * True for anything in the reserved namespace, not just [ALL] — a label a future version

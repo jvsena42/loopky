@@ -92,4 +92,13 @@
     <plurals name="recap_stat_cards_created">
         <item quantity="other">%1$d 枚のカードを作成</item>
     </plurals>
+    <plurals name="home_recommended_followers">
+        <item quantity="other">フォロワー %1$d 人</item>
+    </plurals>
+    <plurals name="community_reply_count">
+        <item quantity="other">返信 %1$d 件</item>
+    </plurals>
+    <plurals name="community_continue_thread">
+        <item quantity="other">スレッドの続き（返信 %1$d 件）</item>
+    </plurals>
 </resources>

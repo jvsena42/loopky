@@ -27,8 +27,9 @@
     <string name="home_checking_due">복습할 카드를 확인하는 중…</string>
     <string name="home_empty_title">아직 덱이 없어요</string>
     <string name="home_empty_subtitle">공부할 덱을 찾거나 직접 만들어 보세요.</string>
-    <string name="home_create_first_deck">첫 덱 만들기</string>
+    <string name="home_import_or_ask_ai">Anki에서 가져오거나 AI에게 맡기기</string>
     <string name="home_discover_decks">덱 탐색하기</string>
+    <string name="home_recommended_title">시작하기 좋은 인기 덱</string>
 
     <!-- Decks library -->
     <string name="decks_title">내 덱</string>
@@ -1027,7 +1028,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">필요한 덱을 찾지 못했나요?</string>
-    <string name="deck_request_cta_body">요청해 보세요. 요청은 Pubky에 올라가고, 덱을 만드는 사람들이 볼 수 있어요.</string>
+    <string name="deck_request_cta_body">Loopky 커뮤니티에 요청해 보세요. 덱을 만드는 사람들이 볼 수 있어요.</string>
     <string name="deck_request_cta_button">덱 요청하기</string>
     <string name="deck_request_title">덱 요청하기</string>
     <string name="deck_request_body">배우고 싶은 것을 적어 주세요. 내 Pubky 피드에 공개로 게시되어 덱을 만드는 누구나 볼 수 있어요.</string>
@@ -1076,4 +1077,67 @@
     <string name="force_update_title">Loopky 업데이트</string>
     <string name="force_update_message">이 버전의 Loopky는 연결하는 네트워크에서 더 이상 작동하지 않습니다. 계속 사용하려면 업데이트하세요.</string>
     <string name="force_update_action">업데이트</string>
+
+    <!-- Community tab -->
+    <string name="nav_tab_community">커뮤니티</string>
+    <string name="community_title">커뮤니티</string>
+    <string name="community_filter_all">전체</string>
+    <string name="community_filter_friends">친구</string>
+    <string name="community_filter_me">나</string>
+    <string name="community_new_post">새 게시물</string>
+    <string name="community_empty_all">아직 게시물이 없어요. 대화를 시작해 보세요.</string>
+    <string name="community_empty_friends">팔로우하는 사람이 아직 게시하지 않았어요.</string>
+    <string name="community_empty_me">아직 커뮤니티에 게시하지 않았어요.</string>
+    <string name="community_empty_topic">%1$s에 관한 게시물이 아직 없어요.</string>
+    <string name="community_load_failed">커뮤니티를 새로 고치지 못했어요.</string>
+    <string name="community_load_more_retry">더 불러오지 못했어요. 다시 시도</string>
+    <string name="community_badge_request">덱 요청</string>
+    <string name="community_badge_announcement">새 덱</string>
+    <string name="community_make_deck">이 덱 만들기</string>
+    <string name="community_reply">답글</string>
+    <string name="community_add_tag">태그 추가</string>
+    <string name="community_more">더보기</string>
+    <string name="community_edit">수정</string>
+    <string name="community_delete">삭제</string>
+    <string name="community_report">신고</string>
+    <string name="community_cancel">취소</string>
+    <string name="community_tag_count">%1$s · %2$d</string>
+    <string name="community_deck_card_untitled">Loopky 덱</string>
+    <string name="community_deck_card_open">덱 열기</string>
+    <string name="community_deleted_placeholder">삭제된 게시물입니다.</string>
+    <string name="community_deleted">게시물을 삭제했어요</string>
+    <string name="community_delete_title">이 게시물을 삭제할까요?</string>
+    <string name="community_delete_body">Loopky와 pubky.app에서 삭제됩니다.</string>
+    <string name="community_pubky_app_title">pubky.app에서 열까요?</string>
+    <string name="community_pubky_app_body">%1$s 님은 Loopky 프로필이 없어요. pubky.app에서 프로필을 열까요?</string>
+    <string name="community_pubky_app_open">pubky.app 열기</string>
+    <string name="community_thread_title">스레드</string>
+    <string name="community_back">뒤로</string>
+    <string name="community_no_replies">아직 답글이 없어요.</string>
+    <string name="community_answer_with_deck">내 덱으로 답하기</string>
+    <string name="community_pick_deck_title">덱 선택</string>
+    <string name="community_pick_deck_empty">아직 덱이 없어요.</string>
+    <string name="community_composer_new_title">새 게시물</string>
+    <string name="community_composer_reply_title">답글</string>
+    <string name="community_composer_edit_title">게시물 수정</string>
+    <string name="community_composer_placeholder">무엇을 배우고 있나요?</string>
+    <string name="community_composer_reply_placeholder">답글 쓰기</string>
+    <string name="community_composer_post">게시</string>
+    <string name="community_composer_reply_submit">답글</string>
+    <string name="community_composer_save">저장</string>
+    <string name="community_composer_sign_in_link">로그인 링크는 게시할 수 없어요.</string>
+    <string name="community_composer_topics">태그</string>
+    <string name="community_composer_topic_input">태그 추가 (예: kanji, jlpt)</string>
+    <string name="community_composer_topic_add">추가</string>
+    <string name="community_composer_topics_full">태그는 최대 5개예요.</string>
+    <string name="community_composer_tag_too_long">태그는 최대 20자예요.</string>
+    <string name="community_composer_tag_reserved">이 태그는 Loopky 전용이에요.</string>
+    <string name="community_time_now">방금</string>
+    <string name="community_reply_lead">요청하신 덱을 만들었어요:</string>
+    <string name="community_reply_prompt_title">요청에 답글을 달까요?</string>
+    <string name="community_reply_prompt_body">%1$s 덱을 담아 답글을 달아 찾을 수 있게 하세요.</string>
+    <string name="community_reply_prompt_confirm">답글</string>
+    <string name="community_reply_prompt_dismiss">나중에</string>
+    <string name="community_reply_posted">답글을 게시했어요</string>
+    <string name="community_reply_failed">답글을 게시하지 못했어요. 덱은 게시되었어요.</string>
 </resources>

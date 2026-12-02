@@ -26,6 +26,9 @@ sealed interface ReportSubject {
     data class OfDeck(val deck: Deck) : ReportSubject {
         override val accountPubky: String get() = deck.authorPubky
     }
+
+    /** A Community post or reply. Like a deck report, it blocks the author. */
+    data class OfPost(override val accountPubky: String, val postId: String, val postUri: PubkyUri) : ReportSubject
 }
 
 /**

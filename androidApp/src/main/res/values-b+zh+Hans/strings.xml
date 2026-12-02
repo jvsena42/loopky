@@ -27,8 +27,9 @@
     <string name="home_checking_due">正在查看待复习的卡片…</string>
     <string name="home_empty_title">还没有卡组</string>
     <string name="home_empty_subtitle">找一个卡组来学习，或者自己创建一个。</string>
-    <string name="home_create_first_deck">创建你的第一个卡组</string>
+    <string name="home_import_or_ask_ai">从 Anki 导入，或让 AI 来建</string>
     <string name="home_discover_decks">发现卡组</string>
+    <string name="home_recommended_title">从热门卡组开始</string>
 
     <!-- Decks library -->
     <string name="decks_title">你的卡组</string>
@@ -1020,7 +1021,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">找不到需要的卡组？</string>
-    <string name="deck_request_cta_body">提个需求吧。你的需求会发布到 Pubky，制作卡组的人可以看到并接手。</string>
+    <string name="deck_request_cta_body">在 Loopky 社区提个需求吧，制作卡组的人可以看到并接手。</string>
     <string name="deck_request_cta_button">请求卡组</string>
     <string name="deck_request_title">请求卡组</string>
     <string name="deck_request_body">说说你想学什么。它会公开发布到你的 Pubky 动态，所有制作卡组的人都能看到。</string>
@@ -1069,4 +1070,67 @@
     <string name="force_update_title">更新 Loopky</string>
     <string name="force_update_message">此版本的 Loopky 已无法与其连接的网络配合使用。请更新以继续使用。</string>
     <string name="force_update_action">更新</string>
+
+    <!-- Community tab -->
+    <string name="nav_tab_community">社区</string>
+    <string name="community_title">社区</string>
+    <string name="community_filter_all">全部</string>
+    <string name="community_filter_friends">好友</string>
+    <string name="community_filter_me">我</string>
+    <string name="community_new_post">发帖</string>
+    <string name="community_empty_all">还没有帖子。来开启话题吧。</string>
+    <string name="community_empty_friends">你关注的人还没有发帖。</string>
+    <string name="community_empty_me">你还没有在社区发帖。</string>
+    <string name="community_empty_topic">还没有关于 %1$s 的帖子。</string>
+    <string name="community_load_failed">无法刷新社区。</string>
+    <string name="community_load_more_retry">无法加载更多。重试</string>
+    <string name="community_badge_request">卡组请求</string>
+    <string name="community_badge_announcement">新卡组</string>
+    <string name="community_make_deck">制作这个卡组</string>
+    <string name="community_reply">回复</string>
+    <string name="community_add_tag">添加标签</string>
+    <string name="community_more">更多</string>
+    <string name="community_edit">编辑</string>
+    <string name="community_delete">删除</string>
+    <string name="community_report">举报</string>
+    <string name="community_cancel">取消</string>
+    <string name="community_tag_count">%1$s · %2$d</string>
+    <string name="community_deck_card_untitled">一个 Loopky 卡组</string>
+    <string name="community_deck_card_open">打开卡组</string>
+    <string name="community_deleted_placeholder">此帖子已删除。</string>
+    <string name="community_deleted">帖子已删除</string>
+    <string name="community_delete_title">删除这个帖子？</string>
+    <string name="community_delete_body">它将从 Loopky 和 pubky.app 中移除。</string>
+    <string name="community_pubky_app_title">在 pubky.app 中打开？</string>
+    <string name="community_pubky_app_body">%1$s 没有 Loopky 个人资料。在 pubky.app 中打开其个人资料？</string>
+    <string name="community_pubky_app_open">打开 pubky.app</string>
+    <string name="community_thread_title">讨论串</string>
+    <string name="community_back">返回</string>
+    <string name="community_no_replies">还没有回复。</string>
+    <string name="community_answer_with_deck">用你的卡组回答</string>
+    <string name="community_pick_deck_title">选择卡组</string>
+    <string name="community_pick_deck_empty">你还没有卡组。</string>
+    <string name="community_composer_new_title">发帖</string>
+    <string name="community_composer_reply_title">回复</string>
+    <string name="community_composer_edit_title">编辑帖子</string>
+    <string name="community_composer_placeholder">你在学什么？</string>
+    <string name="community_composer_reply_placeholder">写回复</string>
+    <string name="community_composer_post">发布</string>
+    <string name="community_composer_reply_submit">回复</string>
+    <string name="community_composer_save">保存</string>
+    <string name="community_composer_sign_in_link">不能发布登录链接。</string>
+    <string name="community_composer_topics">标签</string>
+    <string name="community_composer_topic_input">添加标签，例如 kanji, jlpt</string>
+    <string name="community_composer_topic_add">添加</string>
+    <string name="community_composer_topics_full">最多五个标签。</string>
+    <string name="community_composer_tag_too_long">标签最多 20 个字符。</string>
+    <string name="community_composer_tag_reserved">这个标签是 Loopky 保留的。</string>
+    <string name="community_time_now">刚刚</string>
+    <string name="community_reply_lead">我为你的请求做了一个卡组：</string>
+    <string name="community_reply_prompt_title">回复这个请求？</string>
+    <string name="community_reply_prompt_body">回复并附上 %1$s，让对方能找到它。</string>
+    <string name="community_reply_prompt_confirm">回复</string>
+    <string name="community_reply_prompt_dismiss">暂不</string>
+    <string name="community_reply_posted">已发布回复</string>
+    <string name="community_reply_failed">无法发布回复。你的卡组已发布。</string>
 </resources>

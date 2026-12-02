@@ -128,4 +128,16 @@
         <item quantity="one">%1$d card written</item>
         <item quantity="other">%1$d cards written</item>
     </plurals>
+    <plurals name="home_recommended_followers">
+        <item quantity="one">%1$d follower</item>
+        <item quantity="other">%1$d followers</item>
+    </plurals>
+    <plurals name="community_reply_count">
+        <item quantity="one">%1$d reply</item>
+        <item quantity="other">%1$d replies</item>
+    </plurals>
+    <plurals name="community_continue_thread">
+        <item quantity="one">Continue thread (%1$d reply)</item>
+        <item quantity="other">Continue thread (%1$d replies)</item>
+    </plurals>
 </resources>

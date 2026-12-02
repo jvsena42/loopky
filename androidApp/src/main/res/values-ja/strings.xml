@@ -27,8 +27,9 @@
     <string name="home_checking_due">復習するカードを確認中…</string>
     <string name="home_empty_title">まだデッキがありません</string>
     <string name="home_empty_subtitle">学ぶデッキを見つけるか、自分で作りましょう。</string>
-    <string name="home_create_first_deck">最初のデッキを作成</string>
+    <string name="home_import_or_ask_ai">Anki から読み込むか AI に頼む</string>
     <string name="home_discover_decks">デッキを見つける</string>
+    <string name="home_recommended_title">人気のデッキから始めよう</string>
 
     <!-- Decks library -->
     <string name="decks_title">マイデッキ</string>
@@ -1070,7 +1071,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">必要なデッキが見つかりませんか？</string>
-    <string name="deck_request_cta_body">リクエストしましょう。リクエストは Pubky に投稿され、デッキを作る人が見つけられます。</string>
+    <string name="deck_request_cta_body">Loopky コミュニティでリクエストしましょう。デッキを作る人が見つけられます。</string>
     <string name="deck_request_cta_button">デッキをリクエスト</string>
     <string name="deck_request_title">デッキをリクエスト</string>
     <string name="deck_request_body">学びたいことを書いてください。あなたの Pubky フィードに公開投稿されるので、デッキを作る人なら誰でも見られます。</string>
@@ -1119,4 +1120,67 @@
     <string name="force_update_title">Loopkyをアップデート</string>
     <string name="force_update_message">このバージョンのLoopkyは、接続先のネットワークで使えなくなりました。引き続き使うにはアップデートしてください。</string>
     <string name="force_update_action">アップデート</string>
+
+    <!-- Community tab -->
+    <string name="nav_tab_community">コミュニティ</string>
+    <string name="community_title">コミュニティ</string>
+    <string name="community_filter_all">すべて</string>
+    <string name="community_filter_friends">友達</string>
+    <string name="community_filter_me">自分</string>
+    <string name="community_new_post">新規投稿</string>
+    <string name="community_empty_all">まだ投稿がありません。会話を始めましょう。</string>
+    <string name="community_empty_friends">フォロー中の人はまだ投稿していません。</string>
+    <string name="community_empty_me">まだコミュニティに投稿していません。</string>
+    <string name="community_empty_topic">%1$s についての投稿はまだありません。</string>
+    <string name="community_load_failed">コミュニティを更新できませんでした。</string>
+    <string name="community_load_more_retry">読み込めませんでした。再試行</string>
+    <string name="community_badge_request">デッキのリクエスト</string>
+    <string name="community_badge_announcement">新しいデッキ</string>
+    <string name="community_make_deck">このデッキを作る</string>
+    <string name="community_reply">返信</string>
+    <string name="community_add_tag">タグを追加</string>
+    <string name="community_more">その他</string>
+    <string name="community_edit">編集</string>
+    <string name="community_delete">削除</string>
+    <string name="community_report">報告</string>
+    <string name="community_cancel">キャンセル</string>
+    <string name="community_tag_count">%1$s · %2$d</string>
+    <string name="community_deck_card_untitled">Loopky のデッキ</string>
+    <string name="community_deck_card_open">デッキを開く</string>
+    <string name="community_deleted_placeholder">この投稿は削除されました。</string>
+    <string name="community_deleted">投稿を削除しました</string>
+    <string name="community_delete_title">この投稿を削除しますか？</string>
+    <string name="community_delete_body">Loopky と pubky.app から削除されます。</string>
+    <string name="community_pubky_app_title">pubky.app で開きますか？</string>
+    <string name="community_pubky_app_body">%1$s には Loopky のプロフィールがありません。pubky.app でプロフィールを開きますか？</string>
+    <string name="community_pubky_app_open">pubky.app を開く</string>
+    <string name="community_thread_title">スレッド</string>
+    <string name="community_back">戻る</string>
+    <string name="community_no_replies">まだ返信はありません。</string>
+    <string name="community_answer_with_deck">自分のデッキで答える</string>
+    <string name="community_pick_deck_title">デッキを選ぶ</string>
+    <string name="community_pick_deck_empty">まだデッキがありません。</string>
+    <string name="community_composer_new_title">新規投稿</string>
+    <string name="community_composer_reply_title">返信</string>
+    <string name="community_composer_edit_title">投稿を編集</string>
+    <string name="community_composer_placeholder">何を学んでいますか？</string>
+    <string name="community_composer_reply_placeholder">返信を書く</string>
+    <string name="community_composer_post">投稿</string>
+    <string name="community_composer_reply_submit">返信</string>
+    <string name="community_composer_save">保存</string>
+    <string name="community_composer_sign_in_link">サインインリンクは投稿できません。</string>
+    <string name="community_composer_topics">タグ</string>
+    <string name="community_composer_topic_input">タグを追加（例: kanji, jlpt）</string>
+    <string name="community_composer_topic_add">追加</string>
+    <string name="community_composer_topics_full">タグは5つまでです。</string>
+    <string name="community_composer_tag_too_long">タグは20文字までです。</string>
+    <string name="community_composer_tag_reserved">このタグは Loopky 用に予約されています。</string>
+    <string name="community_time_now">たった今</string>
+    <string name="community_reply_lead">リクエストに応えてデッキを作りました：</string>
+    <string name="community_reply_prompt_title">リクエストに返信しますか？</string>
+    <string name="community_reply_prompt_body">%1$s を添えて返信し、相手に見つけてもらいましょう。</string>
+    <string name="community_reply_prompt_confirm">返信</string>
+    <string name="community_reply_prompt_dismiss">今はしない</string>
+    <string name="community_reply_posted">返信を投稿しました</string>
+    <string name="community_reply_failed">返信を投稿できませんでした。デッキは公開されています。</string>
 </resources>

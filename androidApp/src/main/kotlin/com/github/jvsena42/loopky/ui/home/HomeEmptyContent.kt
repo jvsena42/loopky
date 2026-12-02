@@ -38,13 +38,24 @@ import com.github.jvsena42.loopky.ui.theme.LoopkyTheme
  */
 @Composable
 fun HomeEmptyContent(
-    onCreateDeckClick: () -> Unit,
+    onImportClick: () -> Unit,
     onDiscoverClick: () -> Unit,
     onRequestDeckClick: () -> Unit = {},
 ) {
+    HomeEmptyCard()
+    HomeEmptyActions(
+        onImportClick = onImportClick,
+        onDiscoverClick = onDiscoverClick,
+        onRequestDeckClick = onRequestDeckClick,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun HomeEmptyCard(modifier: Modifier = Modifier) {
     val colors = LoopkyTheme.colors
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .shadow(
                 elevation = 24.dp,
@@ -88,9 +99,18 @@ fun HomeEmptyContent(
             lineHeight = 21.sp,
         )
     }
+}
 
+@Composable
+fun HomeEmptyActions(
+    onImportClick: () -> Unit,
+    onDiscoverClick: () -> Unit,
+    onRequestDeckClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LoopkyTheme.colors
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         LoopkyPrimaryButton(
@@ -99,10 +119,10 @@ fun HomeEmptyContent(
             modifier = Modifier.testTag("home_discover"),
         )
         LoopkySecondaryButton(
-            text = stringResource(R.string.home_create_first_deck),
-            onClick = onCreateDeckClick,
+            text = stringResource(R.string.home_import_or_ask_ai),
+            onClick = onImportClick,
             modifier = Modifier
-                .testTag("home_create_deck")
+                .testTag("home_import_deck")
                 .fillMaxWidth(),
         )
         TextButton(
@@ -134,7 +154,7 @@ private fun HomeEmptyContentPreview() {
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             HomeEmptyContent(
-                onCreateDeckClick = {},
+                onImportClick = {},
                 onDiscoverClick = {},
             )
         }

@@ -6,9 +6,6 @@ import com.github.jvsena42.loopky.data.nexus.NexusResourceSorting
 import com.github.jvsena42.loopky.data.pubky.AccountStamp
 import com.github.jvsena42.loopky.data.pubky.FollowDto
 import com.github.jvsena42.loopky.data.pubky.MuteDto
-import com.github.jvsena42.loopky.data.pubky.PostDto
-import com.github.jvsena42.loopky.data.pubky.PostEmbedDto
-import com.github.jvsena42.loopky.data.pubky.PostIds
 import com.github.jvsena42.loopky.data.pubky.PostKinds
 import com.github.jvsena42.loopky.data.pubky.PubkyClient
 import com.github.jvsena42.loopky.data.pubky.PubkyLinks
@@ -18,8 +15,6 @@ import com.github.jvsena42.loopky.data.pubky.SessionProvider
 import com.github.jvsena42.loopky.data.pubky.SessionRevalidator
 import com.github.jvsena42.loopky.data.pubky.SocialEpochs
 import com.github.jvsena42.loopky.data.pubky.SocialLayout
-import com.github.jvsena42.loopky.data.pubky.SocialPostDto
-import com.github.jvsena42.loopky.data.pubky.SocialPostKinds
 import com.github.jvsena42.loopky.data.pubky.deleteWithSessionRetry
 import com.github.jvsena42.loopky.data.pubky.isNotFound
 import com.github.jvsena42.loopky.data.pubky.mapConcurrently
@@ -33,6 +28,7 @@ import com.github.jvsena42.loopky.data.repository.DeckRepository
 import com.github.jvsena42.loopky.data.repository.DiscoveryRepository
 import com.github.jvsena42.loopky.data.repository.IdentityRepository
 import com.github.jvsena42.loopky.data.repository.PeoplePage
+import com.github.jvsena42.loopky.data.repository.RecommendedDeck
 import com.github.jvsena42.loopky.data.repository.TagRepository
 import com.github.jvsena42.loopky.data.repository.TaggedSubject
 import com.github.jvsena42.loopky.data.storage.AppPreferences
@@ -40,6 +36,7 @@ import com.github.jvsena42.loopky.domain.model.Deck
 import com.github.jvsena42.loopky.domain.model.DeckAnnouncement
 import com.github.jvsena42.loopky.domain.model.DeckRequests
 import com.github.jvsena42.loopky.domain.model.HiddenReason
+import com.github.jvsena42.loopky.domain.model.LanguageTags
 import com.github.jvsena42.loopky.domain.model.PubkyIdentity
 import com.github.jvsena42.loopky.domain.model.PubkyUri
 import com.github.jvsena42.loopky.domain.model.ReportIssue
@@ -95,6 +92,8 @@ class DiscoveryRepositoryImpl(
     private val moderatorFlags: ModeratorFlags = ModeratorFlags(nexus, environment.moderationBotPubky),
     private val epochs: SocialEpochs = SocialEpochs(pubky),
 ) : DiscoveryRepository {
+
+    private val posts = SocialPosts(pubky, session, revalidator, epochs)
 
     /** Followee pubkys for the session, or null until first loaded from the homeserver. */
     private var cache: MutableSet<String>? = null
@@ -238,6 +237,7 @@ class DiscoveryRepositoryImpl(
     private fun ReportSubject.reportedUrl(): String = when (this) {
         is ReportSubject.Profile -> environment.profileUrl(accountPubky)
         is ReportSubject.OfDeck -> deck.webUrl
+        is ReportSubject.OfPost -> environment.postUrl(accountPubky, postId)
     }
 
     /** The line naming the subject goes first: it is what an admin delete or disable acts on. */
@@ -246,6 +246,7 @@ class DiscoveryRepositoryImpl(
             is ReportSubject.Profile -> "Loopky profile: ${PubkyPaths.profile(accountPubky)}"
             is ReportSubject.OfDeck ->
                 "Loopky deck \"${deck.title}\": ${PubkyPaths.deckRoot(deck.authorPubky, deck.id)}/"
+            is ReportSubject.OfPost -> "Loopky Community post: ${postUri.value}"
         }
         return if (details.isEmpty()) header else "$header\n\n$details"
     }
@@ -306,8 +307,10 @@ class DiscoveryRepositoryImpl(
                 val written = writePost(content, link = null)
                 val path = written.file
                 val uri = written.reference
-                for (tag in DeckRequests.TAGS) {
-                    tagRepository.putTag(uri, tag).onFailure { err ->
+                val labels = DeckRequests.TAGS.map { tag -> suspend { tagRepository.putTag(uri, tag) } } +
+                    suspend { tagRepository.putReservedTag(uri, ReservedTags.COMMUNITY) }
+                for (label in labels) {
+                    label().onFailure { err ->
                         // Labels already written stay: a tag on a deleted post indexes nothing.
                         this.pubky.deleteWithSessionRetry(path, session, revalidator)
                             .onFailure { Log.w(TAG, "postDeckRequest: rollback FAILED — ${it.message}") }
@@ -482,6 +485,125 @@ class DiscoveryRepositoryImpl(
                 "cursor $cursor -> $skip, hasMore=${!exhausted}",
         )
         DeckPage(decks = kept, nextCursor = skip, hasMore = !exhausted)
+    }
+
+    override suspend fun recommendedDecks(languageCode: String?, limit: Int): List<RecommendedDeck> {
+        // Keyed by the account as well: its own decks and its blocks are filtered out of the list.
+        val key = "${session.current()?.identity?.pubky}|$languageCode|$limit"
+        recommendationLock.withLock { recommendationCache?.takeIf { it.first == key }?.second }
+            ?.let { return it }
+        val ranked = rankRecommendations(languageCode, limit)
+        // An empty list is what an unreachable indexer gives too, so it is never kept: the next
+        // visit to the empty Study tab asks again.
+        if (ranked.isNotEmpty()) recommendationLock.withLock { recommendationCache = key to ranked }
+        return ranked
+    }
+
+    /**
+     * The last [recommendedDecks] answer, kept for the session here rather than in a ViewModel:
+     * iOS builds a new Home ViewModel every time the tab appears, and a ranking costs a dozen
+     * indexer pages before the first manifest.
+     */
+    private var recommendationCache: Pair<String, List<RecommendedDeck>>? = null
+    private val recommendationLock = Mutex()
+
+    private suspend fun rankRecommendations(languageCode: String?, limit: Int): List<RecommendedDeck> =
+        coroutineScope {
+            // forPair leads with the umbrella label; the language's own label is the one after it.
+            // `und` is BCP-47 for "no language", not a subtag with decks behind it.
+            val declared = languageCode?.takeUnless { it.substringBefore('-').substringBefore('_').equals("und", true) }
+            val languageTag = LanguageTags.forPair(declared, null).drop(1).firstOrNull()
+            val followers = async { followerCounts() }
+            val blocked = async { blockedOrEmpty() }
+            val inLanguage = languageTag
+                ?.let { rankedByFollowers(it, followers.await(), blocked.await(), limit, emptySet()) }
+                .orEmpty()
+            if (inLanguage.size >= limit) return@coroutineScope inLanguage
+            val seen = inLanguage.mapTo(mutableSetOf()) { it.deck.pubkyUri.value }
+            val others = rankedByFollowers(
+                ReservedTags.DECK,
+                followers.await(),
+                blocked.await(),
+                limit - inLanguage.size,
+                seen,
+            )
+            Log.d(TAG, "recommendedDecks('${languageTag?.value}'): ${inLanguage.size} in language + ${others.size} others")
+            inLanguage + others
+        }
+
+    /**
+     * Manifest URI → follower count, off the [ReservedTags.FOLLOWED] index: its per-label tagger
+     * count is the number of followers, so the network costs a request or two rather than a
+     * `by-uri` read per deck. Only a deck whose label the indexer cut off is read one by one — its
+     * stream count is every label's taggers summed, which ranked one-follower decks at five.
+     * Empty on failure, which ranks everything newest-first.
+     */
+    private suspend fun followerCounts(): Map<String, Int> =
+        runSuspendCatching { allSubjects(ReservedTags.FOLLOWED, MAX_FOLLOWED_SUBJECTS) }
+            .onFailure { Log.w(TAG, "recommendedDecks: follower index FAILED — ${it.message}") }
+            .getOrDefault(emptyList())
+            .distinctBy { it.uri.value }
+            .mapConcurrently { subject ->
+                val count = if (subject.countIsForLabel) {
+                    subject.taggersCount
+                } else {
+                    runSuspendCatching { tagRepository.taggerCounts(subject.uri)[ReservedTags.FOLLOWED] }
+                        .getOrNull() ?: 0
+                }
+                subject.uri.value to count
+            }
+            .toMap()
+
+    /**
+     * [tag]'s whole index ranked by [followers], newest first among equals, then verified from the
+     * top until [limit] decks pass. Ranking before verifying is the point: the index is ordered
+     * newest-first, and a page of it missed the most-followed decks entirely — on production the
+     * top Portuguese deck sat 55th of 57.
+     */
+    private suspend fun rankedByFollowers(
+        tag: Tag,
+        followers: Map<String, Int>,
+        blocked: Set<String>,
+        limit: Int,
+        exclude: Set<String>,
+    ): List<RecommendedDeck> {
+        val subjects = runSuspendCatching { allSubjects(tag) }
+            .onFailure { Log.w(TAG, "recommendedDecks('${tag.value}'): FAILED — ${it.message}") }
+            .getOrElse { return emptyList() }
+        val ordered = subjects
+            .filter { subject ->
+                val ref = PubkyUris.parseDeckManifest(subject.uri.value)
+                ref != null && ref.authorPubky !in blocked && subject.uri.value !in exclude
+            }
+            .distinctBy { it.uri.value }
+            .sortedByDescending { followers[it.uri.value] ?: 0 }
+
+        val kept = mutableListOf<RecommendedDeck>()
+        for (batch in ordered.chunked(limit)) {
+            batch
+                .mapConcurrently { subject -> verifiedDeck(subject) }
+                .filterNotNull()
+                // Nothing to study in an empty deck, and an interrupted publish may still be filling.
+                .filter { it.cardCount > 0 && !it.incomplete }
+                .forEach { deck -> kept += RecommendedDeck(deck, followers[deck.pubkyUri.value] ?: 0) }
+            if (kept.size >= limit) break
+        }
+        return kept.take(limit)
+    }
+
+    /** Every subject carrying [tag], newest first, up to [cap]. Throws like the reads it makes. */
+    private suspend fun allSubjects(tag: Tag, cap: Int = MAX_RECOMMENDATION_SUBJECTS): List<TaggedSubject> {
+        val all = mutableListOf<TaggedSubject>()
+        var skip = 0
+        while (skip < cap) {
+            val page = tagRepository.taggedSubjects(tag, RECOMMENDATION_PAGE, skip, NexusResourceSorting.Timeline)
+            if (page.isEmpty()) break
+            all += page
+            // By what was asked for, as in decksByTagGlobalPage: a page comes back short of
+            // entries the indexer dropped itself.
+            skip += RECOMMENDATION_PAGE
+        }
+        return all
     }
 
     /**
@@ -777,48 +899,10 @@ class DiscoveryRepositoryImpl(
         return entries.orEmpty().mapNotNull(layout::followeeOf).distinct()
     }
 
-    /**
-     * Writes a post in the signed-in user's layout: a `link` post embedding [link], or a plain one
-     * without. The id is a microsecond timestamp ([PostIds]); two posts inside one millisecond would
-     * share it, which takes two taps a millisecond apart.
-     */
-    /**
-     * A post and the labels on it in one layout: a migration between the two would leave the labels
-     * in `social/v1` naming the post by its `pubky.app` address (#616).
-     */
-    private suspend fun <T> inOwnLayout(block: suspend () -> T): T =
-        epochs.writing(session.requireSession().identity.pubky) { block() }
+    private suspend fun <T> inOwnLayout(block: suspend () -> T): T = posts.inOwnLayout { block() }
 
-    private suspend fun writePost(content: String, link: String?): WrittenPost {
-        val owner = session.requireSession().identity.pubky
-        return epochs.writing(owner) { layout -> writePostIn(layout, owner, content, link) }
-    }
-
-    private suspend fun writePostIn(layout: SocialLayout, owner: String, content: String, link: String?): WrittenPost {
-        val postId = PostIds.create(epochMillis() * MICROS_PER_MILLI)
-        val body = when (layout) {
-            SocialLayout.Legacy -> loopkyJson.encodeToString(
-                PostDto(
-                    content = content,
-                    kind = if (link != null) PostKinds.LINK else PostKinds.SHORT,
-                    embed = link?.let { PostEmbedDto(kind = PostKinds.LINK, uri = it) },
-                ),
-            )
-            SocialLayout.SocialV1 -> loopkyJson.encodeToString(
-                SocialPostDto(
-                    content = content,
-                    kind = if (link != null) SocialPostKinds.LINK else SocialPostKinds.NOTE,
-                    embed = link,
-                ),
-            )
-        }
-        val file = layout.postVersion(owner, postId)
-        this.pubky.putWithSessionRetry(file, body, session, revalidator).getOrThrow()
-        return WrittenPost(file = file, reference = PubkyUri(layout.post(owner, postId)))
-    }
-
-    /** Where a post was written, and the address tags and embeds name it by. */
-    private data class WrittenPost(val file: String, val reference: PubkyUri)
+    private suspend fun writePost(content: String, link: String?): SocialPosts.WrittenPost =
+        posts.write(content, link = link)
 
     companion object {
         private const val TAG = "Loopky/DiscoveryRepo"
@@ -837,6 +921,19 @@ class DiscoveryRepositoryImpl(
          * deck. Four keeps a short page short instead of turning it into a long one.
          */
         private const val MAX_REFILL_REQUESTS = 4
+
+        /** One indexer read of a tag [recommendedDecks] ranks; the indexer's own ceiling. */
+        private const val RECOMMENDATION_PAGE = 100
+
+        /** How far into a tag's index [recommendedDecks] reads, so a huge label stays a few requests. */
+        private const val MAX_RECOMMENDATION_SUBJECTS = 500
+
+        /**
+         * Higher than [MAX_RECOMMENDATION_SUBJECTS] because this index is ordered by when a deck was
+         * last followed: cut short, the decks people followed long ago — the popular ones — would
+         * count as unfollowed. 28 entries on production in December 2026.
+         */
+        private const val MAX_FOLLOWED_SUBJECTS = 2_000
     }
 }
 

@@ -8,6 +8,7 @@ import com.github.jvsena42.loopky.domain.model.ErrorReason
 import com.github.jvsena42.loopky.domain.model.FormError
 import com.github.jvsena42.loopky.domain.model.Tag
 import com.github.jvsena42.loopky.testing.FakeAppPreferences
+import com.github.jvsena42.loopky.testing.FakeCommunityRepository
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
 import com.github.jvsena42.loopky.testing.FakeDiscoveryRepository
 import com.github.jvsena42.loopky.testing.FakeIdentityRepository
@@ -66,6 +67,7 @@ class PublishDeckViewModelTest {
         mediaRepository = mediaRepo,
         discoveryRepository = discoveryRepo,
         appPreferences = preferences,
+        communityRepository = FakeCommunityRepository(),
     )
 
     // ── title prefill ────────────────────────────────────────────────────

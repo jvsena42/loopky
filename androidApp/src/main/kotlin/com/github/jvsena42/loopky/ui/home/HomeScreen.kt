@@ -40,6 +40,7 @@ import com.github.jvsena42.loopky.ui.components.LoopkyPullToRefreshBox
 import com.github.jvsena42.loopky.ui.layout.PaneWidth
 import com.github.jvsena42.loopky.ui.layout.StatusBarScrim
 import com.github.jvsena42.loopky.ui.layout.contentPane
+import com.github.jvsena42.loopky.ui.layout.deckGridColumns
 import com.github.jvsena42.loopky.ui.layout.screenSides
 import com.github.jvsena42.loopky.ui.layout.screenTopBottom
 import com.github.jvsena42.loopky.ui.layout.windowWidthClass
@@ -52,7 +53,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun HomeRoute(
-    onCreateDeck: () -> Unit = {},
+    onImport: () -> Unit = {},
     onDiscover: () -> Unit = {},
     onSeeAllDecks: () -> Unit = {},
     onStartStudy: () -> Unit = {},
@@ -62,7 +63,7 @@ fun HomeRoute(
 ) {
     val viewModel = koinViewModel<HomeViewModel>()
 
-    val currentCreate by rememberUpdatedState(onCreateDeck)
+    val currentImport by rememberUpdatedState(onImport)
     val currentDiscover by rememberUpdatedState(onDiscover)
     val currentSeeAll by rememberUpdatedState(onSeeAllDecks)
     val currentStart by rememberUpdatedState(onStartStudy)
@@ -73,7 +74,7 @@ fun HomeRoute(
     LaunchedEffect(viewModel) {
         viewModel.effects.collectLatest { effect ->
             when (effect) {
-                HomeEffect.NavigateCreateDeck -> currentCreate()
+                HomeEffect.NavigateImport -> currentImport()
                 HomeEffect.NavigateDiscover -> currentDiscover()
                 HomeEffect.NavigateAllDecks -> currentSeeAll()
                 HomeEffect.NavigateStartStudy -> currentStart()
@@ -93,13 +94,14 @@ fun HomeRoute(
             deckRequest.launch(isGuest = (state as? HomeUiState.Empty)?.identity == null)
         },
         onStartStudyClick = viewModel::onStartStudyClick,
-        onCreateDeckClick = viewModel::onCreateDeckClick,
+        onImportClick = viewModel::onImportClick,
         onDiscoverClick = viewModel::onDiscoverClick,
         onSeeAllDecksClick = viewModel::onSeeAllDecksClick,
         onDeckClick = viewModel::onDeckClick,
         onRetry = viewModel::onRefresh,
         onRecapClick = viewModel::onRecapClick,
         onRecapDismiss = viewModel::onRecapDismiss,
+        onRecommendedDeckClick = viewModel::onRecommendedDeckClick,
     )
 }
 
@@ -108,7 +110,7 @@ fun HomeRoute(
 fun HomeScreen(
     state: HomeUiState,
     onStartStudyClick: () -> Unit,
-    onCreateDeckClick: () -> Unit,
+    onImportClick: () -> Unit,
     onDiscoverClick: () -> Unit,
     onSeeAllDecksClick: () -> Unit,
     onDeckClick: (String) -> Unit,
@@ -116,6 +118,7 @@ fun HomeScreen(
     onRecapClick: () -> Unit = {},
     onRecapDismiss: () -> Unit = {},
     onRequestDeckClick: () -> Unit = {},
+    onRecommendedDeckClick: (String, String) -> Unit = { _, _ -> },
 ) {
     val colors = LoopkyTheme.colors
     Box(
@@ -135,7 +138,7 @@ fun HomeScreen(
                 HomeScreenContent(
                     state = state,
                     onStartStudyClick = onStartStudyClick,
-                    onCreateDeckClick = onCreateDeckClick,
+                    onImportClick = onImportClick,
                     onDiscoverClick = onDiscoverClick,
                     onSeeAllDecksClick = onSeeAllDecksClick,
                     onDeckClick = onDeckClick,
@@ -143,6 +146,7 @@ fun HomeScreen(
                     onRecapClick = onRecapClick,
                     onRecapDismiss = onRecapDismiss,
                     onRequestDeckClick = onRequestDeckClick,
+                    onRecommendedDeckClick = onRecommendedDeckClick,
                 )
             }
         }
@@ -154,7 +158,7 @@ fun HomeScreen(
 private fun HomeScreenContent(
     state: HomeUiState,
     onStartStudyClick: () -> Unit,
-    onCreateDeckClick: () -> Unit,
+    onImportClick: () -> Unit,
     onDiscoverClick: () -> Unit,
     onSeeAllDecksClick: () -> Unit,
     onDeckClick: (String) -> Unit,
@@ -162,16 +166,27 @@ private fun HomeScreenContent(
     onRecapClick: () -> Unit,
     onRecapDismiss: () -> Unit,
     onRequestDeckClick: () -> Unit,
+    onRecommendedDeckClick: (String, String) -> Unit,
 ) {
-    // The empty state centers its card + actions in the space below the greeting,
-    // so it gets a non-scrolling full-height layout instead of the shared scroll column.
     if (state is HomeUiState.Empty) {
-        HomeEmptyScreen(
-            greetingName = state.identity.labelOrFallback(),
-            onCreateDeckClick = onCreateDeckClick,
-            onDiscoverClick = onDiscoverClick,
-            onRequestDeckClick = onRequestDeckClick,
-        )
+        // The empty card stands in while the ranking runs and when it finds nothing; the grid
+        // replaces it only once there is a deck to show.
+        if (state.recommendations.isEmpty()) {
+            HomeEmptyScreen(
+                greetingName = state.identity.labelOrFallback(),
+                onImportClick = onImportClick,
+                onDiscoverClick = onDiscoverClick,
+                onRequestDeckClick = onRequestDeckClick,
+            )
+        } else {
+            HomeRecommendedScreen(
+                state = state,
+                onImportClick = onImportClick,
+                onDiscoverClick = onDiscoverClick,
+                onRequestDeckClick = onRequestDeckClick,
+                onRecommendedDeckClick = onRecommendedDeckClick,
+            )
+        }
         return
     }
 
@@ -260,10 +275,48 @@ private fun WideHomeContent(
     }
 }
 
+/**
+ * The empty state with decks to recommend. The "no decks" card is left out: the decks say what
+ * to do better than a card saying there is nothing, and they need the room. One column at every
+ * width, so the grid takes the screen's column count; the actions stay at the focused width.
+ */
+@Composable
+private fun HomeRecommendedScreen(
+    state: HomeUiState.Empty,
+    onImportClick: () -> Unit,
+    onDiscoverClick: () -> Unit,
+    onRequestDeckClick: () -> Unit,
+    onRecommendedDeckClick: (String, String) -> Unit,
+) {
+    val wide = windowWidthClass().isExpanded
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.screenTopBottom)
+            .contentPane(if (wide) PaneWidth.Wide else PaneWidth.Reading)
+            .padding(PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        GreetingHeader(name = state.identity.labelOrFallback())
+        RecommendedDecksSection(
+            decks = state.recommendations,
+            columns = deckGridColumns(),
+            onDeckClick = onRecommendedDeckClick,
+        )
+        HomeEmptyActions(
+            onImportClick = onImportClick,
+            onDiscoverClick = onDiscoverClick,
+            onRequestDeckClick = onRequestDeckClick,
+            modifier = Modifier.contentPane(PaneWidth.Focused),
+        )
+    }
+}
+
 @Composable
 private fun HomeEmptyScreen(
     greetingName: String,
-    onCreateDeckClick: () -> Unit,
+    onImportClick: () -> Unit,
     onDiscoverClick: () -> Unit,
     onRequestDeckClick: () -> Unit,
 ) {
@@ -282,7 +335,7 @@ private fun HomeEmptyScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
         ) {
             HomeEmptyContent(
-                onCreateDeckClick = onCreateDeckClick,
+                onImportClick = onImportClick,
                 onDiscoverClick = onDiscoverClick,
                 onRequestDeckClick = onRequestDeckClick,
             )
@@ -345,7 +398,7 @@ private fun HomeScreenPreview() {
                 ),
             ),
             onStartStudyClick = {},
-            onCreateDeckClick = {},
+            onImportClick = {},
             onDiscoverClick = {},
             onSeeAllDecksClick = {},
             onDeckClick = {},

@@ -6,6 +6,7 @@ import com.github.jvsena42.loopky.data.pubky.PostDto
 import com.github.jvsena42.loopky.data.pubky.PostKinds
 import com.github.jvsena42.loopky.data.report.ReportClient
 import com.github.jvsena42.loopky.domain.model.DeckRequests
+import com.github.jvsena42.loopky.domain.model.ReservedTags
 import com.github.jvsena42.loopky.domain.model.Tag
 import com.github.jvsena42.loopky.testing.CountingRevalidator
 import com.github.jvsena42.loopky.testing.FakeAppPreferences
@@ -64,11 +65,11 @@ class DiscoveryRepositoryDeckRequestTest {
     }
 
     @Test
-    fun `a deck request is labelled loopky and deck-request as ordinary tags`() = runTest {
+    fun `a deck request is labelled loopky and deck-request as ordinary tags and enters the community`() = runTest {
         val uri = repo.postDeckRequest("Japanese hiragana").getOrThrow()
 
         assertEquals(listOf(uri to Tag("loopky"), uri to Tag("deck-request")), tagRepo.putTags)
-        assertTrue(tagRepo.putReservedTags.isEmpty())
+        assertEquals(listOf(uri to ReservedTags.COMMUNITY), tagRepo.putReservedTags)
     }
 
     @Test

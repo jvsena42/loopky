@@ -9,6 +9,10 @@ import com.github.jvsena42.loopky.data.storage.SignupTokenStore
 import com.github.jvsena42.loopky.domain.model.AuthorizedSession
 import com.github.jvsena42.loopky.domain.model.BackupMethod
 import com.github.jvsena42.loopky.domain.model.Card
+import com.github.jvsena42.loopky.domain.model.CommunityFilter
+import com.github.jvsena42.loopky.domain.model.CommunityLimits
+import com.github.jvsena42.loopky.domain.model.CommunityPage
+import com.github.jvsena42.loopky.domain.model.CommunityPost
 import com.github.jvsena42.loopky.domain.model.DailyStudyProgress
 import com.github.jvsena42.loopky.domain.model.Deck
 import com.github.jvsena42.loopky.domain.model.DeckAnnouncement
@@ -22,6 +26,7 @@ import com.github.jvsena42.loopky.domain.model.HomeserverLookup
 import com.github.jvsena42.loopky.domain.model.ImportDraft
 import com.github.jvsena42.loopky.domain.model.KeyCustody
 import com.github.jvsena42.loopky.domain.model.KeySource
+import com.github.jvsena42.loopky.domain.model.LanguageTags
 import com.github.jvsena42.loopky.domain.model.LocalAccount
 import com.github.jvsena42.loopky.domain.model.MediaRef
 import com.github.jvsena42.loopky.domain.model.ParsedRow
@@ -40,6 +45,7 @@ import com.github.jvsena42.loopky.domain.model.SrsState
 import com.github.jvsena42.loopky.domain.model.StudyFeatures
 import com.github.jvsena42.loopky.domain.model.StudySettings
 import com.github.jvsena42.loopky.domain.model.Tag
+import com.github.jvsena42.loopky.domain.model.ThreadNode
 import com.github.jvsena42.loopky.domain.model.TriageDecision
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
@@ -807,6 +813,14 @@ interface ImportRepository {
     /** The rows kept after triage, with any edits applied. */
     fun keptRows(): List<ParsedRow>
 
+    /**
+     * The Community deck request this import answers, set when the import started from that
+     * request's "Make this deck". It travels with the draft and nowhere else: a new parse or
+     * [clear] drops it, so a deck published from any other import never replies to a request.
+     */
+    fun answerRequest(request: PubkyUri?)
+    fun answeringRequest(): PubkyUri?
+
     fun clear()
 }
 
@@ -920,6 +934,12 @@ data class TaggedSubject(
     /** Capped by the indexer — count with [taggersCount], not `taggers.size`. */
     val taggers: List<String>,
     val taggersCount: Int,
+    /**
+     * False when the indexer cut the asked-for label from the subject's tag list (it keeps five),
+     * so [taggersCount] is the subject's total over every label instead. Read
+     * [TagRepository.taggerCounts] where the label's own count matters.
+     */
+    val countIsForLabel: Boolean = true,
 )
 
 /**
@@ -942,6 +962,12 @@ data class DeckPage(
         const val START = 0
     }
 }
+
+/** A deck offered by [DiscoveryRepository.recommendedDecks], with how many people follow it. */
+data class RecommendedDeck(
+    val deck: Deck,
+    val followerCount: Int,
+)
 
 /** One page of suggested people. [nextCursor] indexes candidates, not the people returned. */
 data class PeoplePage(
@@ -1127,6 +1153,24 @@ interface DiscoveryRepository {
     ): DeckPage
 
     /**
+     * Decks to offer someone with nothing to study, most-followed first.
+     *
+     * Decks tagged with [languageCode]'s language label (`"portuguese"` for `pt-BR`, see
+     * [LanguageTags]) come first; when there are fewer than [limit] of them the rest of the network
+     * tops the list up, also most-followed first. "Followed" is the tagger count of
+     * [ReservedTags.FOLLOWED] on the manifest, read off that label's index; the whole tag is
+     * ranked before any manifest is fetched, because the indexer lists it newest-first and its own
+     * popularity sort counts every label and is gone from newer builds (see `NexusResourceSorting`).
+     *
+     * Never throws — an empty list means nothing to recommend or an unreachable indexer, and the
+     * caller hides the section either way rather than claiming the network is empty.
+     */
+    suspend fun recommendedDecks(
+        languageCode: String?,
+        limit: Int = DEFAULT_RECOMMENDED_DECKS_LIMIT,
+    ): List<RecommendedDeck>
+
+    /**
      * Accounts that announced themselves as Loopky users, excluding the signed-in one — the
      * suggested-people source for someone who follows nobody. Kept only if the account self-tagged
      * (tagger == subject); a profile that does not resolve downgrades to a bare pubky rather than
@@ -1204,6 +1248,9 @@ interface DiscoveryRepository {
         /** A horizontal strip; enough to scroll, few enough to resolve quickly. */
         const val DEFAULT_SUGGESTED_PEOPLE_LIMIT = 12
 
+        /** Two rows of a phone grid, one of a tablet's. */
+        const val DEFAULT_RECOMMENDED_DECKS_LIMIT = 6
+
         /** Every candidate costs a self-tag check plus a profile fetch. */
         const val DEFAULT_SEARCH_PEOPLE_LIMIT = 10
 
@@ -1255,6 +1302,73 @@ interface DiscoveryRepository {
 
 // TooManyFunctions: the queue, the counters, the buffer and the flush are one subject with one
 // lifecycle; splitting them would only make callers hold two handles to the same cache.
+/**
+ * The Community tab: pubky.app posts labelled [ReservedTags.COMMUNITY] by their own author, their
+ * reply threads, and the user's own posts and replies (Architecture.md §7.11).
+ *
+ * Everything read comes from the indexer and is untrusted: a post counts only when its author wrote
+ * the label, and posts and replies by blocked, moderated or followee-reported accounts are left out,
+ * as every discovery read does.
+ */
+interface CommunityRepository {
+    /**
+     * One page of [filter]'s feed, newest first, starting at [cursor] (null for the top). [topic]
+     * keeps only posts that also carry that label; the indexer can only OR labels, so this side
+     * does the AND and may read several indexer pages to fill one.
+     */
+    suspend fun feed(filter: CommunityFilter, topic: Tag? = null, cursor: Long? = null): Result<CommunityPage>
+
+    /** The post at [uri] and its replies, [CommunityLimits.MAX_THREAD_DEPTH] levels deep. */
+    suspend fun thread(uri: PubkyUri): Result<ThreadNode>
+
+    /** Posts [text] labelled [ReservedTags.COMMUNITY] and [topics]; without the community label nothing is left behind. */
+    suspend fun publish(text: String, topics: List<Tag>): Result<CommunityPost>
+
+    /** A reply to [parent], never labelled for the feed. */
+    suspend fun reply(parent: PubkyUri, text: String): Result<CommunityPost>
+
+    /** Replaces the text of one of the user's own posts or replies. */
+    suspend fun edit(post: CommunityPost, text: String): Result<CommunityPost>
+
+    suspend fun delete(post: CommunityPost): Result<Unit>
+
+    /** An ordinary label on anyone's post; a reserved one is refused, as [TagRepository.putTag] refuses it. */
+    suspend fun addTag(post: CommunityPost, tag: Tag): Result<Unit>
+
+    suspend fun removeTag(post: CommunityPost, tag: Tag): Result<Unit>
+
+    /**
+     * Whether [pubky] has a Loopky profile, i.e. labelled their own profile [ReservedTags.USER]. A
+     * failure is not a "no": the caller must not offer pubky.app's profile because the indexer
+     * was down.
+     */
+    suspend fun isLoopkyUser(pubky: String): Result<Boolean>
+
+    /**
+     * Writes the user's saved pubky.app feed of the community once per account, so it also shows
+     * in pubky.app. Best-effort: nothing in Loopky reads it.
+     */
+    suspend fun ensureFeedRecord(): Result<Unit>
+
+    /**
+     * Tells every Community screen that the user just blocked [pubky], so each drops their posts.
+     * Reporting blocks from a sheet the screens do not share; this is how the others hear of it.
+     */
+    fun accountBlocked(pubky: String)
+
+    /** The user's own writes, so a screen can show them before the indexer catches up. */
+    val changes: SharedFlow<CommunityChange>
+}
+
+/** A write the user made through [CommunityRepository]. */
+sealed interface CommunityChange {
+    data class Published(val post: CommunityPost) : CommunityChange
+    data class Replied(val parent: PubkyUri, val reply: CommunityPost) : CommunityChange
+    data class Edited(val post: CommunityPost) : CommunityChange
+    data class Deleted(val uri: PubkyUri, val parent: PubkyUri? = null) : CommunityChange
+    data class Blocked(val pubky: String) : CommunityChange
+}
+
 /**
  * Spaced-repetition state, Pubky-backed with an in-memory session cache. Records live at
  * `/pub/loopky/decks/{deckId}/srs/{cardId}.json`. The repo owns grading — the scheduler is invoked
