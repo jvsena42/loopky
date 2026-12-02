@@ -42,9 +42,19 @@ fun HomeEmptyContent(
     onDiscoverClick: () -> Unit,
     onRequestDeckClick: () -> Unit = {},
 ) {
+    HomeEmptyCard()
+    HomeEmptyActions(
+        onCreateDeckClick = onCreateDeckClick,
+        onDiscoverClick = onDiscoverClick,
+        onRequestDeckClick = onRequestDeckClick,
+    )
+}
+
+@Composable
+fun HomeEmptyCard(modifier: Modifier = Modifier) {
     val colors = LoopkyTheme.colors
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .shadow(
                 elevation = 24.dp,
@@ -88,9 +98,18 @@ fun HomeEmptyContent(
             lineHeight = 21.sp,
         )
     }
+}
 
+@Composable
+fun HomeEmptyActions(
+    onCreateDeckClick: () -> Unit,
+    onDiscoverClick: () -> Unit,
+    onRequestDeckClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LoopkyTheme.colors
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         LoopkyPrimaryButton(

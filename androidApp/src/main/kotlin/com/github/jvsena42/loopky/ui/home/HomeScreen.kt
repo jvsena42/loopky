@@ -40,6 +40,7 @@ import com.github.jvsena42.loopky.ui.components.LoopkyPullToRefreshBox
 import com.github.jvsena42.loopky.ui.layout.PaneWidth
 import com.github.jvsena42.loopky.ui.layout.StatusBarScrim
 import com.github.jvsena42.loopky.ui.layout.contentPane
+import com.github.jvsena42.loopky.ui.layout.deckGridColumns
 import com.github.jvsena42.loopky.ui.layout.screenSides
 import com.github.jvsena42.loopky.ui.layout.screenTopBottom
 import com.github.jvsena42.loopky.ui.layout.windowWidthClass
@@ -100,6 +101,7 @@ fun HomeRoute(
         onRetry = viewModel::onRefresh,
         onRecapClick = viewModel::onRecapClick,
         onRecapDismiss = viewModel::onRecapDismiss,
+        onRecommendedDeckClick = viewModel::onRecommendedDeckClick,
     )
 }
 
@@ -116,6 +118,7 @@ fun HomeScreen(
     onRecapClick: () -> Unit = {},
     onRecapDismiss: () -> Unit = {},
     onRequestDeckClick: () -> Unit = {},
+    onRecommendedDeckClick: (String) -> Unit = {},
 ) {
     val colors = LoopkyTheme.colors
     Box(
@@ -143,6 +146,7 @@ fun HomeScreen(
                     onRecapClick = onRecapClick,
                     onRecapDismiss = onRecapDismiss,
                     onRequestDeckClick = onRequestDeckClick,
+                    onRecommendedDeckClick = onRecommendedDeckClick,
                 )
             }
         }
@@ -162,16 +166,25 @@ private fun HomeScreenContent(
     onRecapClick: () -> Unit,
     onRecapDismiss: () -> Unit,
     onRequestDeckClick: () -> Unit,
+    onRecommendedDeckClick: (String) -> Unit,
 ) {
-    // The empty state centers its card + actions in the space below the greeting,
-    // so it gets a non-scrolling full-height layout instead of the shared scroll column.
     if (state is HomeUiState.Empty) {
-        HomeEmptyScreen(
-            greetingName = state.identity.labelOrFallback(),
-            onCreateDeckClick = onCreateDeckClick,
-            onDiscoverClick = onDiscoverClick,
-            onRequestDeckClick = onRequestDeckClick,
-        )
+        if (state.recommendations.isEmpty() && !state.recommendationsLoading) {
+            HomeEmptyScreen(
+                greetingName = state.identity.labelOrFallback(),
+                onCreateDeckClick = onCreateDeckClick,
+                onDiscoverClick = onDiscoverClick,
+                onRequestDeckClick = onRequestDeckClick,
+            )
+        } else {
+            HomeRecommendedScreen(
+                state = state,
+                onCreateDeckClick = onCreateDeckClick,
+                onDiscoverClick = onDiscoverClick,
+                onRequestDeckClick = onRequestDeckClick,
+                onRecommendedDeckClick = onRecommendedDeckClick,
+            )
+        }
         return
     }
 
@@ -257,6 +270,75 @@ private fun WideHomeContent(
             onDeckClick = onDeckClick,
             modifier = Modifier.weight(1f),
         )
+    }
+}
+
+/**
+ * The empty state with decks to recommend. It scrolls, unlike [HomeEmptyScreen]: the
+ * recommendations are the reason to be here, so they sit between the "no decks" card and the
+ * actions rather than below the fold of a centred block. At expanded width the card and actions
+ * take a column of their own and the decks get the rest.
+ */
+@Composable
+private fun HomeRecommendedScreen(
+    state: HomeUiState.Empty,
+    onCreateDeckClick: () -> Unit,
+    onDiscoverClick: () -> Unit,
+    onRequestDeckClick: () -> Unit,
+    onRecommendedDeckClick: (String) -> Unit,
+) {
+    val wide = windowWidthClass().isExpanded
+    val columns = deckGridColumns()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.screenTopBottom)
+            .contentPane(if (wide) PaneWidth.Wide else PaneWidth.Reading)
+            .padding(PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        GreetingHeader(name = state.identity.labelOrFallback())
+        if (wide) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                Column(
+                    modifier = Modifier.width(HERO_PANE_WIDTH),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    HomeEmptyCard()
+                    HomeEmptyActions(
+                        onCreateDeckClick = onCreateDeckClick,
+                        onDiscoverClick = onDiscoverClick,
+                        onRequestDeckClick = onRequestDeckClick,
+                    )
+                }
+                RecommendedDecksSection(
+                    decks = state.recommendations,
+                    isLoading = state.recommendationsLoading,
+                    // The right pane is only part of the window, so the screen-wide count
+                    // would give tiles too narrow to read.
+                    columns = WIDE_RECOMMENDED_COLUMNS,
+                    onDeckClick = onRecommendedDeckClick,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        } else {
+            HomeEmptyCard()
+            RecommendedDecksSection(
+                decks = state.recommendations,
+                isLoading = state.recommendationsLoading,
+                columns = columns,
+                onDeckClick = onRecommendedDeckClick,
+            )
+            HomeEmptyActions(
+                onCreateDeckClick = onCreateDeckClick,
+                onDiscoverClick = onDiscoverClick,
+                onRequestDeckClick = onRequestDeckClick,
+            )
+        }
     }
 }
 
@@ -357,3 +439,4 @@ private fun HomeScreenPreview() {
 /** Wide enough for the hero's headline number and its caption to stay one phrase. */
 private val HERO_PANE_WIDTH = 380.dp
 private const val WIDE_HOME_DECK_COLUMNS = 2
+private const val WIDE_RECOMMENDED_COLUMNS = 3
