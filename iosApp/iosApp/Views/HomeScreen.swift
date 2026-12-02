@@ -65,8 +65,7 @@ struct HomeScreen: View {
                         coverImage: deck.coverImage,
                         authorPubky: deck.authorPubky
                     )
-                },
-                isLoading: empty.recommendationsLoading
+                }
             ))
         case let content as HomeUiStateContent:
             return .content(HomeContentData(
