@@ -151,7 +151,7 @@ internal fun LoopkyNavHost(
                     navController.navigateTo(Routes.IMPORT_PASTE)
                 },
                 onNavigateImportFile = {
-                    navController.navigateTo(Routes.IMPORT_BULK)
+                    navController.navigateTo(Routes.IMPORT_BULK, pattern = Routes.IMPORT_BULK_ROUTE)
                 },
                 onNavigateStudy = { deckId ->
                     navController.navigateTo(Routes.study(deckId))
@@ -742,7 +742,7 @@ private fun NavController.routePendingOpen(pendingOpen: PendingOpen, onHandled: 
         // Not cleared here: navigating is only half of it, and the file still has to reach the
         // screen. BulkImportRoute clears it once the ViewModel has taken it. navigateTo dedups the
         // current destination, so the re-run the effect gets when the route changes is a no-op.
-        is PendingOpen.File -> navigateTo(Routes.IMPORT_BULK)
+        is PendingOpen.File -> navigateTo(Routes.IMPORT_BULK, pattern = Routes.IMPORT_BULK_ROUTE)
         // Cleared by SessionsRoute once its ViewModel has the link, as with a file.
         is PendingOpen.SignIn -> navigateTo(Routes.SESSIONS)
     }

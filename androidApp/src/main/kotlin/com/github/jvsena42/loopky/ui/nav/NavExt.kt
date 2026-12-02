@@ -9,7 +9,11 @@ import androidx.navigation.NavOptionsBuilder
  * over [NavController.navigate] for all in-app navigation. [builder] forwards `NavOptions`
  * (e.g. `popUpTo`) for the cases that need them.
  */
-fun NavController.navigateTo(route: String, builder: NavOptionsBuilder.() -> Unit = {}) {
-    if (currentDestination?.route == route) return
+fun NavController.navigateTo(
+    route: String,
+    pattern: String = route,
+    builder: NavOptionsBuilder.() -> Unit = {},
+) {
+    if (currentDestination?.route == pattern) return
     navigate(route, builder)
 }

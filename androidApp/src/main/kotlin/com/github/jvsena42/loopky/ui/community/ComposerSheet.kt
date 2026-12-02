@@ -17,6 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldColors
@@ -25,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -62,7 +62,11 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun ComposerSheet(mode: ComposerMode, topic: Tag?, onDismiss: () -> Unit) {
     val viewModel = koinViewModel<CommunityComposerViewModel>()
-    remember(mode) { viewModel.start(mode, topic) }
+    // Saveable, so a rotation does not start the sheet over the draft the ViewModel still holds.
+    rememberSaveable(mode) {
+        viewModel.start(mode, topic)
+        true
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var text by rememberSaveable(mode) { mutableStateOf(viewModel.state.value.text) }
     val colors = LoopkyTheme.colors
@@ -70,9 +74,14 @@ fun ComposerSheet(mode: ComposerMode, topic: Tag?, onDismiss: () -> Unit) {
     val dismiss by rememberUpdatedState(onDismiss)
     LaunchedEffect(state.isSent) { if (state.isSent) dismiss() }
 
+    // A post still sending keeps its sheet: its error, or the next sheet's state, has nowhere else to go.
+    val posting by rememberUpdatedState(state.isPosting)
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        onDismissRequest = { if (!posting) onDismiss() },
+        sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
+            confirmValueChange = { it != SheetValue.Hidden || !posting },
+        ),
         containerColor = colors.surfaceCard,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         modifier = Modifier.semantics { testTagsAsResourceId = true },
