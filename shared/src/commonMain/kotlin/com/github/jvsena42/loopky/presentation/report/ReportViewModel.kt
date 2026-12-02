@@ -6,6 +6,7 @@ import com.github.jvsena42.loopky.data.pubky.toErrorReason
 import com.github.jvsena42.loopky.data.repository.DiscoveryRepository
 import com.github.jvsena42.loopky.domain.model.Deck
 import com.github.jvsena42.loopky.domain.model.ErrorReason
+import com.github.jvsena42.loopky.domain.model.PubkyUri
 import com.github.jvsena42.loopky.domain.model.ReportIssue
 import com.github.jvsena42.loopky.domain.model.ReportLimits
 import com.github.jvsena42.loopky.domain.model.ReportSubject
@@ -30,6 +31,8 @@ class ReportViewModel(
     private val accountPubky: String,
     private val deck: Deck?,
     private val discoveryRepository: DiscoveryRepository,
+    /** A Community post's URI, when that post is what is being reported. */
+    private val postUri: PubkyUri? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(fresh())
     val state: StateFlow<ReportUiState> = _state.asStateFlow()
@@ -52,7 +55,9 @@ class ReportViewModel(
         if (sendJob?.isActive == true) return
         sendJob = viewModelScope.launch {
             _state.update { it.copy(isSending = true, errorReason = null) }
-            val subject = deck?.let { ReportSubject.OfDeck(it) } ?: ReportSubject.Profile(accountPubky)
+            val subject = deck?.let { ReportSubject.OfDeck(it) }
+                ?: postUri?.let { ReportSubject.OfPost(accountPubky, it.value.substringAfterLast('/'), it) }
+                ?: ReportSubject.Profile(accountPubky)
             discoveryRepository.report(subject, issue, _state.value.details)
                 .onSuccess { outcome ->
                     _state.update { fresh() }

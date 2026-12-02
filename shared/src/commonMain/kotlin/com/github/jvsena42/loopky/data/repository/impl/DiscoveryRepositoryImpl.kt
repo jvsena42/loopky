@@ -6,9 +6,6 @@ import com.github.jvsena42.loopky.data.nexus.NexusResourceSorting
 import com.github.jvsena42.loopky.data.pubky.AccountStamp
 import com.github.jvsena42.loopky.data.pubky.FollowDto
 import com.github.jvsena42.loopky.data.pubky.MuteDto
-import com.github.jvsena42.loopky.data.pubky.PostDto
-import com.github.jvsena42.loopky.data.pubky.PostEmbedDto
-import com.github.jvsena42.loopky.data.pubky.PostIds
 import com.github.jvsena42.loopky.data.pubky.PostKinds
 import com.github.jvsena42.loopky.data.pubky.PubkyClient
 import com.github.jvsena42.loopky.data.pubky.PubkyLinks
@@ -18,8 +15,6 @@ import com.github.jvsena42.loopky.data.pubky.SessionProvider
 import com.github.jvsena42.loopky.data.pubky.SessionRevalidator
 import com.github.jvsena42.loopky.data.pubky.SocialEpochs
 import com.github.jvsena42.loopky.data.pubky.SocialLayout
-import com.github.jvsena42.loopky.data.pubky.SocialPostDto
-import com.github.jvsena42.loopky.data.pubky.SocialPostKinds
 import com.github.jvsena42.loopky.data.pubky.deleteWithSessionRetry
 import com.github.jvsena42.loopky.data.pubky.isNotFound
 import com.github.jvsena42.loopky.data.pubky.mapConcurrently
@@ -97,6 +92,8 @@ class DiscoveryRepositoryImpl(
     private val moderatorFlags: ModeratorFlags = ModeratorFlags(nexus, environment.moderationBotPubky),
     private val epochs: SocialEpochs = SocialEpochs(pubky),
 ) : DiscoveryRepository {
+
+    private val posts = SocialPosts(pubky, session, revalidator, epochs)
 
     /** Followee pubkys for the session, or null until first loaded from the homeserver. */
     private var cache: MutableSet<String>? = null
@@ -240,6 +237,7 @@ class DiscoveryRepositoryImpl(
     private fun ReportSubject.reportedUrl(): String = when (this) {
         is ReportSubject.Profile -> environment.profileUrl(accountPubky)
         is ReportSubject.OfDeck -> deck.webUrl
+        is ReportSubject.OfPost -> environment.postUrl(accountPubky, postId)
     }
 
     /** The line naming the subject goes first: it is what an admin delete or disable acts on. */
@@ -248,6 +246,7 @@ class DiscoveryRepositoryImpl(
             is ReportSubject.Profile -> "Loopky profile: ${PubkyPaths.profile(accountPubky)}"
             is ReportSubject.OfDeck ->
                 "Loopky deck \"${deck.title}\": ${PubkyPaths.deckRoot(deck.authorPubky, deck.id)}/"
+            is ReportSubject.OfPost -> "Loopky Community post: ${postUri.value}"
         }
         return if (details.isEmpty()) header else "$header\n\n$details"
     }
@@ -308,8 +307,10 @@ class DiscoveryRepositoryImpl(
                 val written = writePost(content, link = null)
                 val path = written.file
                 val uri = written.reference
-                for (tag in DeckRequests.TAGS) {
-                    tagRepository.putTag(uri, tag).onFailure { err ->
+                val labels = DeckRequests.TAGS.map { tag -> suspend { tagRepository.putTag(uri, tag) } } +
+                    suspend { tagRepository.putReservedTag(uri, ReservedTags.COMMUNITY) }
+                for (label in labels) {
+                    label().onFailure { err ->
                         // Labels already written stay: a tag on a deleted post indexes nothing.
                         this.pubky.deleteWithSessionRetry(path, session, revalidator)
                             .onFailure { Log.w(TAG, "postDeckRequest: rollback FAILED — ${it.message}") }
@@ -898,48 +899,10 @@ class DiscoveryRepositoryImpl(
         return entries.orEmpty().mapNotNull(layout::followeeOf).distinct()
     }
 
-    /**
-     * Writes a post in the signed-in user's layout: a `link` post embedding [link], or a plain one
-     * without. The id is a microsecond timestamp ([PostIds]); two posts inside one millisecond would
-     * share it, which takes two taps a millisecond apart.
-     */
-    /**
-     * A post and the labels on it in one layout: a migration between the two would leave the labels
-     * in `social/v1` naming the post by its `pubky.app` address (#616).
-     */
-    private suspend fun <T> inOwnLayout(block: suspend () -> T): T =
-        epochs.writing(session.requireSession().identity.pubky) { block() }
+    private suspend fun <T> inOwnLayout(block: suspend () -> T): T = posts.inOwnLayout { block() }
 
-    private suspend fun writePost(content: String, link: String?): WrittenPost {
-        val owner = session.requireSession().identity.pubky
-        return epochs.writing(owner) { layout -> writePostIn(layout, owner, content, link) }
-    }
-
-    private suspend fun writePostIn(layout: SocialLayout, owner: String, content: String, link: String?): WrittenPost {
-        val postId = PostIds.create(epochMillis() * MICROS_PER_MILLI)
-        val body = when (layout) {
-            SocialLayout.Legacy -> loopkyJson.encodeToString(
-                PostDto(
-                    content = content,
-                    kind = if (link != null) PostKinds.LINK else PostKinds.SHORT,
-                    embed = link?.let { PostEmbedDto(kind = PostKinds.LINK, uri = it) },
-                ),
-            )
-            SocialLayout.SocialV1 -> loopkyJson.encodeToString(
-                SocialPostDto(
-                    content = content,
-                    kind = if (link != null) SocialPostKinds.LINK else SocialPostKinds.NOTE,
-                    embed = link,
-                ),
-            )
-        }
-        val file = layout.postVersion(owner, postId)
-        this.pubky.putWithSessionRetry(file, body, session, revalidator).getOrThrow()
-        return WrittenPost(file = file, reference = PubkyUri(layout.post(owner, postId)))
-    }
-
-    /** Where a post was written, and the address tags and embeds name it by. */
-    private data class WrittenPost(val file: String, val reference: PubkyUri)
+    private suspend fun writePost(content: String, link: String?): SocialPosts.WrittenPost =
+        posts.write(content, link = link)
 
     companion object {
         private const val TAG = "Loopky/DiscoveryRepo"
