@@ -11,6 +11,7 @@ import com.github.jvsena42.loopky.data.nexus.NexusClient
 import com.github.jvsena42.loopky.data.pubky.IosPubkyClientAdapter
 import com.github.jvsena42.loopky.data.pubky.PubkyClient
 import com.github.jvsena42.loopky.data.pubky.RawPubkyClient
+import com.github.jvsena42.loopky.data.pubky.SessionProvider
 import com.github.jvsena42.loopky.data.repository.ImportRepository
 import com.github.jvsena42.loopky.data.repository.MediaRepository
 import com.github.jvsena42.loopky.data.storage.AppPreferences
@@ -31,6 +32,7 @@ import com.github.jvsena42.loopky.data.storage.StudyProgressStore
 import com.github.jvsena42.loopky.data.storage.UnsplashKeyStore
 import com.github.jvsena42.loopky.data.storage.UpdatePromptGate
 import com.github.jvsena42.loopky.data.unsplash.UnsplashClient
+import com.github.jvsena42.loopky.domain.model.CommunityPost
 import com.github.jvsena42.loopky.domain.model.Deck
 import com.github.jvsena42.loopky.domain.model.DraftCardImage
 import com.github.jvsena42.loopky.domain.model.KeyCustody
@@ -56,9 +58,11 @@ import com.github.jvsena42.loopky.presentation.backup.BackupReminderViewModel
 import com.github.jvsena42.loopky.presentation.backup.BackupRingViewModel
 import com.github.jvsena42.loopky.presentation.backup.BackupStartViewModel
 import com.github.jvsena42.loopky.presentation.community.CommunityComposerViewModel
+import com.github.jvsena42.loopky.presentation.community.CommunityEffect
 import com.github.jvsena42.loopky.presentation.community.CommunityFeedViewModel
 import com.github.jvsena42.loopky.presentation.community.CommunityText
 import com.github.jvsena42.loopky.presentation.community.CommunityThreadViewModel
+import com.github.jvsena42.loopky.presentation.community.ComposerMode
 import com.github.jvsena42.loopky.presentation.community.PostSegment
 import com.github.jvsena42.loopky.presentation.decks.DeckDetailViewModel
 import com.github.jvsena42.loopky.presentation.decks.DeckEditorViewModel
@@ -310,11 +314,26 @@ object IosDependencies {
     fun reportPostViewModel(accountPubky: String, postUri: String): ReportViewModel =
         koin.get { parametersOf(accountPubky, null, postUri) }
 
+    /** The signed-in account's pubky, to mark its own posts. Null for a guest. */
+    fun currentPubky(): String? = koin.get<SessionProvider>().current()?.identity?.pubky
+
     fun communityFeedViewModel(): CommunityFeedViewModel = koin.get()
 
     fun communityThreadViewModel(uri: String): CommunityThreadViewModel = koin.get { parametersOf(uri) }
 
     fun communityComposerViewModel(): CommunityComposerViewModel = koin.get()
+
+    /** A post's URI as a string: a `PubkyUri` property reaches Swift as an opaque box. */
+    fun postUri(post: CommunityPost): String = post.uri.value
+
+    fun replyMode(post: CommunityPost): ComposerMode = ComposerMode.Reply(post.uri)
+
+    /** The URI an `OpenThread` or `MakeDeck` effect carries, as a string; null for any other. */
+    fun communityEffectUri(effect: CommunityEffect): String? = when (effect) {
+        is CommunityEffect.OpenThread -> effect.uri.value
+        is CommunityEffect.MakeDeck -> effect.request.value
+        else -> null
+    }
 
     /** [CommunityText.segments] for Swift, which cannot call into a Kotlin `object` as tidily. */
     fun communitySegments(content: String): List<PostSegment> = CommunityText.segments(content)

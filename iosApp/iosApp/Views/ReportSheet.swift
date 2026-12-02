@@ -9,6 +9,8 @@ import Shared
 struct ReportSheet: View {
     let accountPubky: String
     let deck: Deck?
+    /// A Community post or reply being reported, by its URI; its author is `accountPubky`.
+    var postUri: String?
     var onSent: (Bool) -> Void
     var onDismiss: () -> Void
 
@@ -110,7 +112,8 @@ struct ReportSheet: View {
 
     private func attach() {
         guard viewModel == nil else { return }
-        let vm = IosDependencies.shared.reportViewModel(accountPubky: accountPubky, deck: deck)
+        let vm = postUri.map { IosDependencies.shared.reportPostViewModel(accountPubky: accountPubky, postUri: $0) }
+            ?? IosDependencies.shared.reportViewModel(accountPubky: accountPubky, deck: deck)
         viewModel = vm
         stateSink = FlowEffectSink(vm.state) { uiState = $0 as? ReportUiState }
         effectSink = FlowEffectSink(vm.effects) { effect in
