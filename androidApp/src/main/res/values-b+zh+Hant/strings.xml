@@ -1189,10 +1189,10 @@
     <string name="community_composer_reply_submit">回覆</string>
     <string name="community_composer_save">儲存</string>
     <string name="community_composer_sign_in_link">不能發佈登入連結。</string>
-    <string name="community_composer_topics">主題</string>
-    <string name="community_composer_topic_input">新增主題</string>
+    <string name="community_composer_topics">標籤</string>
+    <string name="community_composer_topic_input">新增標籤，例如 kanji</string>
     <string name="community_composer_topic_add">新增</string>
-    <string name="community_composer_topics_full">最多五個主題。</string>
+    <string name="community_composer_topics_full">最多五個標籤。</string>
     <string name="community_reply_lead">我為你的請求做了一個卡組：</string>
     <string name="community_reply_prompt_title">回覆這個請求？</string>
     <string name="community_reply_prompt_body">回覆並附上 %1$s，讓對方能找到它。</string>

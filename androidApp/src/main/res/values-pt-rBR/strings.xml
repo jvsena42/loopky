@@ -1114,10 +1114,10 @@
     <string name="community_composer_reply_submit">Responder</string>
     <string name="community_composer_save">Salvar</string>
     <string name="community_composer_sign_in_link">Links de login não podem ser publicados.</string>
-    <string name="community_composer_topics">TÓPICOS</string>
-    <string name="community_composer_topic_input">Adicionar tópico</string>
+    <string name="community_composer_topics">TAGS</string>
+    <string name="community_composer_topic_input">Adicionar tag, ex.: kanji</string>
     <string name="community_composer_topic_add">Adicionar</string>
-    <string name="community_composer_topics_full">No máximo cinco tópicos.</string>
+    <string name="community_composer_topics_full">No máximo cinco tags.</string>
     <string name="community_reply_lead">Fiz um baralho para o seu pedido:</string>
     <string name="community_reply_prompt_title">Responder ao pedido?</string>
     <string name="community_reply_prompt_body">Publicar uma resposta com %1$s para que a pessoa o encontre.</string>

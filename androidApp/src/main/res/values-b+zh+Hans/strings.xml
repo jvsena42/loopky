@@ -1119,10 +1119,10 @@
     <string name="community_composer_reply_submit">回复</string>
     <string name="community_composer_save">保存</string>
     <string name="community_composer_sign_in_link">不能发布登录链接。</string>
-    <string name="community_composer_topics">话题</string>
-    <string name="community_composer_topic_input">添加话题</string>
+    <string name="community_composer_topics">标签</string>
+    <string name="community_composer_topic_input">添加标签，例如 kanji</string>
     <string name="community_composer_topic_add">添加</string>
-    <string name="community_composer_topics_full">最多五个话题。</string>
+    <string name="community_composer_topics_full">最多五个标签。</string>
     <string name="community_reply_lead">我为你的请求做了一个卡组：</string>
     <string name="community_reply_prompt_title">回复这个请求？</string>
     <string name="community_reply_prompt_body">回复并附上 %1$s，让对方能找到它。</string>

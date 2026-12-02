@@ -1158,7 +1158,7 @@
     <string name="community_badge_announcement">Bộ thẻ mới</string>
     <string name="community_make_deck">Tạo bộ thẻ này</string>
     <string name="community_reply">Trả lời</string>
-    <string name="community_add_tag">Thêm thẻ</string>
+    <string name="community_add_tag">Thêm nhãn</string>
     <string name="community_more">Thêm</string>
     <string name="community_edit">Sửa</string>
     <string name="community_delete">Xóa</string>
@@ -1189,10 +1189,10 @@
     <string name="community_composer_reply_submit">Trả lời</string>
     <string name="community_composer_save">Lưu</string>
     <string name="community_composer_sign_in_link">Không thể đăng liên kết đăng nhập.</string>
-    <string name="community_composer_topics">CHỦ ĐỀ</string>
-    <string name="community_composer_topic_input">Thêm chủ đề</string>
+    <string name="community_composer_topics">NHÃN</string>
+    <string name="community_composer_topic_input">Thêm nhãn, vd. kanji</string>
     <string name="community_composer_topic_add">Thêm</string>
-    <string name="community_composer_topics_full">Tối đa năm chủ đề.</string>
+    <string name="community_composer_topics_full">Tối đa năm nhãn.</string>
     <string name="community_reply_lead">Mình đã tạo một bộ thẻ cho yêu cầu của bạn:</string>
     <string name="community_reply_prompt_title">Trả lời yêu cầu?</string>
     <string name="community_reply_prompt_body">Đăng câu trả lời kèm %1$s để họ tìm thấy.</string>

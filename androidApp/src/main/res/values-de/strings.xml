@@ -1114,10 +1114,10 @@
     <string name="community_composer_reply_submit">Antworten</string>
     <string name="community_composer_save">Speichern</string>
     <string name="community_composer_sign_in_link">Anmeldelinks können nicht gepostet werden.</string>
-    <string name="community_composer_topics">THEMEN</string>
-    <string name="community_composer_topic_input">Thema hinzufügen</string>
+    <string name="community_composer_topics">TAGS</string>
+    <string name="community_composer_topic_input">Tag hinzufügen, z. B. kanji</string>
     <string name="community_composer_topic_add">Hinzufügen</string>
-    <string name="community_composer_topics_full">Höchstens fünf Themen.</string>
+    <string name="community_composer_topics_full">Höchstens fünf Tags.</string>
     <string name="community_reply_lead">Ich habe ein Deck zu deinem Wunsch erstellt:</string>
     <string name="community_reply_prompt_title">Auf den Wunsch antworten?</string>
     <string name="community_reply_prompt_body">Eine Antwort mit %1$s posten, damit die Person es findet.</string>
