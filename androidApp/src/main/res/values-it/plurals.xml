@@ -153,4 +153,9 @@
         <item quantity="many">%1$d di carte scritte</item>
         <item quantity="other">%1$d carte scritte</item>
     </plurals>
+    <plurals name="home_recommended_followers">
+        <item quantity="one">%1$d follower</item>
+        <item quantity="many">%1$d di follower</item>
+        <item quantity="other">%1$d follower</item>
+    </plurals>
 </resources>

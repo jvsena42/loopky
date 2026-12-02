@@ -123,4 +123,8 @@
         <item quantity="one">%1$d carta escrita</item>
         <item quantity="other">%1$d cartas escritas</item>
     </plurals>
+    <plurals name="home_recommended_followers">
+        <item quantity="one">%1$d seguidor</item>
+        <item quantity="other">%1$d seguidores</item>
+    </plurals>
 </resources>

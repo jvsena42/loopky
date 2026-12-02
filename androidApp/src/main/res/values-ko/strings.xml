@@ -29,6 +29,7 @@
     <string name="home_empty_subtitle">공부할 덱을 찾거나 직접 만들어 보세요.</string>
     <string name="home_create_first_deck">첫 덱 만들기</string>
     <string name="home_discover_decks">덱 탐색하기</string>
+    <string name="home_recommended_title">시작하기 좋은 인기 덱</string>
 
     <!-- Decks library -->
     <string name="decks_title">내 덱</string>

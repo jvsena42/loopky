@@ -124,4 +124,8 @@
         <item quantity="one">%1$d Karte geschrieben</item>
         <item quantity="other">%1$d Karten geschrieben</item>
     </plurals>
+    <plurals name="home_recommended_followers">
+        <item quantity="one">%1$d Follower</item>
+        <item quantity="other">%1$d Follower</item>
+    </plurals>
 </resources>

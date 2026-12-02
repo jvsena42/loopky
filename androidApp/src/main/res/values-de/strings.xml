@@ -28,6 +28,7 @@
     <string name="home_empty_subtitle">Finde einen Stapel zum Lernen oder erstelle deinen eigenen.</string>
     <string name="home_create_first_deck">Erstelle deinen ersten Stapel</string>
     <string name="home_discover_decks">Stapel entdecken</string>
+    <string name="home_recommended_title">Beliebte Stapel für den Einstieg</string>
 
     <!-- Decks library -->
     <string name="decks_title">Deine Stapel</string>
