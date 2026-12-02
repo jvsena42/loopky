@@ -95,4 +95,10 @@
     <plurals name="home_recommended_followers">
         <item quantity="other">팔로워 %1$d명</item>
     </plurals>
+    <plurals name="community_reply_count">
+        <item quantity="other">답글 %1$d개</item>
+    </plurals>
+    <plurals name="community_continue_thread">
+        <item quantity="other">스레드 이어 보기(답글 %1$d개)</item>
+    </plurals>
 </resources>
