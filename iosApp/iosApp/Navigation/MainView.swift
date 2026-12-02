@@ -74,7 +74,7 @@ struct MainView: View {
         TabView(selection: $selectedTab) {
             Tab(LoopkyTab.study.title, systemImage: LoopkyTab.study.iconName, value: LoopkyTab.study) {
                 HomeScreen(
-                    onOpenDeck: { onDeckTap($0, nil) },
+                    onOpenDeck: { deckId, author in onDeckTap(deckId, author) },
                     onCreateDeck: onCreateDeckTap,
                     onDiscover: { selectedTab = .discover },
                     onStartStudy: onStartStudy,
