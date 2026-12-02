@@ -59,6 +59,7 @@ import com.github.jvsena42.loopky.presentation.community.CommunityComposerViewMo
 import com.github.jvsena42.loopky.presentation.community.CommunityFeedViewModel
 import com.github.jvsena42.loopky.presentation.community.CommunityText
 import com.github.jvsena42.loopky.presentation.community.CommunityThreadViewModel
+import com.github.jvsena42.loopky.presentation.community.DeckLinkPreviews
 import com.github.jvsena42.loopky.presentation.community.PostSegment
 import com.github.jvsena42.loopky.presentation.decks.DeckDetailViewModel
 import com.github.jvsena42.loopky.presentation.decks.DeckEditorViewModel
@@ -317,6 +318,8 @@ object IosDependencies {
 
     /** [CommunityText.segments] for Swift, which cannot call into a Kotlin `object` as tidily. */
     fun communitySegments(content: String): List<PostSegment> = CommunityText.segments(content)
+
+    fun deckLinkKey(authorPubky: String, deckId: String): String = DeckLinkPreviews.key(authorPubky, deckId)
 
     /**
      * Both parameters are mandatory — the Koin binding reads them with `params.get()`, not

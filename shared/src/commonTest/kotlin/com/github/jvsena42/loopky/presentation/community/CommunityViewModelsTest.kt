@@ -49,7 +49,7 @@ class CommunityViewModelsTest {
         Dispatchers.resetMain()
     }
 
-    private fun feed() = CommunityFeedViewModel(community, tags, PubkyEnvironment.Staging)
+    private fun feed() = CommunityFeedViewModel(community, tags, decks, PubkyEnvironment.Staging)
 
     private fun page(vararg ids: String, next: Long? = null) =
         Result.success(CommunityPage(ids.map { communityPost(it) }, next))
@@ -341,5 +341,23 @@ class CommunityViewModelsTest {
         advanceUntilIdle()
 
         assertEquals(listOf(parent to "Agreed"), community.replies)
+    }
+
+    // ── deck links ──────────────────────────────────────────────────────
+
+    @Test
+    fun `a linked deck is read once however many cards show it`() = runTest(main) {
+        decks.decks["d1"] = testDeck("d1", authorPubky = "alice", title = "Hiragana")
+        val vm = feed()
+
+        vm.onDeckLinkShown("alice", "d1")
+        vm.onDeckLinkShown("alice", "d1")
+        advanceUntilIdle()
+        vm.onDeckLinkShown("alice", "missing")
+        advanceUntilIdle()
+
+        val previews = vm.deckPreviews.value
+        assertEquals(DeckLinkPreview.Ready("Hiragana", null, 0), previews[DeckLinkPreviews.key("alice", "d1")])
+        assertEquals(DeckLinkPreview.Unavailable, previews[DeckLinkPreviews.key("alice", "missing")])
     }
 }

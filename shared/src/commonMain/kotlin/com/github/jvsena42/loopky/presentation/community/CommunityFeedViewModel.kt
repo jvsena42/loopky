@@ -6,6 +6,7 @@ import com.github.jvsena42.loopky.data.homegate.PubkyEnvironment
 import com.github.jvsena42.loopky.data.pubky.toErrorReason
 import com.github.jvsena42.loopky.data.repository.CommunityChange
 import com.github.jvsena42.loopky.data.repository.CommunityRepository
+import com.github.jvsena42.loopky.data.repository.DeckRepository
 import com.github.jvsena42.loopky.data.repository.TagRepository
 import com.github.jvsena42.loopky.domain.model.CommunityFilter
 import com.github.jvsena42.loopky.domain.model.CommunityPost
@@ -32,6 +33,7 @@ import kotlinx.coroutines.launch
 class CommunityFeedViewModel(
     private val communityRepository: CommunityRepository,
     private val tagRepository: TagRepository,
+    deckRepository: DeckRepository,
     environment: PubkyEnvironment,
 ) : ViewModel() {
     private val _state = MutableStateFlow(CommunityFeedUiState())
@@ -41,6 +43,10 @@ class CommunityFeedViewModel(
     val effects: SharedFlow<CommunityEffect> = _effects.asSharedFlow()
 
     private val actions = CommunityPostActions(communityRepository, environment, viewModelScope, _effects)
+    private val decks = DeckLinkPreviews(deckRepository, viewModelScope)
+
+    /** Linked decks, by [DeckLinkPreviews.key]; filled as their cards are drawn. */
+    val deckPreviews: StateFlow<Map<String, DeckLinkPreview>> = decks.previews
 
     private var loadJob: Job? = null
     private var started = false
@@ -134,6 +140,8 @@ class CommunityFeedViewModel(
     }
 
     fun onAuthorClick(pubky: String) = actions.openAuthor(pubky)
+
+    fun onDeckLinkShown(authorPubky: String, deckId: String) = decks.request(authorPubky, deckId)
 
     fun onDeckClick(authorPubky: String, deckId: String) {
         _effects.tryEmit(CommunityEffect.OpenDeck(authorPubky, deckId))

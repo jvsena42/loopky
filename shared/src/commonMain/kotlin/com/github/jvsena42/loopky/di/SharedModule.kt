@@ -371,7 +371,12 @@ fun sharedModule(): Module = module {
     }
     viewModel { PasteImportViewModel(importRepository = get()) }
     viewModel {
-        CommunityFeedViewModel(communityRepository = get(), tagRepository = get(), environment = get())
+        CommunityFeedViewModel(
+            communityRepository = get(),
+            tagRepository = get(),
+            deckRepository = get(),
+            environment = get(),
+        )
     }
     viewModel { params ->
         CommunityThreadViewModel(
