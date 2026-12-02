@@ -33,6 +33,7 @@ import com.github.jvsena42.loopky.data.repository.DeckRepository
 import com.github.jvsena42.loopky.data.repository.DiscoveryRepository
 import com.github.jvsena42.loopky.data.repository.IdentityRepository
 import com.github.jvsena42.loopky.data.repository.PeoplePage
+import com.github.jvsena42.loopky.data.repository.RecommendedDeck
 import com.github.jvsena42.loopky.data.repository.TagRepository
 import com.github.jvsena42.loopky.data.repository.TaggedSubject
 import com.github.jvsena42.loopky.data.storage.AppPreferences
@@ -40,6 +41,7 @@ import com.github.jvsena42.loopky.domain.model.Deck
 import com.github.jvsena42.loopky.domain.model.DeckAnnouncement
 import com.github.jvsena42.loopky.domain.model.DeckRequests
 import com.github.jvsena42.loopky.domain.model.HiddenReason
+import com.github.jvsena42.loopky.domain.model.LanguageTags
 import com.github.jvsena42.loopky.domain.model.PubkyIdentity
 import com.github.jvsena42.loopky.domain.model.PubkyUri
 import com.github.jvsena42.loopky.domain.model.ReportIssue
@@ -484,6 +486,42 @@ class DiscoveryRepositoryImpl(
         DeckPage(decks = kept, nextCursor = skip, hasMore = !exhausted)
     }
 
+    override suspend fun recommendedDecks(languageCode: String?, limit: Int): List<RecommendedDeck> {
+        // forPair leads with the umbrella label; the language's own label is the one after it.
+        val languageTag = LanguageTags.forPair(languageCode, null).drop(1).firstOrNull()
+        val inLanguage = languageTag?.let { rankedByFollowers(it) }.orEmpty()
+        if (inLanguage.size >= limit) return inLanguage.take(limit)
+        val seen = inLanguage.mapTo(mutableSetOf()) { it.deck.authorPubky + "/" + it.deck.id }
+        val others = rankedByFollowers(ReservedTags.DECK)
+            .filterNot { it.deck.authorPubky + "/" + it.deck.id in seen }
+        Log.d(TAG, "recommendedDecks('${languageTag?.value}'): ${inLanguage.size} in language + ${others.size} others")
+        return (inLanguage + others).take(limit)
+    }
+
+    /**
+     * One page of [tag]'s decks, ranked by their [ReservedTags.FOLLOWED] tagger count. The page is
+     * newest-first, so this ranks a recent sample rather than the whole network: the indexer has no
+     * stable popularity order to page through (see `NexusResourceSorting`).
+     */
+    private suspend fun rankedByFollowers(tag: Tag): List<RecommendedDeck> {
+        val decks = runSuspendCatching { decksByTagGlobalPage(tag, RECOMMENDATION_POOL).decks }
+            .onFailure { Log.w(TAG, "recommendedDecks('${tag.value}'): FAILED — ${it.message}") }
+            .getOrElse { return emptyList() }
+        return decks
+            // Nothing to study in an empty deck, and an interrupted publish may still be filling.
+            .filter { it.cardCount > 0 && !it.incomplete }
+            .mapConcurrently { deck ->
+                val counts = runSuspendCatching { tagRepository.taggerCounts(deck.pubkyUri) }
+                    .getOrDefault(emptyMap())
+                RecommendedDeck(deck, counts[ReservedTags.FOLLOWED] ?: 0)
+            }
+            .sortedWith(
+                compareByDescending<RecommendedDeck> { it.followerCount }
+                    .thenByDescending { it.deck.cardCount }
+                    .thenBy { it.deck.title },
+            )
+    }
+
     /**
      * Turn one indexer entry into a deck, or `null` if it fails any check. Anyone can tag any URI
      * with any label, so a claim is worth only what it resolves to (#40): the URI has to be shaped
@@ -837,6 +875,12 @@ class DiscoveryRepositoryImpl(
          * deck. Four keeps a short page short instead of turning it into a long one.
          */
         private const val MAX_REFILL_REQUESTS = 4
+
+        /**
+         * Decks [recommendedDecks] ranks per source. Each costs a manifest fetch and a tagger-count
+         * read, and the empty Study tab waits on them.
+         */
+        private const val RECOMMENDATION_POOL = 24
     }
 }
 

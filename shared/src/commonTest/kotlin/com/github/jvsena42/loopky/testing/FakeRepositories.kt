@@ -19,6 +19,7 @@ import com.github.jvsena42.loopky.data.repository.MediaRepository
 import com.github.jvsena42.loopky.data.repository.PeoplePage
 import com.github.jvsena42.loopky.data.repository.PinnedBlob
 import com.github.jvsena42.loopky.data.repository.PublishProgress
+import com.github.jvsena42.loopky.data.repository.RecommendedDeck
 import com.github.jvsena42.loopky.data.repository.RehostOutcome
 import com.github.jvsena42.loopky.data.repository.SettingsOrigin
 import com.github.jvsena42.loopky.data.repository.SettingsRepository
@@ -1117,6 +1118,15 @@ class FakeDiscoveryRepository : DiscoveryRepository {
 
     /** When set, the indexer read throws — the "unreachable", not "nothing published", case. */
     var globalError: Throwable? = null
+
+    /** What [recommendedDecks] answers, and the language codes it was asked with. */
+    var recommended: List<RecommendedDeck> = emptyList()
+    val recommendedRequests = mutableListOf<String?>()
+
+    override suspend fun recommendedDecks(languageCode: String?, limit: Int): List<RecommendedDeck> {
+        recommendedRequests.add(languageCode)
+        return recommended.take(limit)
+    }
 
     /** Answers every [decksByTagGlobalPage] as given — for page shapes [globalDecks] cannot produce. */
     var globalPageOverride: ((tag: Tag, cursor: Int, alsoTagged: Set<Tag>) -> DeckPage)? = null
