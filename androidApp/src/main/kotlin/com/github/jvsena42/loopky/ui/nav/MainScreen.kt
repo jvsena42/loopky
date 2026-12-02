@@ -122,7 +122,7 @@ fun MainScreen(
                     LoopkyTab.STUDY -> HomeRoute(
                         // The author travels with the id so a followed deck resolves on a cold cache.
                         onOpenDeck = onNavigateDeckDetail,
-                        onCreateDeck = onNavigateCreateDeck,
+                        onImport = onNavigateImportFile,
                         onDiscover = {
                             scope.launch { pagerState.animateScrollToPage(LoopkyTab.DISCOVER.ordinal) }
                         },

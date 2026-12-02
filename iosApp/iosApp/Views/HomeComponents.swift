@@ -46,7 +46,7 @@ struct EmptyStateCard: View {
 }
 
 struct HomeCtaButtons: View {
-    let onCreateDeck: () -> Void
+    let onImport: () -> Void
     let onDiscover: () -> Void
 
     var body: some View {
@@ -54,8 +54,9 @@ struct HomeCtaButtons: View {
             Button("home_discover_decks", action: onDiscover)
                 .buttonStyle(.loopkyFilled)
                 .shadow(color: LoopkyColor.shadowAccent, radius: 24, x: 0, y: 8)
-            Button("home_create_first_deck", action: onCreateDeck)
+            Button("home_import_or_ask_ai", action: onImport)
                 .buttonStyle(.loopkySoft)
+                .accessibilityIdentifier("home_import_deck")
         }
     }
 }
@@ -302,7 +303,7 @@ private let sampleHomeDecks = [
         VStack(spacing: 16) {
             GreetingHeader(name: "Maria")
             EmptyStateCard()
-            HomeCtaButtons(onCreateDeck: {}, onDiscover: {})
+            HomeCtaButtons(onImport: {}, onDiscover: {})
         }
         .padding()
     }

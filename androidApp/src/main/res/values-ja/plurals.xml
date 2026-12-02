@@ -92,4 +92,7 @@
     <plurals name="recap_stat_cards_created">
         <item quantity="other">%1$d 枚のカードを作成</item>
     </plurals>
+    <plurals name="home_recommended_followers">
+        <item quantity="other">フォロワー %1$d 人</item>
+    </plurals>
 </resources>

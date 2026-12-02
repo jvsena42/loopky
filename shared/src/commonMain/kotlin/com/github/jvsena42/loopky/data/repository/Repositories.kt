@@ -22,6 +22,7 @@ import com.github.jvsena42.loopky.domain.model.HomeserverLookup
 import com.github.jvsena42.loopky.domain.model.ImportDraft
 import com.github.jvsena42.loopky.domain.model.KeyCustody
 import com.github.jvsena42.loopky.domain.model.KeySource
+import com.github.jvsena42.loopky.domain.model.LanguageTags
 import com.github.jvsena42.loopky.domain.model.LocalAccount
 import com.github.jvsena42.loopky.domain.model.MediaRef
 import com.github.jvsena42.loopky.domain.model.ParsedRow
@@ -920,6 +921,12 @@ data class TaggedSubject(
     /** Capped by the indexer — count with [taggersCount], not `taggers.size`. */
     val taggers: List<String>,
     val taggersCount: Int,
+    /**
+     * False when the indexer cut the asked-for label from the subject's tag list (it keeps five),
+     * so [taggersCount] is the subject's total over every label instead. Read
+     * [TagRepository.taggerCounts] where the label's own count matters.
+     */
+    val countIsForLabel: Boolean = true,
 )
 
 /**
@@ -942,6 +949,12 @@ data class DeckPage(
         const val START = 0
     }
 }
+
+/** A deck offered by [DiscoveryRepository.recommendedDecks], with how many people follow it. */
+data class RecommendedDeck(
+    val deck: Deck,
+    val followerCount: Int,
+)
 
 /** One page of suggested people. [nextCursor] indexes candidates, not the people returned. */
 data class PeoplePage(
@@ -1127,6 +1140,24 @@ interface DiscoveryRepository {
     ): DeckPage
 
     /**
+     * Decks to offer someone with nothing to study, most-followed first.
+     *
+     * Decks tagged with [languageCode]'s language label (`"portuguese"` for `pt-BR`, see
+     * [LanguageTags]) come first; when there are fewer than [limit] of them the rest of the network
+     * tops the list up, also most-followed first. "Followed" is the tagger count of
+     * [ReservedTags.FOLLOWED] on the manifest, read off that label's index; the whole tag is
+     * ranked before any manifest is fetched, because the indexer lists it newest-first and its own
+     * popularity sort counts every label and is gone from newer builds (see `NexusResourceSorting`).
+     *
+     * Never throws — an empty list means nothing to recommend or an unreachable indexer, and the
+     * caller hides the section either way rather than claiming the network is empty.
+     */
+    suspend fun recommendedDecks(
+        languageCode: String?,
+        limit: Int = DEFAULT_RECOMMENDED_DECKS_LIMIT,
+    ): List<RecommendedDeck>
+
+    /**
      * Accounts that announced themselves as Loopky users, excluding the signed-in one — the
      * suggested-people source for someone who follows nobody. Kept only if the account self-tagged
      * (tagger == subject); a profile that does not resolve downgrades to a bare pubky rather than
@@ -1203,6 +1234,9 @@ interface DiscoveryRepository {
     companion object {
         /** A horizontal strip; enough to scroll, few enough to resolve quickly. */
         const val DEFAULT_SUGGESTED_PEOPLE_LIMIT = 12
+
+        /** Two rows of a phone grid, one of a tablet's. */
+        const val DEFAULT_RECOMMENDED_DECKS_LIMIT = 6
 
         /** Every candidate costs a self-tag check plus a profile fetch. */
         const val DEFAULT_SEARCH_PEOPLE_LIMIT = 10
