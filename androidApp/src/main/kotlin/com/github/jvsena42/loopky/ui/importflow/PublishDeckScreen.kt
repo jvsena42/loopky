@@ -124,6 +124,7 @@ fun PublishDeckRoute(
                 is PublishDeckEffect.Published -> currentPublished(effect.deckId)
                 PublishDeckEffect.Shared -> context.toast(R.string.share_prompt_posted)
                 PublishDeckEffect.ShareFailed -> context.toast(R.string.share_prompt_failed)
+                PublishDeckEffect.RequestReplied, PublishDeckEffect.RequestReplyFailed -> Unit
             }
         }
     }
