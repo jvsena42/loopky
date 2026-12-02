@@ -10,6 +10,8 @@ import UniformTypeIdentifiers
 struct BulkImportScreen: View {
     /// A file the system handed us via "Open with", read on appear instead of showing the picker.
     var incomingFile: URL?
+    /// A Community deck request the published deck answers.
+    var answering: String?
 
     var onCancel: () -> Void = {}
     var onContinue: () -> Void = {}
@@ -203,7 +205,8 @@ struct BulkImportScreen: View {
 
     private func attach() {
         guard viewModel == nil else { return }
-        let vm = IosDependencies.shared.bulkImportViewModel()
+        let vm = answering.map { IosDependencies.shared.bulkImportViewModelAnswering(request: $0) }
+            ?? IosDependencies.shared.bulkImportViewModel()
         viewModel = vm
         stateSink = FlowEffectSink(vm.state) { uiState = $0 }
         effectSink = FlowEffectSink(vm.effects) { effect in
