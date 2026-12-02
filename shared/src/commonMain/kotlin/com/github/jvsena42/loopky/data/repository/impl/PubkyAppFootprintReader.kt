@@ -1,5 +1,6 @@
 package com.github.jvsena42.loopky.data.repository.impl
 
+import com.github.jvsena42.loopky.data.pubky.CommunityFeedRecord
 import com.github.jvsena42.loopky.data.pubky.LoopkyPubkyAppRecords
 import com.github.jvsena42.loopky.data.pubky.PostDto
 import com.github.jvsena42.loopky.data.pubky.PubkyClient
@@ -17,6 +18,7 @@ import com.github.jvsena42.loopky.util.runSuspendCatching
  * ([SocialLayout]), judged by [LoopkyPubkyAppRecords] the same way in both (#616). Public reads
  * only: nothing here needs a session, and a migrated user's private mutes are the eraser's.
  */
+@Suppress("TooManyFunctions")
 internal class PubkyAppFootprintReader(private val pubky: PubkyClient) {
 
     /**
@@ -88,6 +90,7 @@ internal class PubkyAppFootprintReader(private val pubky: PubkyClient) {
             incomplete = incomplete || !records.complete
             val names = records.entries.map { firstSegment(root, it) }
             if (names.any { it !in LoopkyPubkyAppRecords.ENTRIES }) return Step.Stop(PubkyAppFootprint.Direct)
+            if (records.entries.any { isForeignFeed(owner, layout, it) }) return Step.Stop(PubkyAppFootprint.Direct)
             return Step.Next(records.entries)
         }
 
@@ -205,8 +208,8 @@ internal class PubkyAppFootprintReader(private val pubky: PubkyClient) {
                     onSuccess = { if (LoopkyPubkyAppRecords.isLoopkyProfile(it)) Verdict.Loopkys else Verdict.Foreign },
                     onFailure = { it.verdict() },
                 )
-                path.startsWith(layout.followsRoot(owner)) || path.startsWith(layout.mutesRoot(owner)) ->
-                    Verdict.Loopkys
+                isSocialRecord(owner, layout, path) ->
+                    if (isForeignFeed(owner, layout, path)) Verdict.Foreign else Verdict.Loopkys
                 path in tags -> tags.getValue(path).fold(
                     onSuccess = {
                         val isLoopkys = LoopkyPubkyAppRecords.isLoopkyLabel(it.uri, ownPosts, loopkyPostRefs, postRefs)
@@ -221,6 +224,24 @@ internal class PubkyAppFootprintReader(private val pubky: PubkyClient) {
         }
         fun with(verdict: Verdict) = judged.filterValues { it == verdict }.keys.toList()
         return JudgedRecords(loopkys = with(Verdict.Loopkys), foreign = with(Verdict.Foreign), unreadable = with(Verdict.Unreadable))
+    }
+
+    /** A follow, a block or a saved feed: records judged by where they are, not by what they say. */
+    private fun isSocialRecord(owner: String, layout: SocialLayout, path: String): Boolean =
+        path.startsWith(layout.followsRoot(owner)) || path.startsWith(layout.mutesRoot(owner)) || isFeed(owner, layout, path)
+
+    private fun isFeed(owner: String, layout: SocialLayout, path: String): Boolean =
+        firstSegment(layoutRoot(owner, layout), path) == LoopkyPubkyAppRecords.FEEDS
+
+    /**
+     * A public feed record that is not Loopky's community feed. In v1 a feed is private, so any
+     * public one there was published by another app.
+     */
+    private fun isForeignFeed(owner: String, layout: SocialLayout, path: String): Boolean {
+        if (!isFeed(owner, layout, path)) return false
+        if (layout != SocialLayout.Legacy) return true
+        val id = CommunityFeedRecord.id(layout) { uri, label -> pubky.createTagId(uri, label).getOrThrow() }
+        return path != CommunityFeedRecord.path(layout, owner, id)
     }
 
     private fun Throwable.verdict(): Verdict = if (this is Unreachable) Verdict.Unreadable else Verdict.Foreign

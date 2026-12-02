@@ -1,8 +1,10 @@
 package com.github.jvsena42.loopky.data.repository.impl
 
+import com.github.jvsena42.loopky.data.pubky.CommunityFeedRecord
 import com.github.jvsena42.loopky.data.pubky.PubkyError
 import com.github.jvsena42.loopky.data.pubky.PubkyLinks
 import com.github.jvsena42.loopky.data.pubky.PubkyPaths
+import com.github.jvsena42.loopky.data.pubky.SocialLayout
 import com.github.jvsena42.loopky.domain.model.PubkyAppFootprint
 import com.github.jvsena42.loopky.testing.FakePubkyClient
 import com.github.jvsena42.loopky.testing.TEST_PUBKY
@@ -39,6 +41,11 @@ class PubkyAppFootprintReaderTest {
         val path = PubkyPaths.tag(owner, "tag-${(subject + label).hashCode().toUInt()}")
         pubky.store[path] = """{"uri":"$subject","label":"$label","created_at":1}"""
         return path
+    }
+
+    private fun communityFeed() {
+        val id = CommunityFeedRecord.id(SocialLayout.Legacy) { uri, label -> pubky.createTagId(uri, label).getOrThrow() }
+        pubky.store[CommunityFeedRecord.path(SocialLayout.Legacy, owner, id)] = "{}"
     }
 
     private fun follows(count: Int) =
@@ -102,6 +109,34 @@ class PubkyAppFootprintReaderTest {
         label(PubkyPaths.post(owner, "gone"), "deck-request")
 
         assertEquals(PubkyAppFootprint.LoopkyOnly, classify())
+    }
+
+    @Test
+    fun aCommunityPostAndTheCommunityFeedAreLoopkyOnly() = runTest {
+        profile()
+        val discussion = post("p5", """{"content":"how do you study?","kind":"short"}""")
+        label(discussion, "loopky-community")
+        label(discussion, "japanese")
+        communityFeed()
+
+        assertEquals(PubkyAppFootprint.LoopkyOnly, classify())
+    }
+
+    @Test
+    fun anotherFeedIsDirect() = runTest {
+        profile()
+        pubky.store["$pubkyApp/feeds/SOMEOTHERFEED"] = """{"feed":{"reach":"all","layout":"columns","sort":"recent"}}"""
+
+        assertEquals(PubkyAppFootprint.Direct, classify())
+    }
+
+    @Test
+    fun aReplyIsDirectEvenFromLoopky() = runTest {
+        // A known gap: a reply carries no label of its own to say Loopky wrote it.
+        profile()
+        post("p6", """{"content":"agreed","kind":"short","parent":"pubky://friendpk/pub/pubky.app/posts/X"}""")
+
+        assertEquals(PubkyAppFootprint.Direct, classify())
     }
 
     @Test
