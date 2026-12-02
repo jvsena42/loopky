@@ -486,10 +486,32 @@ class DiscoveryRepositoryImpl(
         DeckPage(decks = kept, nextCursor = skip, hasMore = !exhausted)
     }
 
-    override suspend fun recommendedDecks(languageCode: String?, limit: Int): List<RecommendedDeck> =
+    override suspend fun recommendedDecks(languageCode: String?, limit: Int): List<RecommendedDeck> {
+        // Keyed by the account as well: its own decks and its blocks are filtered out of the list.
+        val key = "${session.current()?.identity?.pubky}|$languageCode|$limit"
+        recommendationLock.withLock { recommendationCache?.takeIf { it.first == key }?.second }
+            ?.let { return it }
+        val ranked = rankRecommendations(languageCode, limit)
+        // An empty list is what an unreachable indexer gives too, so it is never kept: the next
+        // visit to the empty Study tab asks again.
+        if (ranked.isNotEmpty()) recommendationLock.withLock { recommendationCache = key to ranked }
+        return ranked
+    }
+
+    /**
+     * The last [recommendedDecks] answer, kept for the session here rather than in a ViewModel:
+     * iOS builds a new Home ViewModel every time the tab appears, and a ranking costs a dozen
+     * indexer pages before the first manifest.
+     */
+    private var recommendationCache: Pair<String, List<RecommendedDeck>>? = null
+    private val recommendationLock = Mutex()
+
+    private suspend fun rankRecommendations(languageCode: String?, limit: Int): List<RecommendedDeck> =
         coroutineScope {
             // forPair leads with the umbrella label; the language's own label is the one after it.
-            val languageTag = LanguageTags.forPair(languageCode, null).drop(1).firstOrNull()
+            // `und` is BCP-47 for "no language", not a subtag with decks behind it.
+            val declared = languageCode?.takeUnless { it.substringBefore('-').substringBefore('_').equals("und", true) }
+            val languageTag = LanguageTags.forPair(declared, null).drop(1).firstOrNull()
             val followers = async { followerCounts() }
             val blocked = async { blockedOrEmpty() }
             val inLanguage = languageTag
@@ -516,7 +538,7 @@ class DiscoveryRepositoryImpl(
      * Empty on failure, which ranks everything newest-first.
      */
     private suspend fun followerCounts(): Map<String, Int> =
-        runSuspendCatching { allSubjects(ReservedTags.FOLLOWED) }
+        runSuspendCatching { allSubjects(ReservedTags.FOLLOWED, MAX_FOLLOWED_SUBJECTS) }
             .onFailure { Log.w(TAG, "recommendedDecks: follower index FAILED — ${it.message}") }
             .getOrDefault(emptyList())
             .distinctBy { it.uri.value }
@@ -568,11 +590,11 @@ class DiscoveryRepositoryImpl(
         return kept.take(limit)
     }
 
-    /** Every subject carrying [tag], newest first, up to [MAX_RECOMMENDATION_SUBJECTS]. Throws like the reads it makes. */
-    private suspend fun allSubjects(tag: Tag): List<TaggedSubject> {
+    /** Every subject carrying [tag], newest first, up to [cap]. Throws like the reads it makes. */
+    private suspend fun allSubjects(tag: Tag, cap: Int = MAX_RECOMMENDATION_SUBJECTS): List<TaggedSubject> {
         val all = mutableListOf<TaggedSubject>()
         var skip = 0
-        while (skip < MAX_RECOMMENDATION_SUBJECTS) {
+        while (skip < cap) {
             val page = tagRepository.taggedSubjects(tag, RECOMMENDATION_PAGE, skip, NexusResourceSorting.Timeline)
             if (page.isEmpty()) break
             all += page
@@ -942,6 +964,13 @@ class DiscoveryRepositoryImpl(
 
         /** How far into a tag's index [recommendedDecks] reads, so a huge label stays a few requests. */
         private const val MAX_RECOMMENDATION_SUBJECTS = 500
+
+        /**
+         * Higher than [MAX_RECOMMENDATION_SUBJECTS] because this index is ordered by when a deck was
+         * last followed: cut short, the decks people followed long ago — the popular ones — would
+         * count as unfollowed. 28 entries on production in December 2026.
+         */
+        private const val MAX_FOLLOWED_SUBJECTS = 2_000
     }
 }
 
