@@ -27,8 +27,9 @@
     <string name="home_checking_due">Đang kiểm tra thẻ cần ôn…</string>
     <string name="home_empty_title">Chưa có bộ thẻ nào</string>
     <string name="home_empty_subtitle">Tìm một bộ thẻ để học, hoặc tự tạo bộ của bạn.</string>
-    <string name="home_create_first_deck">Tạo bộ thẻ đầu tiên</string>
+    <string name="home_import_or_ask_ai">Nhập từ Anki hoặc nhờ AI của bạn</string>
     <string name="home_discover_decks">Khám phá bộ thẻ</string>
+    <string name="home_recommended_title">Bộ thẻ phổ biến để bắt đầu</string>
 
     <!-- Decks library -->
     <string name="decks_title">Bộ thẻ của bạn</string>

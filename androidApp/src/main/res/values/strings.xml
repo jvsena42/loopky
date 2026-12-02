@@ -27,8 +27,9 @@
     <string name="home_checking_due">Checking what\'s due…</string>
     <string name="home_empty_title">No decks yet</string>
     <string name="home_empty_subtitle">Find a deck to study, or make your own.</string>
-    <string name="home_create_first_deck">Create your first deck</string>
+    <string name="home_import_or_ask_ai">Import from Anki or ask your AI</string>
     <string name="home_discover_decks">Discover decks</string>
+    <string name="home_recommended_title">Popular decks to start with</string>
 
     <!-- Decks library -->
     <string name="decks_title">Your decks</string>

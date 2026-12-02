@@ -2,6 +2,7 @@ package com.github.jvsena42.loopky.presentation.home
 
 import com.github.jvsena42.loopky.data.pubky.PubkyError
 import com.github.jvsena42.loopky.data.repository.CachedDecks
+import com.github.jvsena42.loopky.data.repository.RecommendedDeck
 import com.github.jvsena42.loopky.data.repository.SettingsOrigin
 import com.github.jvsena42.loopky.domain.model.ErrorReason
 import com.github.jvsena42.loopky.domain.model.PubkyIdentity
@@ -11,6 +12,7 @@ import com.github.jvsena42.loopky.domain.model.SrsState
 import com.github.jvsena42.loopky.domain.model.StudySettings
 import com.github.jvsena42.loopky.testing.FakeAppPreferences
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
+import com.github.jvsena42.loopky.testing.FakeDiscoveryRepository
 import com.github.jvsena42.loopky.testing.FakeIdentityRepository
 import com.github.jvsena42.loopky.testing.FakeSettingsRepository
 import com.github.jvsena42.loopky.testing.FakeSrsRepository
@@ -45,6 +47,7 @@ class HomeViewModelTest {
     private val identityRepo = FakeIdentityRepository(session = fakeSession(displayName = "Ana"))
     private val deckRepo = FakeDeckRepository()
     private val srsRepo = FakeSrsRepository()
+    private val discoveryRepo = FakeDiscoveryRepository()
 
     private val mainDispatcher = StandardTestDispatcher()
 
@@ -67,6 +70,8 @@ class HomeViewModelTest {
         settingsRepository = settingsRepo,
         appPreferences = preferences,
         recapClock = RecapClock(systemNow = { now }),
+        discoveryRepository = discoveryRepo,
+        languageTag = "pt-BR",
     )
 
     private val preferences = FakeAppPreferences()
@@ -289,6 +294,64 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals("Ana", assertIs<HomeUiState.Empty>(vm.state.value).identity?.displayName)
+    }
+
+    @Test
+    fun emptyStateRecommendsDecksForTheDeviceLanguageInTheRepositorysOrder() = runTest {
+        discoveryRepo.recommended = listOf(
+            RecommendedDeck(testDeck(id = "popular", authorPubky = "author1", cardCount = 30), followerCount = 9),
+            RecommendedDeck(testDeck(id = "quiet", authorPubky = "author2", cardCount = 5), followerCount = 1),
+        )
+        val vm = viewModel()
+
+        advanceUntilIdle()
+
+        val state = assertIs<HomeUiState.Empty>(vm.state.value)
+        assertEquals(listOf<String?>("pt-BR"), discoveryRepo.recommendedRequests)
+        assertFalse(state.recommendationsLoading)
+        assertEquals(listOf("popular", "quiet"), state.recommendations.map { it.id })
+        assertEquals(9, state.recommendations.first().followerCount)
+    }
+
+    @Test
+    fun aRecommendedDeckOpensWithItsAuthor() = runTest {
+        discoveryRepo.recommended = listOf(
+            RecommendedDeck(testDeck(id = "popular", authorPubky = "author1", cardCount = 30), followerCount = 9),
+        )
+        val vm = viewModel()
+        val effects = collectEffects(vm)
+        advanceUntilIdle()
+
+        vm.onRecommendedDeckClick("popular", "author1")
+        advanceUntilIdle()
+
+        assertEquals<HomeEffect>(HomeEffect.NavigateDeck("popular", "author1"), effects.last())
+    }
+
+    /** A reload fires on every deck change; re-ranking the network each time would be the slow part twice. */
+    @Test
+    fun recommendationsAreFetchedOncePerSession() = runTest {
+        discoveryRepo.recommended = listOf(
+            RecommendedDeck(testDeck(id = "popular", authorPubky = "author1", cardCount = 30), followerCount = 9),
+        )
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onRefresh()
+        advanceUntilIdle()
+
+        assertEquals(1, discoveryRepo.recommendedRequests.size)
+        assertFalse(assertIs<HomeUiState.Empty>(vm.state.value).recommendationsLoading)
+    }
+
+    @Test
+    fun aUserWithDecksIsNotRecommendedAny() = runTest {
+        deckRepo.decks["deck1"] = testDeck(id = "deck1", cardCount = 1)
+        viewModel()
+
+        advanceUntilIdle()
+
+        assertTrue(discoveryRepo.recommendedRequests.isEmpty())
     }
 
     @Test

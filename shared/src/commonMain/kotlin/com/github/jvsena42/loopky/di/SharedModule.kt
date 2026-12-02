@@ -266,6 +266,7 @@ fun sharedModule(): Module = module {
             settingsRepository = get(),
             appPreferences = get(),
             recapClock = get(),
+            discoveryRepository = get(),
         )
     }
     viewModel { params ->

@@ -128,4 +128,8 @@
         <item quantity="one">%1$d card written</item>
         <item quantity="other">%1$d cards written</item>
     </plurals>
+    <plurals name="home_recommended_followers">
+        <item quantity="one">%1$d follower</item>
+        <item quantity="other">%1$d followers</item>
+    </plurals>
 </resources>
