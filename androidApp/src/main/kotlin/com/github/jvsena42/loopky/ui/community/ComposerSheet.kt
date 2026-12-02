@@ -46,6 +46,7 @@ import com.github.jvsena42.loopky.domain.model.Tag
 import com.github.jvsena42.loopky.presentation.community.CommunityComposerUiState
 import com.github.jvsena42.loopky.presentation.community.CommunityComposerViewModel
 import com.github.jvsena42.loopky.presentation.community.ComposerMode
+import com.github.jvsena42.loopky.presentation.community.TopicInputError
 import com.github.jvsena42.loopky.ui.components.CharacterCounter
 import com.github.jvsena42.loopky.ui.components.LoopkyPrimaryButton
 import com.github.jvsena42.loopky.ui.components.TagChip
@@ -231,6 +232,15 @@ private fun TopicPicker(
                 }
             }
         }
+        // Above the field, not under it: the keyboard covers whatever sits below a focused field.
+        state.topicError?.let { error ->
+            Text(
+                text = stringResource(error.message()),
+                color = colors.danger,
+                fontSize = 12.sp,
+                modifier = Modifier.testTag("community_composer_tag_error"),
+            )
+        }
         if (state.canAddTopic) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
@@ -240,6 +250,7 @@ private fun TopicPicker(
                     placeholder = { Text(stringResource(R.string.community_composer_topic_input)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { onAddTopic() }),
+                    isError = state.topicError != null,
                     shape = RoundedCornerShape(14.dp),
                     colors = fieldColors,
                     modifier = Modifier.weight(1f).testTag("community_composer_topic_input"),
@@ -256,4 +267,10 @@ private fun TopicPicker(
             )
         }
     }
+}
+
+private fun TopicInputError.message(): Int = when (this) {
+    TopicInputError.TooLong -> R.string.community_composer_tag_too_long
+    TopicInputError.Reserved -> R.string.community_composer_tag_reserved
+    TopicInputError.TooMany -> R.string.community_composer_topics_full
 }
