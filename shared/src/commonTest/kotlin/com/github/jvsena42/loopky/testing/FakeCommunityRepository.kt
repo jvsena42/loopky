@@ -35,6 +35,10 @@ class FakeCommunityRepository : CommunityRepository {
     private val _changes = MutableSharedFlow<CommunityChange>(extraBufferCapacity = 16)
     override val changes: SharedFlow<CommunityChange> = _changes
 
+    override fun accountBlocked(pubky: String) {
+        _changes.tryEmit(CommunityChange.Blocked(pubky))
+    }
+
     override suspend fun feed(filter: CommunityFilter, topic: Tag?, cursor: Long?): Result<CommunityPage> {
         val key = Triple(filter, topic, cursor)
         feedReads += key

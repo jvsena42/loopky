@@ -123,6 +123,9 @@ class CommunityThreadViewModel(
 
     fun onDelete(post: CommunityPost) = actions.delete(post)
 
+    /** A report from this thread blocked [pubky]. */
+    fun onAuthorBlocked(pubky: String) = communityRepository.accountBlocked(pubky)
+
     /** "Answer with one of your decks": the reader's own decks to pick from. */
     fun onAnswerWithDeck() {
         val content = content() ?: return
@@ -211,6 +214,14 @@ class CommunityThreadViewModel(
                 }
                 updateTree { it.without(change.uri) }
             }
+            is CommunityChange.Blocked -> {
+                val root = content()?.root ?: return
+                if (root.post.authorPubky == change.pubky) {
+                    _state.update { CommunityThreadUiState.Hidden }
+                } else {
+                    updateTree { it.withoutAuthor(change.pubky) }
+                }
+            }
             is CommunityChange.Published -> Unit
         }
     }
@@ -265,6 +276,11 @@ internal fun ThreadNode.withReply(parent: PubkyUri, reply: CommunityPost): Threa
 }
 
 /** Drops the reply at [target]; one with replies of its own stays, emptied, as the indexer keeps it. */
+/** Drops [pubky]'s replies, and every reply under them, from the tree. */
+internal fun ThreadNode.withoutAuthor(pubky: String): ThreadNode = copy(
+    replies = replies.filterNot { it.post.authorPubky == pubky }.map { it.withoutAuthor(pubky) },
+)
+
 internal fun ThreadNode.without(target: PubkyUri): ThreadNode = copy(
     replies = replies.mapNotNull { child ->
         when {
