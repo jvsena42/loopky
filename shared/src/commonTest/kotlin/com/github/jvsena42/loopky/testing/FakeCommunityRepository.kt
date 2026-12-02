@@ -27,6 +27,9 @@ class FakeCommunityRepository : CommunityRepository {
     val deleted = mutableListOf<PubkyUri>()
     val tagWrites = mutableListOf<Triple<PubkyUri, Tag, Boolean>>()
     var writeFailure: Throwable? = null
+
+    /** Label writes that fail, by label; the rest succeed. */
+    val tagFailures = mutableMapOf<String, Throwable>()
     var feedRecordCalls = 0
 
     private val _changes = MutableSharedFlow<CommunityChange>(extraBufferCapacity = 16)
@@ -66,9 +69,12 @@ class FakeCommunityRepository : CommunityRepository {
         Unit
     }
 
-    override suspend fun addTag(post: CommunityPost, tag: Tag): Result<Unit> = write {
-        tagWrites += Triple(post.uri, tag, true)
-        Unit
+    override suspend fun addTag(post: CommunityPost, tag: Tag): Result<Unit> {
+        tagFailures[tag.value]?.let { return Result.failure(it) }
+        return write {
+            tagWrites += Triple(post.uri, tag, true)
+            Unit
+        }
     }
 
     override suspend fun removeTag(post: CommunityPost, tag: Tag): Result<Unit> = write {

@@ -9,6 +9,7 @@ import com.github.jvsena42.loopky.data.pubky.SocialLayout
 import com.github.jvsena42.loopky.data.repository.CommunityChange
 import com.github.jvsena42.loopky.domain.model.CommunityFilter
 import com.github.jvsena42.loopky.domain.model.CommunityPostKind
+import com.github.jvsena42.loopky.domain.model.HiddenAccountException
 import com.github.jvsena42.loopky.domain.model.PubkyUri
 import com.github.jvsena42.loopky.domain.model.ReservedTags
 import com.github.jvsena42.loopky.domain.model.Tag
@@ -20,6 +21,7 @@ import com.github.jvsena42.loopky.testing.FakePubkyClient
 import com.github.jvsena42.loopky.testing.RecordingTagRepository
 import com.github.jvsena42.loopky.testing.SIGN_IN_LINK
 import com.github.jvsena42.loopky.testing.TEST_PUBKY
+import com.github.jvsena42.loopky.testing.communityPost
 import com.github.jvsena42.loopky.testing.signedInProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -257,6 +259,78 @@ class CommunityRepositoryImplTest {
         assertTrue(l3.replies.isEmpty())
     }
 
+    @Test
+    fun `a community label cut from the stream's top five is asked about`() = runTest {
+        val topics = listOf("spanish", "vocabulary", "travel", "rust", "python")
+        http.respond(
+            allStream(),
+            posts(post("a1", author = "alice", taggers = emptyList(), taggersCount = 0, extra = topics, uniqueTags = 6)),
+        )
+        http.respond(allStream(start = 899), "[]")
+        http.respond(
+            "$NEXUS/v0/post/alice/a1/taggers/loopky-community?limit=1&viewer_id=alice",
+            """{"users":[],"relationship":true}""",
+        )
+
+        val post = repo.feed(CommunityFilter.All).getOrThrow().posts.single()
+
+        assertTrue(post.inCommunity)
+        assertEquals(CommunityPostKind.Discussion, post.kind)
+    }
+
+    @Test
+    fun `a request whose labels were outranked still reads as a request`() = runTest {
+        val noise = listOf("zeta", "yak", "xylophone", "wolf")
+        http.respond(
+            allStream(),
+            posts(post("a1", author = "alice", taggers = listOf("alice"), extra = noise, uniqueTags = 7)),
+        )
+        http.respond(allStream(start = 899), "[]")
+        for (label in listOf("loopky", "deck-request")) {
+            http.respond(
+                "$NEXUS/v0/post/alice/a1/taggers/$label?limit=1&viewer_id=alice",
+                """{"users":[],"relationship":true}""",
+            )
+        }
+
+        assertEquals(CommunityPostKind.DeckRequest, repo.feed(CommunityFilter.All).getOrThrow().posts.single().kind)
+    }
+
+    @Test
+    fun `a labelled reply stays out of the feed`() = runTest {
+        http.respond(
+            allStream(),
+            posts(
+                post("a1", author = "alice", taggers = listOf("alice")),
+                post("a2", author = "alice", taggers = listOf("alice"), repliedTo = "pubky://bob/pub/pubky.app/posts/b"),
+            ),
+        )
+        http.respond(allStream(start = 799), "[]")
+
+        assertEquals(listOf("a1"), repo.feed(CommunityFilter.All).getOrThrow().posts.map { it.id })
+    }
+
+    @Test
+    fun `a blocked author's thread is refused`() = runTest {
+        pubky.store["pubky://$TEST_PUBKY/pub/pubky.app/mutes/bob"] = """{"created_at":1}"""
+        http.respond(
+            "$NEXUS/v0/post/bob/r?limit_tags=20&limit_taggers=20&viewer_id=$TEST_PUBKY",
+            post("r", "bob", listOf("bob")),
+        )
+
+        val result = repo.thread(PubkyUri("pubky://bob/pub/pubky.app/posts/r"))
+
+        assertTrue(result.exceptionOrNull() is HiddenAccountException)
+    }
+
+    @Test
+    fun `an announcement is not edited`() = runTest {
+        val announcement = communityPost(id = "a", author = TEST_PUBKY, kind = CommunityPostKind.DeckAnnouncement)
+
+        assertTrue(repo.edit(announcement, "new text").isFailure)
+        assertTrue(pubky.puts.isEmpty())
+    }
+
     private companion object {
         const val NEXUS = "https://nexus.test"
 
@@ -271,6 +345,8 @@ class CommunityRepositoryImplTest {
             extra: List<String> = emptyList(),
             indexedAt: Long = 1_000L - (id.last().digitToIntOrNull() ?: 0) * 100L,
             replies: Int = 0,
+            uniqueTags: Int = 1,
+            repliedTo: String? = null,
         ): String {
             val community = if (taggers.isEmpty() && taggersCount == 0) {
                 emptyList()
@@ -280,8 +356,8 @@ class CommunityRepositoryImplTest {
             val tags = (community + extra.map { tag(it, listOf(author), 1) }).joinToString(",", "[", "]")
             return """{"details":{"content":"text $id","id":"$id","indexed_at":$indexedAt,"author":"$author",""" +
                 """"kind":"short","uri":"pubky://$author/pub/pubky.app/posts/$id"},""" +
-                """"counts":{"tags":1,"unique_tags":1,"replies":$replies,"reposts":0},"tags":$tags,""" +
-                """"relationships":{"replied":null}}"""
+                """"counts":{"tags":1,"unique_tags":$uniqueTags,"replies":$replies,"reposts":0},"tags":$tags,""" +
+                """"relationships":{"replied":${repliedTo?.let { "\"$it\"" } ?: "null"}}}"""
         }
 
         fun tag(label: String, taggers: List<String>, count: Int) =
