@@ -3,6 +3,7 @@ package com.github.jvsena42.loopky.presentation.importflow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.jvsena42.loopky.data.pubky.toErrorReason
+import com.github.jvsena42.loopky.data.repository.CommunityRepository
 import com.github.jvsena42.loopky.data.repository.DeckRepository
 import com.github.jvsena42.loopky.data.repository.DiscoveryRepository
 import com.github.jvsena42.loopky.data.repository.IdentityRepository
@@ -21,6 +22,7 @@ import com.github.jvsena42.loopky.domain.model.FormError
 import com.github.jvsena42.loopky.domain.model.ImportDraft
 import com.github.jvsena42.loopky.domain.model.LanguageTags
 import com.github.jvsena42.loopky.domain.model.MediaRef
+import com.github.jvsena42.loopky.domain.model.PubkyUri
 import com.github.jvsena42.loopky.domain.model.SpeechLanguages
 import com.github.jvsena42.loopky.domain.model.Tag
 import com.github.jvsena42.loopky.domain.model.TagLabels
@@ -44,7 +46,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LongParameterList")
 class PublishDeckViewModel(
     private val importRepository: ImportRepository,
     private val deckRepository: DeckRepository,
@@ -52,6 +54,7 @@ class PublishDeckViewModel(
     private val mediaRepository: MediaRepository,
     private val discoveryRepository: DiscoveryRepository,
     private val appPreferences: AppPreferences,
+    private val communityRepository: CommunityRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(PublishDeckUiState())
     val state: StateFlow<PublishDeckUiState> = _state.asStateFlow()
@@ -434,7 +437,17 @@ class PublishDeckViewModel(
      * nothing. Undo clears [publishedDeck], so the path reaching here after an undo asks nothing.
      */
     private suspend fun settle(deckId: String) {
+        val request = importRepository.answeringRequest()
         importRepository.clear()
+        val deck = publishedDeck
+        if (deck != null && request != null) {
+            _state.update { it.copy(requestReply = RequestReplyPrompt(request, deck.title, deck.webUrl)) }
+            return
+        }
+        offerShare(deckId)
+    }
+
+    private suspend fun offerShare(deckId: String) {
         val deck = publishedDeck
         if (deck != null && appPreferences.shareOnPubky.first()) {
             _state.update {
@@ -447,6 +460,41 @@ class PublishDeckViewModel(
             return
         }
         _effects.emit(PublishDeckEffect.Published(deckId))
+    }
+
+    /**
+     * Replies to the request the import answered with the deck's link, under [lead] — the
+     * platform's localized line. Then on to the announcement offer, whatever the reply did: the
+     * deck is published either way.
+     */
+    fun onRequestReplyConfirm(lead: String) {
+        val prompt = takeRequestReply { it.copy(isPosting = true) } ?: return
+        viewModelScope.launch {
+            communityRepository.reply(prompt.request, RequestReplyPrompt.compose(lead, prompt.deckUrl))
+                .onSuccess { _effects.emit(PublishDeckEffect.RequestReplied) }
+                .onFailure { err ->
+                    Log.e(TAG, "request reply: FAILED — ${err.message}", err)
+                    _effects.emit(PublishDeckEffect.RequestReplyFailed)
+                }
+            _state.update { it.copy(requestReply = null) }
+            _state.value.publishedDeckId?.let { offerShare(it) }
+        }
+    }
+
+    fun onRequestReplyDismiss() {
+        takeRequestReply { null } ?: return
+        viewModelScope.launch { _state.value.publishedDeckId?.let { offerShare(it) } }
+    }
+
+    /** Claims the open offer synchronously, for the reason [takeSharePrompt] gives. */
+    private fun takeRequestReply(next: (RequestReplyPrompt) -> RequestReplyPrompt?): RequestReplyPrompt? {
+        var taken: RequestReplyPrompt? = null
+        _state.update { state ->
+            val prompt = state.requestReply?.takeIf { !it.isPosting }
+            taken = prompt
+            if (prompt == null) state else state.copy(requestReply = next(prompt))
+        }
+        return taken
     }
 
     /** Post the announcement, then leave regardless — a failed post is not a failed publish. */
@@ -661,6 +709,8 @@ data class PublishDeckUiState(
     val undoSecondsRemaining: Int = 0,
     /** Set once the undo window resolves, when the user has not opted out of being asked (#39). */
     val sharePrompt: DeckSharePrompt? = null,
+    /** Set once the undo window resolves on an import started from a Community deck request. */
+    val requestReply: RequestReplyPrompt? = null,
     /**
      * Off until asked for, because turning either on obliges the author to say what language each side
      * is in. Defaulting them on would put that choice in front of everyone importing a deck, and the
@@ -739,4 +789,23 @@ sealed interface PublishDeckEffect {
     /** The announcement post went out, or didn't. Cosmetic either way — the deck is published. */
     data object Shared : PublishDeckEffect
     data object ShareFailed : PublishDeckEffect
+
+    /** The reply to the request went out, or didn't; the deck is published either way. */
+    data object RequestReplied : PublishDeckEffect
+    data object RequestReplyFailed : PublishDeckEffect
+}
+
+/**
+ * The offer to answer the Community request an import started from, previewing exactly what
+ * [compose] will post: the platform's lead and the deck's link.
+ */
+data class RequestReplyPrompt(
+    val request: PubkyUri,
+    val deckTitle: String,
+    val deckUrl: String,
+    val isPosting: Boolean = false,
+) {
+    companion object {
+        fun compose(lead: String, deckUrl: String): String = "${lead.trim()}\n\n$deckUrl"
+    }
 }

@@ -1,0 +1,219 @@
+package com.github.jvsena42.loopky.presentation.community
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.github.jvsena42.loopky.data.homegate.PubkyEnvironment
+import com.github.jvsena42.loopky.data.pubky.toErrorReason
+import com.github.jvsena42.loopky.data.repository.CommunityChange
+import com.github.jvsena42.loopky.data.repository.CommunityRepository
+import com.github.jvsena42.loopky.data.repository.TagRepository
+import com.github.jvsena42.loopky.domain.model.CommunityFilter
+import com.github.jvsena42.loopky.domain.model.CommunityPost
+import com.github.jvsena42.loopky.domain.model.ErrorReason
+import com.github.jvsena42.loopky.domain.model.PubkyUri
+import com.github.jvsena42.loopky.domain.model.Tag
+import com.github.jvsena42.loopky.util.Log
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * The Community tab's feed: one of three filters, optionally narrowed to a topic, paged from the
+ * indexer. The user's own writes are laid over it from [CommunityRepository.changes], because the
+ * indexer takes a few seconds to see them.
+ */
+@Suppress("TooManyFunctions")
+class CommunityFeedViewModel(
+    private val communityRepository: CommunityRepository,
+    private val tagRepository: TagRepository,
+    environment: PubkyEnvironment,
+) : ViewModel() {
+    private val _state = MutableStateFlow(CommunityFeedUiState())
+    val state: StateFlow<CommunityFeedUiState> = _state.asStateFlow()
+
+    private val _effects = MutableSharedFlow<CommunityEffect>(extraBufferCapacity = 4)
+    val effects: SharedFlow<CommunityEffect> = _effects.asSharedFlow()
+
+    private val actions = CommunityPostActions(communityRepository, environment, viewModelScope, _effects)
+
+    private var loadJob: Job? = null
+    private var started = false
+
+    init {
+        viewModelScope.launch { communityRepository.changes.collect(::apply) }
+    }
+
+    /** First appearance: the feed, the topic chips, and the user's pubky.app feed record. */
+    fun onStart() {
+        if (started) return
+        started = true
+        load(reset = true)
+        viewModelScope.launch {
+            tagRepository.trendingDeckTags()
+                .onSuccess { tags -> _state.update { it.copy(trendingTopics = tags) } }
+                .onFailure { Log.w(TAG, "topics: FAILED — ${it.message}") }
+        }
+        viewModelScope.launch { communityRepository.ensureFeedRecord() }
+    }
+
+    fun onFilterSelected(filter: CommunityFilter) {
+        if (filter == _state.value.filter) return
+        _state.update { it.copy(filter = filter) }
+        load(reset = true)
+    }
+
+    /** Null clears the topic; picking the selected one again clears it too. */
+    fun onTopicSelected(topic: Tag?) {
+        val next = topic?.takeIf { it != _state.value.topic }
+        _state.update { it.copy(topic = next) }
+        load(reset = true)
+    }
+
+    fun onRefresh() {
+        _state.update { it.copy(isRefreshing = true) }
+        load(reset = true)
+    }
+
+    fun onRetry() = load(reset = true)
+
+    /** The list's end came into view. */
+    fun onLoadMore() {
+        val current = _state.value
+        val busy = current.isLoading || current.isLoadingMore || loadJob?.isActive == true
+        if (current.nextCursor == null || busy) return
+        load(reset = false)
+    }
+
+    private fun load(reset: Boolean) {
+        loadJob?.cancel()
+        val snapshot = _state.value
+        val cursor = if (reset) null else snapshot.nextCursor
+        _state.update {
+            if (reset) {
+                it.copy(isLoading = !it.isRefreshing, posts = if (it.isRefreshing) it.posts else emptyList(), error = null)
+            } else {
+                it.copy(isLoadingMore = true, loadMoreFailed = false)
+            }
+        }
+        loadJob = viewModelScope.launch {
+            communityRepository.feed(snapshot.filter, snapshot.topic, cursor)
+                .onSuccess { page ->
+                    _state.update { s ->
+                        val merged = if (reset) page.posts else s.posts + page.posts
+                        s.copy(
+                            posts = merged.distinctBy { it.uri },
+                            nextCursor = page.nextCursor,
+                            isLoading = false,
+                            isLoadingMore = false,
+                            isRefreshing = false,
+                            hasLoaded = true,
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    _state.update { s ->
+                        if (reset && s.posts.isEmpty()) {
+                            s.copy(isLoading = false, isRefreshing = false, error = err.toErrorReason())
+                        } else {
+                            s.copy(isLoading = false, isRefreshing = false, isLoadingMore = false, loadMoreFailed = !reset)
+                        }
+                    }
+                    if (reset && _state.value.posts.isNotEmpty()) _effects.emit(CommunityEffect.LoadFailed)
+                }
+        }
+    }
+
+    fun onPostClick(post: CommunityPost) {
+        _effects.tryEmit(CommunityEffect.OpenThread(post.uri))
+    }
+
+    fun onAuthorClick(pubky: String) = actions.openAuthor(pubky)
+
+    fun onDeckClick(authorPubky: String, deckId: String) {
+        _effects.tryEmit(CommunityEffect.OpenDeck(authorPubky, deckId))
+    }
+
+    fun onMakeDeck(post: CommunityPost) {
+        if (post.isAnswerableRequest) _effects.tryEmit(CommunityEffect.MakeDeck(post.uri))
+    }
+
+    fun onToggleTag(post: CommunityPost, tag: Tag) = actions.toggleTag(post, tag, ::replace)
+
+    /** A label the reader typed; folded and refused when reserved, like every other tag write. */
+    fun onAddTag(post: CommunityPost, raw: String) = actions.addTag(post, raw, ::replace)
+
+    fun onDelete(post: CommunityPost) = actions.delete(post)
+
+    /** The reader just blocked [pubky] from a report or the author's menu. */
+    fun onAuthorBlocked(pubky: String) {
+        _state.update { s -> s.copy(posts = s.posts.filterNot { it.authorPubky == pubky }) }
+    }
+
+    private fun replace(post: CommunityPost) {
+        _state.update { s -> s.copy(posts = s.posts.map { if (it.uri == post.uri) post else it }) }
+    }
+
+    private fun apply(change: CommunityChange) {
+        when (change) {
+            is CommunityChange.Published -> _state.update { s ->
+                val fits = s.filter != CommunityFilter.Friends &&
+                    (s.topic == null || change.post.tags.any { it.tag == s.topic })
+                if (fits) s.copy(posts = listOf(change.post) + s.posts.filterNot { it.uri == change.post.uri }) else s
+            }
+            is CommunityChange.Edited -> replace(change.post)
+            is CommunityChange.Deleted -> _state.update { s -> s.copy(posts = s.posts.filterNot { it.uri == change.uri }) }
+            is CommunityChange.Replied -> _state.update { s ->
+                s.copy(posts = s.posts.map { if (it.uri == change.parent) it.copy(replyCount = it.replyCount + 1) else it })
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "Loopky/CommunityFeedVM"
+    }
+}
+
+data class CommunityFeedUiState(
+    val filter: CommunityFilter = CommunityFilter.All,
+    val topic: Tag? = null,
+    val trendingTopics: List<Tag> = emptyList(),
+    val posts: List<CommunityPost> = emptyList(),
+    val nextCursor: Long? = null,
+    val isLoading: Boolean = false,
+    val isLoadingMore: Boolean = false,
+    val loadMoreFailed: Boolean = false,
+    val isRefreshing: Boolean = false,
+    val hasLoaded: Boolean = false,
+    val error: ErrorReason? = null,
+) {
+    /**
+     * The chips: Discover's topics, then any label on a loaded post that is not one of them, so a
+     * topic people actually use in the Community can be picked even before it trends among decks.
+     */
+    val topics: List<Tag>
+        get() = (listOfNotNull(topic) + trendingTopics + posts.flatMap { p -> p.tags.map { it.tag } }).distinct()
+
+    val isEmpty: Boolean get() = hasLoaded && !isLoading && posts.isEmpty() && error == null
+}
+
+/** What the Community screens ask their platform to do. */
+sealed interface CommunityEffect {
+    data class OpenThread(val uri: PubkyUri) : CommunityEffect
+    data class OpenProfile(val pubky: String) : CommunityEffect
+
+    /** [pubky] has no Loopky profile: ask whether to open [url], their pubky.app profile. */
+    data class OfferPubkyAppProfile(val pubky: String, val url: String) : CommunityEffect
+    data class OpenDeck(val authorPubky: String, val deckId: String) : CommunityEffect
+
+    /** "Make this deck" on [request]: the Anki + AI import, answering it. */
+    data class MakeDeck(val request: PubkyUri) : CommunityEffect
+    data object LoadFailed : CommunityEffect
+    data class ActionFailed(val reason: ErrorReason) : CommunityEffect
+    data object Deleted : CommunityEffect
+}

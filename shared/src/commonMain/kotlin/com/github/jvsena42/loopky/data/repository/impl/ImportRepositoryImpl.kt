@@ -7,6 +7,7 @@ import com.github.jvsena42.loopky.domain.model.DraftCardImage
 import com.github.jvsena42.loopky.domain.model.FRONT_FIELD
 import com.github.jvsena42.loopky.domain.model.ImportDraft
 import com.github.jvsena42.loopky.domain.model.ParsedRow
+import com.github.jvsena42.loopky.domain.model.PubkyUri
 import com.github.jvsena42.loopky.domain.model.Separator
 import com.github.jvsena42.loopky.domain.model.TriageDecision
 import com.github.jvsena42.loopky.domain.model.frontBackOf
@@ -272,8 +273,17 @@ class ImportRepositoryImpl : ImportRepository {
         resetDraftState()
     }
 
-    /** A fresh parse invalidates any prior triage decisions, edits and row pictures. */
+    private var answering: PubkyUri? = null
+
+    override fun answerRequest(request: PubkyUri?) {
+        answering = request
+    }
+
+    override fun answeringRequest(): PubkyUri? = answering
+
+    /** A fresh parse invalidates any prior triage decisions, edits, row pictures and request. */
     private fun resetDraftState() {
+        answering = null
         triageDecisions.clear()
         rowEdits.clear()
         rowFrontImages.clear()

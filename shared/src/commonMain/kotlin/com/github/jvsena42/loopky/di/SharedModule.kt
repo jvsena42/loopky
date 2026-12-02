@@ -11,6 +11,7 @@ import com.github.jvsena42.loopky.data.pubky.SessionRevalidator
 import com.github.jvsena42.loopky.data.pubky.SocialEpochs
 import com.github.jvsena42.loopky.data.report.ReportClient
 import com.github.jvsena42.loopky.data.repository.CardRepository
+import com.github.jvsena42.loopky.data.repository.CommunityRepository
 import com.github.jvsena42.loopky.data.repository.DeckRepository
 import com.github.jvsena42.loopky.data.repository.DiscoveryRepository
 import com.github.jvsena42.loopky.data.repository.IdentityRepository
@@ -25,12 +26,15 @@ import com.github.jvsena42.loopky.data.repository.TagRepository
 import com.github.jvsena42.loopky.data.repository.impl.AccountEraser
 import com.github.jvsena42.loopky.data.repository.impl.BlockedAccounts
 import com.github.jvsena42.loopky.data.repository.impl.CardRepositoryImpl
+import com.github.jvsena42.loopky.data.repository.impl.CommunityRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.DeckRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.DiscoveryRepositoryImpl
+import com.github.jvsena42.loopky.data.repository.impl.FriendReports
 import com.github.jvsena42.loopky.data.repository.impl.IdentityRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.ImportRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.KeyBackupRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.MediaRepositoryImpl
+import com.github.jvsena42.loopky.data.repository.impl.ModeratorFlags
 import com.github.jvsena42.loopky.data.repository.impl.PubkyAppFootprintReader
 import com.github.jvsena42.loopky.data.repository.impl.SessionRevalidatorImpl
 import com.github.jvsena42.loopky.data.repository.impl.SettingsRepositoryImpl
@@ -41,6 +45,7 @@ import com.github.jvsena42.loopky.data.repository.impl.SrsRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.TagRepositoryImpl
 import com.github.jvsena42.loopky.data.storage.UpdatePromptGate
 import com.github.jvsena42.loopky.domain.model.Deck
+import com.github.jvsena42.loopky.domain.model.PubkyUri
 import com.github.jvsena42.loopky.domain.model.RecapClock
 import com.github.jvsena42.loopky.domain.model.Tag
 import com.github.jvsena42.loopky.presentation.backup.BackupFileViewModel
@@ -49,6 +54,9 @@ import com.github.jvsena42.loopky.presentation.backup.BackupQuizViewModel
 import com.github.jvsena42.loopky.presentation.backup.BackupReminderViewModel
 import com.github.jvsena42.loopky.presentation.backup.BackupRingViewModel
 import com.github.jvsena42.loopky.presentation.backup.BackupStartViewModel
+import com.github.jvsena42.loopky.presentation.community.CommunityComposerViewModel
+import com.github.jvsena42.loopky.presentation.community.CommunityFeedViewModel
+import com.github.jvsena42.loopky.presentation.community.CommunityThreadViewModel
 import com.github.jvsena42.loopky.presentation.decks.DeckDetailViewModel
 import com.github.jvsena42.loopky.presentation.decks.DeckEditorViewModel
 import com.github.jvsena42.loopky.presentation.decks.DecksLibraryViewModel
@@ -216,12 +224,32 @@ fun sharedModule(): Module = module {
             scope = get(REPOSITORY_SCOPE),
         )
     }
+    // Shared with the Community repository, which hides the same accounts discovery does.
+    single { FriendReports(nexus = get(), session = get()) }
+    single { ModeratorFlags(nexus = get(), botPubky = get<PubkyEnvironment>().moderationBotPubky) }
     single<DiscoveryRepository> {
         DiscoveryRepositoryImpl(
             get(), get(), get(), get(), get(), get(), get(), get(),
             reportClient = ReportClient(http = get(), baseUrl = get<PubkyEnvironment>().webBaseUrl),
             environment = get(),
             blockedAccounts = get(),
+            friendReports = get(),
+            moderatorFlags = get(),
+            epochs = get(),
+        )
+    }
+    single<CommunityRepository> {
+        CommunityRepositoryImpl(
+            pubky = get(),
+            session = get(),
+            revalidator = get(),
+            nexus = get(),
+            tagRepository = get(),
+            identityRepository = get(),
+            discoveryRepository = get(),
+            blockedAccounts = get(),
+            friendReports = get(),
+            moderatorFlags = get(),
             epochs = get(),
         )
     }
@@ -287,6 +315,7 @@ fun sharedModule(): Module = module {
             accountPubky = params.get(0),
             deck = params.values.getOrNull(1) as? Deck,
             discoveryRepository = get(),
+            postUri = (params.values.getOrNull(2) as? String)?.let(::PubkyUri),
         )
     }
     viewModel { DecksLibraryViewModel(deckRepository = get(), identityRepository = get()) }
@@ -341,7 +370,25 @@ fun sharedModule(): Module = module {
         )
     }
     viewModel { PasteImportViewModel(importRepository = get()) }
-    viewModel { BulkImportViewModel(importRepository = get(), mediaProcessor = get()) }
+    viewModel {
+        CommunityFeedViewModel(communityRepository = get(), tagRepository = get(), environment = get())
+    }
+    viewModel { params ->
+        CommunityThreadViewModel(
+            uri = PubkyUri(params.get<String>()),
+            communityRepository = get(),
+            deckRepository = get(),
+            environment = get(),
+        )
+    }
+    viewModel { CommunityComposerViewModel(communityRepository = get(), tagRepository = get()) }
+    viewModel { params ->
+        BulkImportViewModel(
+            importRepository = get(),
+            mediaProcessor = get(),
+            answering = params.getOrNull<String>()?.let(::PubkyUri),
+        )
+    }
     viewModel { TriageViewModel(importRepository = get()) }
     viewModel { ImageSheetViewModel(unsplashClient = get()) }
     viewModel {
@@ -352,6 +399,7 @@ fun sharedModule(): Module = module {
             mediaRepository = get(),
             discoveryRepository = get(),
             appPreferences = get(),
+            communityRepository = get(),
         )
     }
     viewModel {
