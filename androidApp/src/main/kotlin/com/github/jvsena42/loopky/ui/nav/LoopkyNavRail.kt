@@ -62,7 +62,8 @@ fun LoopkyNavRail(
                 railExpanded = false,
                 colors = WideNavigationRailItemDefaults.colors(
                     selectedIconColor = colors.foregroundOnAccent,
-                    selectedTextColor = colors.foregroundOnAccent,
+                    selectedTextColorTopIconPosition = colors.foregroundOnAccent,
+                    selectedTextColorStartIconPosition = colors.foregroundOnAccent,
                     selectedIndicatorColor = colors.accentPrimary,
                     unselectedIconColor = colors.navBarInactive,
                     unselectedTextColor = colors.navBarInactive,
