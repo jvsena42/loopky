@@ -18,9 +18,12 @@ sealed interface DeckLinkPreview {
     data object Unavailable : DeckLinkPreview
 }
 
+/** How [DeckLinkPreviews] keys a linked deck, so a screen can look its preview up. */
+fun deckLinkKey(authorPubky: String, deckId: String): String = "$authorPubky/$deckId"
+
 /**
  * The decks a screen's posts link to, each fetched once, the first time a card for it is drawn.
- * Keyed by [key], so the same deck linked from two posts is one read.
+ * Keyed by [deckLinkKey], so the same deck linked from two posts is one read.
  */
 internal class DeckLinkPreviews(
     private val deckRepository: DeckRepository,
@@ -30,7 +33,7 @@ internal class DeckLinkPreviews(
     val previews: StateFlow<Map<String, DeckLinkPreview>> = _previews.asStateFlow()
 
     fun request(authorPubky: String, deckId: String) {
-        val key = key(authorPubky, deckId)
+        val key = deckLinkKey(authorPubky, deckId)
         var claimed = false
         _previews.update { current ->
             if (key in current) {
@@ -48,9 +51,5 @@ internal class DeckLinkPreviews(
             )
             _previews.update { it + (key to preview) }
         }
-    }
-
-    companion object {
-        fun key(authorPubky: String, deckId: String): String = "$authorPubky/$deckId"
     }
 }
