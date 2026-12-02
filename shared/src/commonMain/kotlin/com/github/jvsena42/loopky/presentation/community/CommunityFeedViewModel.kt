@@ -74,6 +74,9 @@ class CommunityFeedViewModel(
         load(reset = true)
     }
 
+    /** For Swift: a `Tag` handed back across the bridge arrives as an unreadable object. */
+    fun onTopicLabelSelected(label: String?) = onTopicSelected(label?.let(::Tag))
+
     /** Null clears the topic; picking the selected one again clears it too. */
     fun onTopicSelected(topic: Tag?) {
         val next = topic?.takeIf { it != _state.value.topic }
@@ -155,6 +158,9 @@ class CommunityFeedViewModel(
     fun onMakeDeck(post: CommunityPost) {
         if (post.isAnswerableRequest) _effects.tryEmit(CommunityEffect.MakeDeck(post.uri))
     }
+
+    /** For Swift: a `Tag` handed back across the bridge arrives as an unreadable object. */
+    fun onToggleTagLabel(post: CommunityPost, label: String) = onToggleTag(post, Tag(label))
 
     fun onToggleTag(post: CommunityPost, tag: Tag) = actions.toggleTag(post, tag, ::update)
 
