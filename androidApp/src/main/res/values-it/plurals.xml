@@ -153,4 +153,19 @@
         <item quantity="many">%1$d di carte scritte</item>
         <item quantity="other">%1$d carte scritte</item>
     </plurals>
+    <plurals name="home_recommended_followers">
+        <item quantity="one">%1$d follower</item>
+        <item quantity="many">%1$d di follower</item>
+        <item quantity="other">%1$d follower</item>
+    </plurals>
+    <plurals name="community_reply_count">
+        <item quantity="one">%1$d risposta</item>
+        <item quantity="many">%1$d di risposte</item>
+        <item quantity="other">%1$d risposte</item>
+    </plurals>
+    <plurals name="community_continue_thread">
+        <item quantity="one">Continua la conversazione (%1$d risposta)</item>
+        <item quantity="many">Continua la conversazione (%1$d di risposte)</item>
+        <item quantity="other">Continua la conversazione (%1$d risposte)</item>
+    </plurals>
 </resources>

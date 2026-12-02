@@ -8,6 +8,9 @@ enum DeckRoute: Hashable, Identifiable {
     case editCard(String, String)
     case importPaste
     case importBulk(URL?)
+    /// The Anki + AI import answering a Community deck request, by the request's URI.
+    case makeDeck(String)
+    case communityThread(String)
     case importTriage
     case importTriageEditCard(Int)
     case importPublish
@@ -31,6 +34,8 @@ enum DeckRoute: Hashable, Identifiable {
         case .editCard(let deckId, let cardId): return "edit-\(deckId)-\(cardId)"
         case .importPaste: return "import-paste"
         case .importBulk(let url): return "import-bulk-\(url?.lastPathComponent ?? "picker")"
+        case .makeDeck(let request): return "make-deck-\(request)"
+        case .communityThread(let uri): return "community-thread-\(uri)"
         case .importTriage: return "import-triage"
         case .importTriageEditCard(let rowIndex): return "import-triage-edit-\(rowIndex)"
         case .importPublish: return "import-publish"
@@ -135,7 +140,9 @@ struct RootView: View {
                 onBackUpNow: { isBackingUp = true },
                 isGuest: isGuest,
                 onSignIn: { leaveGuestShell() },
-                onOpenSessions: { deckPath.append(.sessions) }
+                onOpenSessions: { deckPath.append(.sessions) },
+                onOpenCommunityThread: { deckPath.append(.communityThread($0)) },
+                onMakeDeck: { deckPath.append(.makeDeck($0)) }
             )
             .navigationDestination(for: DeckRoute.self) { route in
                 deckDestination(route)
@@ -192,6 +199,23 @@ struct RootView: View {
                 incomingFile: incoming,
                 onCancel: { popDeck() },
                 onContinue: { deckPath.append(.importTriage) }
+            )
+        case .makeDeck(let request):
+            BulkImportScreen(
+                answering: request,
+                onCancel: { popDeck() },
+                onContinue: { deckPath.append(.importTriage) }
+            )
+        case .communityThread(let uri):
+            CommunityThreadScreen(
+                uri: uri,
+                navigation: CommunityNavigation(
+                    openThread: { deckPath.append(.communityThread($0)) },
+                    openProfile: { deckPath.append(.friendProfile($0)) },
+                    openDeck: { deckId, author in deckPath.append(.detail(deckId, author)) },
+                    makeDeck: { deckPath.append(.makeDeck($0)) }
+                ),
+                onBack: { popDeck() }
             )
         case .importTriage:
             TriageScreen(

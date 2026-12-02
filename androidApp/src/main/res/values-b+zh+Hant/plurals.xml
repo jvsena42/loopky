@@ -92,4 +92,13 @@
     <plurals name="recap_stat_cards_created">
         <item quantity="other">寫了 %1$d 張卡片</item>
     </plurals>
+    <plurals name="home_recommended_followers">
+        <item quantity="other">%1$d 位追蹤者</item>
+    </plurals>
+    <plurals name="community_reply_count">
+        <item quantity="other">%1$d 則回覆</item>
+    </plurals>
+    <plurals name="community_continue_thread">
+        <item quantity="other">繼續查看（%1$d 則回覆）</item>
+    </plurals>
 </resources>

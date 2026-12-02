@@ -70,9 +70,13 @@ enum class PubkyEnvironment(
      */
     fun profileUrl(pubky: String): String = "$webBaseUrl$PROFILE_PATH$pubky"
 
+    /** One post on the pubky.app web client, its `POST_ROUTES.POST` page. */
+    fun postUrl(authorPubky: String, postId: String): String = "$webBaseUrl$POST_PATH$authorPubky/$postId"
+
     companion object {
         /** pubky.app's profile route, from its `PROFILE_ROUTES.PROFILE`. */
         private const val PROFILE_PATH = "/profile/"
+        private const val POST_PATH = "/post/"
 
         /**
          * Parse a persisted or build-time name, falling back to [Production].

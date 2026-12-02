@@ -23,6 +23,11 @@ struct PublishDeckScreen: View {
     @State private var description = ""
     @State private var didSeedFields = false
     @State private var sharePromptShown = false
+    @State private var replyMessage: String?
+    /// True from the request reply sheet's appearance until it has finished animating away. The
+    /// share alert waits for it: an alert raised while a sheet is still dismissing is dropped, and
+    /// with it the only way off this screen.
+    @State private var replySheetUp = false
 
     var body: some View {
         PublishDeckView(
@@ -71,8 +76,45 @@ struct PublishDeckScreen: View {
             onShareDismiss: { viewModel?.onShareDismiss() },
             onShareNeverAsk: { viewModel?.onShareNeverAsk() }
         )
+        .sheet(isPresented: Binding(
+            get: { uiState?.requestReply != nil },
+            set: { if !$0 { viewModel?.onRequestReplyDismiss() } }
+        ), onDismiss: {
+            Task { @MainActor in
+                try? await Task.sleep(for: AlertDismissal.settle)
+                replySheetUp = false
+            }
+        }) {
+            if let prompt = uiState?.requestReply {
+                RequestReplySheet(
+                    prompt: prompt,
+                    onConfirm: { viewModel?.onRequestReplyConfirm(lead: $0) },
+                    onDismiss: { viewModel?.onRequestReplyDismiss() }
+                )
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if let replyMessage {
+                Text(verbatim: replyMessage)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(LoopkyColor.surfaceCard)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Capsule().fill(LoopkyColor.foregroundPrimary.opacity(0.9)))
+                    .padding(.bottom, 40)
+            }
+        }
         .onAppear { attach() }
         .onDisappear { detach() }
+    }
+
+    private func flashReply(_ key: String) {
+        let text = NSLocalizedString(key, comment: "")
+        withAnimation { replyMessage = text }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            withAnimation { replyMessage = nil }
+        }
     }
 
     private var viewState: PublishViewState {
@@ -97,7 +139,7 @@ struct PublishDeckScreen: View {
             onSignInAgain: (Self.publishErrorReason(state.error)?.offersSignIn ?? false)
                 ? { viewModel?.onSignInAgainClick() }
                 : nil,
-            sharePromptPreview: state.sharePrompt?.preview,
+            sharePromptPreview: replySheetUp ? nil : state.sharePrompt?.preview,
             isSharing: state.sharePrompt?.isPosting ?? false
         )
     }
@@ -137,6 +179,10 @@ struct PublishDeckScreen: View {
             guard let state = value as? PublishDeckUiState else { return }
             uiState = state
             if state.sharePrompt != nil { sharePromptShown = true }
+            if state.requestReply != nil {
+                replySheetUp = true
+                sharePromptShown = true
+            }
             // The draft arrives with a suggested title; seed the fields once so the user sees it,
             // then leave them alone or typing would fight the state coming back.
             //
@@ -158,8 +204,12 @@ struct PublishDeckScreen: View {
                 guard sharePromptShown else { onPublished(deckId); return }
                 Task { @MainActor in
                     try? await Task.sleep(for: AlertDismissal.settle)
+                    // Long enough to read whether the request reply went out.
+                    if replyMessage != nil { try? await Task.sleep(for: .seconds(1.5)) }
                     onPublished(deckId)
                 }
+            case is PublishDeckEffectRequestReplied: flashReply("community_reply_posted")
+            case is PublishDeckEffectRequestReplyFailed: flashReply("community_reply_failed")
             case is PublishDeckEffectShared, is PublishDeckEffectShareFailed:
                 // Deliberately not shown. Announcing is best-effort, and the `Published` that
                 // follows it immediately pops this screen — a toast raised here would be torn

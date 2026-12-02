@@ -1,5 +1,7 @@
 package com.github.jvsena42.loopky.data.repository.impl
 
+import com.github.jvsena42.loopky.data.pubky.CommunityFeedRecord
+import com.github.jvsena42.loopky.data.pubky.FeedDto
 import com.github.jvsena42.loopky.data.pubky.LoopkyPubkyAppRecords
 import com.github.jvsena42.loopky.data.pubky.ProfileDto
 import com.github.jvsena42.loopky.data.pubky.PubkyClient
@@ -42,6 +44,7 @@ import kotlin.concurrent.Volatile
  *   what tells pubky.app's migrator the account is done, and without it that migrator would copy
  *   back every record deleted from `social/v1` since, from the `pubky.app` tree left in place.
  */
+@Suppress("TooManyFunctions")
 internal class SocialMigrator(
     private val pubky: PubkyClient,
     private val footprint: PubkyAppFootprintReader,
@@ -234,6 +237,8 @@ internal class SocialMigrator(
 
     /** The v1 path and body for one v0 record, or null when the v1 reader would refuse it. */
     private suspend fun move(owner: String, path: String): Pair<String, String>? {
+        val feeds = CommunityFeedRecord.feedsRoot(V0, owner)
+        if (path.startsWith(feeds)) return movedFeed(owner, path.removePrefix(feeds), pubky.get(path).getOrThrow())
         val kind = V0_ROOTS.firstOrNull { path.startsWith(it(owner)) }
             // The classification admits nothing else, so another app wrote it since: stop, copy nothing.
             ?: error("unexpected record in pubky.app: ${relative(owner, path)}")
@@ -245,6 +250,18 @@ internal class SocialMigrator(
             V0::mutesRoot -> movedMute(owner, key, json)
             else -> movedTag(owner, key, json) { uri, label -> pubky.createTagId(uri, label).getOrThrow() }
         }
+    }
+
+    /**
+     * Loopky's Community feed, moved under `/priv/` with its 1.x id. The classification admits no
+     * other feed, so another one means another app wrote it since: stop, copy nothing.
+     */
+    private fun movedFeed(owner: String, key: String, json: String): Pair<String, String>? {
+        val hashId = { uri: String, label: String -> pubky.createTagId(uri, label).getOrThrow() }
+        check(key == CommunityFeedRecord.id(V0, hashId)) { "unexpected feed in pubky.app: $key" }
+        val feed = runCatching { loopkyJson.decodeFromString(FeedDto.serializer(), json) }.getOrNull() ?: return null
+        val body = CommunityFeedRecord.body(feed.created_at)
+        return CommunityFeedRecord.path(V1, owner, CommunityFeedRecord.id(V1, hashId)) to encoded(FeedDto.serializer(), body)
     }
 
     /** Every record already under [owner]'s `social/v1` roots, the private mutes included. */

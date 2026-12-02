@@ -57,13 +57,16 @@ struct DeckTileView: View {
                         Text(String(format: NSLocalizedString("component_deck_tile_card_count", comment: ""), cardCount))
                             .font(.system(size: 12))
                             .foregroundColor(LoopkyColor.foregroundMuted)
-                        Text("·")
-                            .font(.system(size: 12))
-                            .foregroundColor(LoopkyColor.foregroundMuted)
-                        Text(authorLabel)
-                            .font(.system(size: 12))
-                            .foregroundColor(LoopkyColor.accentSecondary)
-                            .lineLimit(1)
+                        // A blank label is "nothing to say here", so no dangling separator either.
+                        if !authorLabel.isEmpty {
+                            Text("·")
+                                .font(.system(size: 12))
+                                .foregroundColor(LoopkyColor.foregroundMuted)
+                            Text(authorLabel)
+                                .font(.system(size: 12))
+                                .foregroundColor(LoopkyColor.accentSecondary)
+                                .lineLimit(1)
+                        }
                         if showYouBadge {
                             YouBadge()
                         }

@@ -115,13 +115,14 @@ data class DeckAnnouncement(
 /**
  * The deck's topics, plus [ReservedTags.DECK] so the announcement is findable as a Loopky deck
  * network-wide — the label's whole purpose, and the reason it is not filtered out here the way a
- * hand-entered reserved label would be.
+ * hand-entered reserved label would be — and [ReservedTags.COMMUNITY], which puts it in the
+ * Community tab.
  *
  * Capped because every one of these costs a homeserver write on top of the post, and a wall of
  * tag chips under it reads as spam in someone else's feed.
  */
 private fun Deck.announceableTags(): List<Tag> =
-    (tags.filterNot { ReservedTags.isReserved(it) }.take(MAX_ANNOUNCEMENT_TOPICS) + ReservedTags.DECK)
+    (tags.filterNot { ReservedTags.isReserved(it) }.take(MAX_ANNOUNCEMENT_TOPICS) + ReservedTags.DECK + ReservedTags.COMMUNITY)
         .distinct()
 
 /** Topics per announcement, before [ReservedTags.DECK] is appended. */

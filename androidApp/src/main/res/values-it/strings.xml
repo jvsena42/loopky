@@ -26,8 +26,9 @@
     <string name="home_checking_due">Controllo cosa c\'è da ripassare…</string>
     <string name="home_empty_title">Ancora nessun mazzo</string>
     <string name="home_empty_subtitle">Trova un mazzo da studiare o creane uno tuo.</string>
-    <string name="home_create_first_deck">Crea il tuo primo mazzo</string>
+    <string name="home_import_or_ask_ai">Importa da Anki o chiedi alla tua IA</string>
     <string name="home_discover_decks">Scopri i mazzi</string>
+    <string name="home_recommended_title">Mazzi popolari per iniziare</string>
 
     <!-- Decks library -->
     <string name="decks_title">I tuoi mazzi</string>
@@ -1015,7 +1016,7 @@
 
     <!-- Deck requests -->
     <string name="deck_request_cta_title">Non trovi il mazzo che ti serve?</string>
-    <string name="deck_request_cta_body">Chiedilo. La richiesta finisce su Pubky, dove chi crea mazzi può raccoglierla.</string>
+    <string name="deck_request_cta_body">Chiedilo nella Community di Loopky, dove chi crea mazzi può raccoglierlo.</string>
     <string name="deck_request_cta_button">Richiedi un mazzo</string>
     <string name="deck_request_title">Richiedi un mazzo</string>
     <string name="deck_request_body">Scrivi cosa vuoi imparare. Viene pubblicato sul tuo feed Pubky, così chiunque crei mazzi può vederlo.</string>
@@ -1064,4 +1065,67 @@
     <string name="force_update_title">Aggiorna Loopky</string>
     <string name="force_update_message">Questa versione di Loopky non funziona più con la rete a cui si collega. Aggiornala per continuare a usarla.</string>
     <string name="force_update_action">Aggiorna</string>
+
+    <!-- Community tab -->
+    <string name="nav_tab_community">Community</string>
+    <string name="community_title">Community</string>
+    <string name="community_filter_all">Tutti</string>
+    <string name="community_filter_friends">Amici</string>
+    <string name="community_filter_me">Io</string>
+    <string name="community_new_post">Nuovo post</string>
+    <string name="community_empty_all">Ancora nessun post. Inizia la conversazione.</string>
+    <string name="community_empty_friends">Nessuno che segui ha ancora pubblicato.</string>
+    <string name="community_empty_me">Non hai ancora pubblicato nella Community.</string>
+    <string name="community_empty_topic">Ancora nessun post su %1$s.</string>
+    <string name="community_load_failed">Impossibile aggiornare la Community.</string>
+    <string name="community_load_more_retry">Impossibile caricarne altri. Riprova</string>
+    <string name="community_badge_request">Richiesta di mazzo</string>
+    <string name="community_badge_announcement">Nuovo mazzo</string>
+    <string name="community_make_deck">Crea questo mazzo</string>
+    <string name="community_reply">Rispondi</string>
+    <string name="community_add_tag">Aggiungi tag</string>
+    <string name="community_more">Altro</string>
+    <string name="community_edit">Modifica</string>
+    <string name="community_delete">Elimina</string>
+    <string name="community_report">Segnala</string>
+    <string name="community_cancel">Annulla</string>
+    <string name="community_tag_count">%1$s · %2$d</string>
+    <string name="community_deck_card_untitled">Un mazzo Loopky</string>
+    <string name="community_deck_card_open">Apri mazzo</string>
+    <string name="community_deleted_placeholder">Questo post è stato eliminato.</string>
+    <string name="community_deleted">Post eliminato</string>
+    <string name="community_delete_title">Eliminare questo post?</string>
+    <string name="community_delete_body">Verrà rimosso da Loopky e da pubky.app.</string>
+    <string name="community_pubky_app_title">Aprire su pubky.app?</string>
+    <string name="community_pubky_app_body">%1$s non ha un profilo Loopky. Aprire il profilo su pubky.app?</string>
+    <string name="community_pubky_app_open">Apri pubky.app</string>
+    <string name="community_thread_title">Conversazione</string>
+    <string name="community_back">Indietro</string>
+    <string name="community_no_replies">Ancora nessuna risposta.</string>
+    <string name="community_answer_with_deck">Rispondi con uno dei tuoi mazzi</string>
+    <string name="community_pick_deck_title">Scegli un mazzo</string>
+    <string name="community_pick_deck_empty">Non hai ancora mazzi.</string>
+    <string name="community_composer_new_title">Nuovo post</string>
+    <string name="community_composer_reply_title">Rispondi</string>
+    <string name="community_composer_edit_title">Modifica post</string>
+    <string name="community_composer_placeholder">Cosa stai imparando?</string>
+    <string name="community_composer_reply_placeholder">Scrivi una risposta</string>
+    <string name="community_composer_post">Pubblica</string>
+    <string name="community_composer_reply_submit">Rispondi</string>
+    <string name="community_composer_save">Salva</string>
+    <string name="community_composer_sign_in_link">I link di accesso non possono essere pubblicati.</string>
+    <string name="community_composer_topics">TAG</string>
+    <string name="community_composer_topic_input">Aggiungi tag, es. kanji, jlpt</string>
+    <string name="community_composer_topic_add">Aggiungi</string>
+    <string name="community_composer_topics_full">Al massimo cinque tag.</string>
+    <string name="community_composer_tag_too_long">Un tag può avere al massimo 20 caratteri.</string>
+    <string name="community_composer_tag_reserved">Questo tag è riservato a Loopky.</string>
+    <string name="community_time_now">ora</string>
+    <string name="community_reply_lead">Ho creato un mazzo per la tua richiesta:</string>
+    <string name="community_reply_prompt_title">Rispondere alla richiesta?</string>
+    <string name="community_reply_prompt_body">Pubblica una risposta con %1$s così potrà trovarlo.</string>
+    <string name="community_reply_prompt_confirm">Rispondi</string>
+    <string name="community_reply_prompt_dismiss">Non ora</string>
+    <string name="community_reply_posted">Risposta pubblicata</string>
+    <string name="community_reply_failed">Impossibile pubblicare la risposta. Il tuo mazzo è pubblicato.</string>
 </resources>
