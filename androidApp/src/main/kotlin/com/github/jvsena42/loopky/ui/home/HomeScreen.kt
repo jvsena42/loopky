@@ -53,7 +53,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun HomeRoute(
-    onCreateDeck: () -> Unit = {},
+    onImport: () -> Unit = {},
     onDiscover: () -> Unit = {},
     onSeeAllDecks: () -> Unit = {},
     onStartStudy: () -> Unit = {},
@@ -63,7 +63,7 @@ fun HomeRoute(
 ) {
     val viewModel = koinViewModel<HomeViewModel>()
 
-    val currentCreate by rememberUpdatedState(onCreateDeck)
+    val currentImport by rememberUpdatedState(onImport)
     val currentDiscover by rememberUpdatedState(onDiscover)
     val currentSeeAll by rememberUpdatedState(onSeeAllDecks)
     val currentStart by rememberUpdatedState(onStartStudy)
@@ -74,7 +74,7 @@ fun HomeRoute(
     LaunchedEffect(viewModel) {
         viewModel.effects.collectLatest { effect ->
             when (effect) {
-                HomeEffect.NavigateCreateDeck -> currentCreate()
+                HomeEffect.NavigateImport -> currentImport()
                 HomeEffect.NavigateDiscover -> currentDiscover()
                 HomeEffect.NavigateAllDecks -> currentSeeAll()
                 HomeEffect.NavigateStartStudy -> currentStart()
@@ -94,7 +94,7 @@ fun HomeRoute(
             deckRequest.launch(isGuest = (state as? HomeUiState.Empty)?.identity == null)
         },
         onStartStudyClick = viewModel::onStartStudyClick,
-        onCreateDeckClick = viewModel::onCreateDeckClick,
+        onImportClick = viewModel::onImportClick,
         onDiscoverClick = viewModel::onDiscoverClick,
         onSeeAllDecksClick = viewModel::onSeeAllDecksClick,
         onDeckClick = viewModel::onDeckClick,
@@ -110,7 +110,7 @@ fun HomeRoute(
 fun HomeScreen(
     state: HomeUiState,
     onStartStudyClick: () -> Unit,
-    onCreateDeckClick: () -> Unit,
+    onImportClick: () -> Unit,
     onDiscoverClick: () -> Unit,
     onSeeAllDecksClick: () -> Unit,
     onDeckClick: (String) -> Unit,
@@ -138,7 +138,7 @@ fun HomeScreen(
                 HomeScreenContent(
                     state = state,
                     onStartStudyClick = onStartStudyClick,
-                    onCreateDeckClick = onCreateDeckClick,
+                    onImportClick = onImportClick,
                     onDiscoverClick = onDiscoverClick,
                     onSeeAllDecksClick = onSeeAllDecksClick,
                     onDeckClick = onDeckClick,
@@ -158,7 +158,7 @@ fun HomeScreen(
 private fun HomeScreenContent(
     state: HomeUiState,
     onStartStudyClick: () -> Unit,
-    onCreateDeckClick: () -> Unit,
+    onImportClick: () -> Unit,
     onDiscoverClick: () -> Unit,
     onSeeAllDecksClick: () -> Unit,
     onDeckClick: (String) -> Unit,
@@ -172,14 +172,14 @@ private fun HomeScreenContent(
         if (state.recommendations.isEmpty() && !state.recommendationsLoading) {
             HomeEmptyScreen(
                 greetingName = state.identity.labelOrFallback(),
-                onCreateDeckClick = onCreateDeckClick,
+                onImportClick = onImportClick,
                 onDiscoverClick = onDiscoverClick,
                 onRequestDeckClick = onRequestDeckClick,
             )
         } else {
             HomeRecommendedScreen(
                 state = state,
-                onCreateDeckClick = onCreateDeckClick,
+                onImportClick = onImportClick,
                 onDiscoverClick = onDiscoverClick,
                 onRequestDeckClick = onRequestDeckClick,
                 onRecommendedDeckClick = onRecommendedDeckClick,
@@ -274,21 +274,19 @@ private fun WideHomeContent(
 }
 
 /**
- * The empty state with decks to recommend. It scrolls, unlike [HomeEmptyScreen]: the
- * recommendations are the reason to be here, so they sit between the "no decks" card and the
- * actions rather than below the fold of a centred block. At expanded width the card and actions
- * take a column of their own and the decks get the rest.
+ * The empty state with decks to recommend. The "no decks" card is left out: the decks say what
+ * to do better than a card saying there is nothing, and they need the room. One column at every
+ * width, so the grid takes the screen's column count; the actions stay at the focused width.
  */
 @Composable
 private fun HomeRecommendedScreen(
     state: HomeUiState.Empty,
-    onCreateDeckClick: () -> Unit,
+    onImportClick: () -> Unit,
     onDiscoverClick: () -> Unit,
     onRequestDeckClick: () -> Unit,
     onRecommendedDeckClick: (String) -> Unit,
 ) {
     val wide = windowWidthClass().isExpanded
-    val columns = deckGridColumns()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -299,53 +297,25 @@ private fun HomeRecommendedScreen(
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         GreetingHeader(name = state.identity.labelOrFallback())
-        if (wide) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                Column(
-                    modifier = Modifier.width(HERO_PANE_WIDTH),
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
-                ) {
-                    HomeEmptyCard()
-                    HomeEmptyActions(
-                        onCreateDeckClick = onCreateDeckClick,
-                        onDiscoverClick = onDiscoverClick,
-                        onRequestDeckClick = onRequestDeckClick,
-                    )
-                }
-                RecommendedDecksSection(
-                    decks = state.recommendations,
-                    isLoading = state.recommendationsLoading,
-                    // The right pane is only part of the window, so the screen-wide count
-                    // would give tiles too narrow to read.
-                    columns = WIDE_RECOMMENDED_COLUMNS,
-                    onDeckClick = onRecommendedDeckClick,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        } else {
-            HomeEmptyCard()
-            RecommendedDecksSection(
-                decks = state.recommendations,
-                isLoading = state.recommendationsLoading,
-                columns = columns,
-                onDeckClick = onRecommendedDeckClick,
-            )
-            HomeEmptyActions(
-                onCreateDeckClick = onCreateDeckClick,
-                onDiscoverClick = onDiscoverClick,
-                onRequestDeckClick = onRequestDeckClick,
-            )
-        }
+        RecommendedDecksSection(
+            decks = state.recommendations,
+            isLoading = state.recommendationsLoading,
+            columns = deckGridColumns(),
+            onDeckClick = onRecommendedDeckClick,
+        )
+        HomeEmptyActions(
+            onImportClick = onImportClick,
+            onDiscoverClick = onDiscoverClick,
+            onRequestDeckClick = onRequestDeckClick,
+            modifier = Modifier.contentPane(PaneWidth.Focused),
+        )
     }
 }
 
 @Composable
 private fun HomeEmptyScreen(
     greetingName: String,
-    onCreateDeckClick: () -> Unit,
+    onImportClick: () -> Unit,
     onDiscoverClick: () -> Unit,
     onRequestDeckClick: () -> Unit,
 ) {
@@ -364,7 +334,7 @@ private fun HomeEmptyScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
         ) {
             HomeEmptyContent(
-                onCreateDeckClick = onCreateDeckClick,
+                onImportClick = onImportClick,
                 onDiscoverClick = onDiscoverClick,
                 onRequestDeckClick = onRequestDeckClick,
             )
@@ -427,7 +397,7 @@ private fun HomeScreenPreview() {
                 ),
             ),
             onStartStudyClick = {},
-            onCreateDeckClick = {},
+            onImportClick = {},
             onDiscoverClick = {},
             onSeeAllDecksClick = {},
             onDeckClick = {},
@@ -439,4 +409,3 @@ private fun HomeScreenPreview() {
 /** Wide enough for the hero's headline number and its caption to stay one phrase. */
 private val HERO_PANE_WIDTH = 380.dp
 private const val WIDE_HOME_DECK_COLUMNS = 2
-private const val WIDE_RECOMMENDED_COLUMNS = 3
