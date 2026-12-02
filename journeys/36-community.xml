@@ -1,0 +1,29 @@
+<journey name="Community — post, filter, reply, tag and answer a deck request">
+  <description>
+    The Community tab is pubky.app posts their own author labelled "loopky-community". It sits
+    between Discover and Profile, signed-in only. Filters All / Friends / Me, topic chips that
+    narrow the feed, nested replies three levels deep, labels anyone can add, and "Make this
+    deck" on a deck request, which opens the Anki + AI import and offers to answer the request
+    once the deck is published.
+
+    Needs two signed-in accounts that follow each other (for Friends), and staging Nexus, which
+    indexes a new post within a few seconds. Know a deck the second account owns.
+  </description>
+  <actions>
+    <action>Signed out, verify the guest shell has no Community tab. Sign in and verify the tab bar reads Today, Decks, Discover, Community, Profile, and that "tab_community" opens "community_screen" with "community_filter_all" selected</action>
+    <action>Tap "community_new_post", type "What helps you remember kanji?", pick the "japanese" topic chip and tap "community_composer_submit". Verify the post appears at the top of All at once, with a "japanese" tag chip and the "You" badge. Verify on pubky.app (or Nexus /v0/post) that the post carries "loopky-community" and "japanese", both written by its author</action>
+    <action>Tap "community_filter_me" and verify only your posts show. Tap "community_filter_friends" and verify your own post is NOT there (Friends is mutual follows). On the second account, verify your post shows under Friends</action>
+    <action>Back on All, tap the "japanese" topic chip and verify only posts carrying it show; tap it again to clear it. Pick a topic nobody used and verify the empty text names it</action>
+    <action>On the second account, open your post (tap the card), tap "community_reply_{id}", write a reply and submit. Verify it shows indented under the post at once. Reply to the reply twice more, then once more at the third level: verify the fourth reply is not nested further and the third shows "community_continue_{id}", which opens a thread of its own</action>
+    <action>Tap "community_add_tag_{id}" on someone else's post, add "study", and verify the chip shows with a count of 1, selected. Tap the chip to take it back and verify it goes away. Try to add "loopky-community" and verify nothing is written</action>
+    <action>Tap an author: one with a Loopky profile opens it; one without asks "Open on pubky.app?", and "community_pubky_app_open" opens their pubky.app profile in the browser</action>
+    <action>On your own post, open "community_more_{id}" → "community_edit", change the text and save; verify it updates in place. Then "community_delete" → "community_delete_confirm" and verify it leaves the feed with a "Post deleted" toast. Delete a post from inside its thread and verify the thread closes once</action>
+    <action>On someone else's post, "community_more_{id}" → "community_report": verify the report sheet names the post, and after sending, the author's posts leave the feed (the report blocks them)</action>
+    <action>Post a deck request from Home ("home_request_deck") and verify the preview lists "loopky", "deck-request" and "loopky-community". Verify it appears in Community with the "Deck request" badge and "community_make_deck_{id}"</action>
+    <action>On the second account, tap "community_make_deck_{id}": verify the Anki + AI import opens. Paste or pick cards, publish, and wait out the undo window. Verify "request_reply_preview" shows "I made a deck for your request:" and the deck's link, and that Done/Undo are hidden. Tap "request_reply_confirm" and verify a reply under the request on both accounts, followed by the usual announce prompt</action>
+    <action>Start "Make this deck" again, then go back and import a different file the ordinary way. Verify that publish offers no reply (the request does not outlive its import)</action>
+    <action>Open the request's thread and tap "community_answer_with_deck": pick a deck from "community_pick_deck_{id}", verify the reply preview, confirm, and verify the reply shows</action>
+    <action>Link a deck in a post ("https://loopky.app/deck/?author=…&amp;id=…") and verify it draws a "community_deck_card" with the deck's title and card count; tapping it opens the deck</action>
+    <action>Expanded width (Pixel_9 with "wm size 2560x1600" + "wm density 320", or an iPad in landscape): verify the nav rail lists Community between Discover and Profile with the same "tab_community" tag, and the feed and thread sit at a reading width. Medium width (1600x2560): verify the tab bar's five tabs fit</action>
+  </actions>
+</journey>
