@@ -98,6 +98,9 @@ a line when you close it.
   on a phone AVD). **All of 29 on iOS**: that half has never been built.
 - **30 — all of it.** Built and unit-tested, never driven on a device: no step of the deck-request
   sheet has run on Android, and the iOS half does not exist yet.
+- **35 — all of it.** Built and unit-tested, never driven on a device: staging (homeserver, Nexus
+  and `staging.pubky.app`) did not answer on 2026-12-02, so no account with an empty library could
+  sign in on either platform.
 - **31 — the pubky.app half, guest, dark and the study queue.** Block, cancel, confirm, the
   homeserver records, Discover, search, both links, Blocked accounts, unblock, offline and the
   expanded width were driven on Android (Pixel_9, staging); block, the profile link, Blocked
