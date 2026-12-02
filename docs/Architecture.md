@@ -947,7 +947,7 @@ tab is hidden for guests, and every write needs a session.
   the feed. Deck requests and deck announcements carry the label from this release on; older ones
   are not back-filled.
 - **Filters.** `/v0/stream/posts` with `tags=loopky-community` and `source=all`,
-  `source=friends&observer_id=me` (mutual follows, never the reader's own posts) or
+  `source=following&observer_id=me` (everyone the reader follows, never their own posts; not `source=friends`, which needs the follow returned) or
   `source=author&author_id=me`. A topic chip narrows the feed: Nexus ORs `tags`, so the AND is
   done here, reading up to four windows of 30 to fill a page. The chips are Discover's topics
   (`trendingDeckTags`) plus labels on loaded posts. The cursor is the last post's `indexed_at - 1`;

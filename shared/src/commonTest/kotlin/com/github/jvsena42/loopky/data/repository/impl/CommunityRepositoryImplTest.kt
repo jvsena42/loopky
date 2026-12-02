@@ -125,8 +125,8 @@ class CommunityRepositoryImplTest {
     }
 
     @Test
-    fun `the friends filter observes the reader`() = runTest {
-        val url = "$NEXUS/v0/stream/posts?source=friends&observer_id=$TEST_PUBKY&tags=loopky-community" +
+    fun `the friends filter reads everyone the reader follows`() = runTest {
+        val url = "$NEXUS/v0/stream/posts?source=following&observer_id=$TEST_PUBKY&tags=loopky-community" +
             "&viewer_id=$TEST_PUBKY&limit=30"
         http.respond(url, "[]")
 

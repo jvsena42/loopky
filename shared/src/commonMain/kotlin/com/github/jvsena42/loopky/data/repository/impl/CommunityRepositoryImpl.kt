@@ -118,7 +118,7 @@ class CommunityRepositoryImpl(
 
     private fun streamFor(filter: CommunityFilter): NexusPostStream = when (filter) {
         CommunityFilter.All -> NexusPostStream.All
-        CommunityFilter.Friends -> NexusPostStream.Friends(session.requireSession().identity.pubky)
+        CommunityFilter.Friends -> NexusPostStream.Following(session.requireSession().identity.pubky)
         CommunityFilter.Me -> NexusPostStream.Author(session.requireSession().identity.pubky)
     }
 
