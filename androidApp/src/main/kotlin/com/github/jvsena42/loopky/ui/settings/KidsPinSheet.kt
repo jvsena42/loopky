@@ -27,6 +27,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -76,8 +78,10 @@ private fun KidsPinSheetContent(
     // Keyed on the whole entry: every step change, verdict or submission starts an empty field.
     var pin by remember(entry) { mutableStateOf("") }
     val focus = remember { FocusRequester() }
-    // Again after every verdict, so a wrong PIN leaves the keyboard up for the next try.
-    LaunchedEffect(entry.step, entry.error) { runCatching { focus.requestFocus() } }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Again after every verdict, so a wrong PIN brings the keyboard back for the next try.
+    LaunchedEffect(entry) { if (!entry.isWorking) runCatching { focus.requestFocus() } }
 
     Column(
         modifier = Modifier
@@ -106,7 +110,13 @@ private fun KidsPinSheetContent(
             onValueChange = { typed ->
                 val digits = typed.filter { it in '0'..'9' }.take(entry.pinLength)
                 pin = digits
-                if (digits.length == entry.pinLength) onPinEntered(digits)
+                if (digits.length == entry.pinLength) {
+                    // Let go of the keyboard first: a sheet that closes with it still attached
+                    // hands focus to the first text field on the screen underneath.
+                    keyboard?.hide()
+                    focusManager.clearFocus()
+                    onPinEntered(digits)
+                }
             },
             // Read-only rather than disabled while checking: a disabled field gives up its focus.
             readOnly = entry.isWorking,
