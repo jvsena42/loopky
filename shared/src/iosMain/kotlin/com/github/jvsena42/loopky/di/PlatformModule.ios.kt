@@ -18,6 +18,7 @@ import com.github.jvsena42.loopky.data.storage.AppPreferences
 import com.github.jvsena42.loopky.data.storage.DeckCacheStore
 import com.github.jvsena42.loopky.data.storage.IosAppPreferences
 import com.github.jvsena42.loopky.data.storage.IosDeckCacheStore
+import com.github.jvsena42.loopky.data.storage.IosKidsModeStore
 import com.github.jvsena42.loopky.data.storage.IosLocalKeyStore
 import com.github.jvsena42.loopky.data.storage.IosPendingReviewStore
 import com.github.jvsena42.loopky.data.storage.IosSecureSessionStore
@@ -25,7 +26,6 @@ import com.github.jvsena42.loopky.data.storage.IosSignupTokenStore
 import com.github.jvsena42.loopky.data.storage.IosStudyProgressStore
 import com.github.jvsena42.loopky.data.storage.IosUnsplashKeyStore
 import com.github.jvsena42.loopky.data.storage.KidsModeStore
-import com.github.jvsena42.loopky.data.storage.IosKidsModeStore
 import com.github.jvsena42.loopky.data.storage.LocalKeyStore
 import com.github.jvsena42.loopky.data.storage.PendingReviewStore
 import com.github.jvsena42.loopky.data.storage.SecureSessionStore
@@ -90,8 +90,8 @@ import com.github.jvsena42.loopky.presentation.report.ReportViewModel
 import com.github.jvsena42.loopky.presentation.restore.RestoreFileViewModel
 import com.github.jvsena42.loopky.presentation.restore.RestorePhraseViewModel
 import com.github.jvsena42.loopky.presentation.settings.BlockedUsersViewModel
-import com.github.jvsena42.loopky.presentation.settings.SessionsViewModel
 import com.github.jvsena42.loopky.presentation.settings.KidsModeViewModel
+import com.github.jvsena42.loopky.presentation.settings.SessionsViewModel
 import com.github.jvsena42.loopky.presentation.settings.SettingsViewModel
 import com.github.jvsena42.loopky.presentation.signup.InviteCodeViewModel
 import com.github.jvsena42.loopky.presentation.signup.LightningVerificationViewModel

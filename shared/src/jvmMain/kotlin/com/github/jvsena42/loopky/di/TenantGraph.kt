@@ -19,6 +19,7 @@ import com.github.jvsena42.loopky.data.storage.AppPreferences
 import com.github.jvsena42.loopky.data.storage.DeckCacheStore
 import com.github.jvsena42.loopky.data.storage.InMemoryAppPreferences
 import com.github.jvsena42.loopky.data.storage.InMemoryDeckCacheStore
+import com.github.jvsena42.loopky.data.storage.InMemoryKidsModeStore
 import com.github.jvsena42.loopky.data.storage.InMemoryLocalKeyStore
 import com.github.jvsena42.loopky.data.storage.InMemoryPendingReviewStore
 import com.github.jvsena42.loopky.data.storage.InMemorySecureSessionStore
@@ -26,7 +27,6 @@ import com.github.jvsena42.loopky.data.storage.InMemorySignupTokenStore
 import com.github.jvsena42.loopky.data.storage.InMemoryStudyProgressStore
 import com.github.jvsena42.loopky.data.storage.InMemoryUnsplashKeyStore
 import com.github.jvsena42.loopky.data.storage.KidsModeStore
-import com.github.jvsena42.loopky.data.storage.InMemoryKidsModeStore
 import com.github.jvsena42.loopky.data.storage.LocalKeyStore
 import com.github.jvsena42.loopky.data.storage.PendingReviewStore
 import com.github.jvsena42.loopky.data.storage.SecureSessionStore

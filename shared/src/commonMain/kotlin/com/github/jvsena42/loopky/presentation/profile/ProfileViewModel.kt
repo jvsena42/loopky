@@ -36,7 +36,9 @@ import kotlinx.coroutines.launch
 
 // TooManyFunctions: this screen is one subject — your own account — and its handlers are one
 // tap each. Splitting them across two ViewModels over the same state would cost more than it buys.
-@Suppress("TooManyFunctions")
+// LongParameterList: identity, decks, review counts and the follow graph are each a repository,
+// and Kids mode decides whether it may point at pubky.app.
+@Suppress("TooManyFunctions", "LongParameterList")
 class ProfileViewModel(
     private val identityRepository: IdentityRepository,
     private val deckRepository: DeckRepository,
