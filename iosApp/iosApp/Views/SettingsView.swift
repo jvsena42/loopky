@@ -35,10 +35,10 @@ struct SettingsView: View {
     var body: some View {
         List {
             identitySection
-            appearanceSection
-            languageSection
             studyingSection
             listenSpeedSection
+            appearanceSection
+            languageSection
             sharingSection
             imageSearchSection
             aboutSection
