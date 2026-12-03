@@ -168,4 +168,14 @@
         <item quantity="many">Continuer la discussion (%1$d de réponses)</item>
         <item quantity="other">Continuer la discussion (%1$d réponses)</item>
     </plurals>
+    <plurals name="kids_pin_error_wrong">
+        <item quantity="one">Code PIN incorrect. Encore %1$d essai.</item>
+        <item quantity="many">Code PIN incorrect. Encore %1$d d’essais.</item>
+        <item quantity="other">Code PIN incorrect. Encore %1$d essais.</item>
+    </plurals>
+    <plurals name="kids_pin_error_locked">
+        <item quantity="one">Trop d’essais. Réessayez dans %1$d minute.</item>
+        <item quantity="many">Trop d’essais. Réessayez dans %1$d de minutes.</item>
+        <item quantity="other">Trop d’essais. Réessayez dans %1$d minutes.</item>
+    </plurals>
 </resources>

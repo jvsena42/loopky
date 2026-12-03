@@ -1128,4 +1128,19 @@
     <string name="community_reply_prompt_dismiss">Ahora no</string>
     <string name="community_reply_posted">Respuesta publicada</string>
     <string name="community_reply_failed">No se pudo publicar la respuesta. Tu mazo está publicado.</string>
+
+    <!-- Kids mode -->
+    <string name="settings_section_kids_mode">MODO INFANTIL</string>
+    <string name="settings_kids_mode_label">Modo infantil</string>
+    <string name="settings_kids_mode_description">Oculta la Comunidad, las peticiones de mazos y los enlaces a pubky.app en este dispositivo. Para desactivarlo hace falta un PIN.</string>
+    <string name="kids_pin_choose_title">Elige un PIN</string>
+    <string name="kids_pin_choose_body">Cuatro dígitos. Lo necesitarás para desactivar el modo infantil.</string>
+    <string name="kids_pin_confirm_title">Vuelve a escribir el PIN</string>
+    <string name="kids_pin_unlock_title">Escribe el PIN</string>
+    <string name="kids_pin_unlock_body">¿Lo olvidaste? Al cerrar sesión se desactiva el modo infantil. Para volver a entrar necesitarás Pubky Ring o tu frase de recuperación.</string>
+    <string name="kids_pin_field_label">PIN</string>
+    <string name="kids_pin_cancel">Cancelar</string>
+    <string name="kids_pin_error_mismatch">Los PIN no coinciden. Elige uno de nuevo.</string>
+    <string name="kids_pin_error_wrong_paused">PIN incorrecto. Espera un momento antes de volver a intentarlo.</string>
+    <string name="kids_pin_error_failed">No se pudo guardar el PIN. Inténtalo de nuevo.</string>
 </resources>
