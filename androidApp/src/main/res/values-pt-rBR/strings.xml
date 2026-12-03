@@ -1128,4 +1128,19 @@
     <string name="community_reply_prompt_dismiss">Agora não</string>
     <string name="community_reply_posted">Resposta publicada</string>
     <string name="community_reply_failed">Não foi possível publicar a resposta. Seu baralho foi publicado.</string>
+
+    <!-- Kids mode -->
+    <string name="settings_section_kids_mode">MODO INFANTIL</string>
+    <string name="settings_kids_mode_label">Modo infantil</string>
+    <string name="settings_kids_mode_description">Oculta a Comunidade, os pedidos de baralho e os links para o pubky.app neste aparelho. Desativar exige um PIN.</string>
+    <string name="kids_pin_choose_title">Escolha um PIN</string>
+    <string name="kids_pin_choose_body">Quatro dígitos. Você vai precisar dele para desativar o modo infantil.</string>
+    <string name="kids_pin_confirm_title">Digite o PIN de novo</string>
+    <string name="kids_pin_unlock_title">Digite o PIN</string>
+    <string name="kids_pin_unlock_body">Esqueceu? Sair da conta desativa o modo infantil. Para entrar de novo, você precisa do Pubky Ring ou da sua frase de recuperação.</string>
+    <string name="kids_pin_field_label">PIN</string>
+    <string name="kids_pin_cancel">Cancelar</string>
+    <string name="kids_pin_error_mismatch">Os PINs não conferem. Escolha de novo.</string>
+    <string name="kids_pin_error_wrong_paused">PIN incorreto. Aguarde um pouco antes de tentar de novo.</string>
+    <string name="kids_pin_error_failed">Não foi possível salvar o PIN. Tente de novo.</string>
 </resources>

@@ -1128,4 +1128,19 @@
     <string name="community_reply_prompt_dismiss">Jetzt nicht</string>
     <string name="community_reply_posted">Antwort gepostet</string>
     <string name="community_reply_failed">Die Antwort konnte nicht gepostet werden. Dein Deck ist veröffentlicht.</string>
+
+    <!-- Kids mode -->
+    <string name="settings_section_kids_mode">KINDERMODUS</string>
+    <string name="settings_kids_mode_label">Kindermodus</string>
+    <string name="settings_kids_mode_description">Blendet Community, Stapelanfragen und Links zu pubky.app auf diesem Gerät aus. Zum Ausschalten ist eine PIN nötig.</string>
+    <string name="kids_pin_choose_title">PIN festlegen</string>
+    <string name="kids_pin_choose_body">Vier Ziffern. Du brauchst sie, um den Kindermodus auszuschalten.</string>
+    <string name="kids_pin_confirm_title">PIN wiederholen</string>
+    <string name="kids_pin_unlock_title">PIN eingeben</string>
+    <string name="kids_pin_unlock_body">Vergessen? Beim Abmelden wird der Kindermodus ausgeschaltet. Zum erneuten Anmelden brauchst du Pubky Ring oder deine Wiederherstellungsphrase.</string>
+    <string name="kids_pin_field_label">PIN</string>
+    <string name="kids_pin_cancel">Abbrechen</string>
+    <string name="kids_pin_error_mismatch">Die PINs stimmen nicht überein. Leg sie noch einmal fest.</string>
+    <string name="kids_pin_error_wrong_paused">Falsche PIN. Warte kurz, bevor du es noch einmal versuchst.</string>
+    <string name="kids_pin_error_failed">Die PIN konnte nicht gespeichert werden. Versuch es noch einmal.</string>
 </resources>

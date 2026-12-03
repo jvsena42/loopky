@@ -168,4 +168,14 @@
         <item quantity="many">Continua la conversazione (%1$d di risposte)</item>
         <item quantity="other">Continua la conversazione (%1$d risposte)</item>
     </plurals>
+    <plurals name="kids_pin_error_wrong">
+        <item quantity="one">PIN errato. Ti resta %1$d tentativo.</item>
+        <item quantity="many">PIN errato. Ti restano %1$d di tentativi.</item>
+        <item quantity="other">PIN errato. Ti restano %1$d tentativi.</item>
+    </plurals>
+    <plurals name="kids_pin_error_locked">
+        <item quantity="one">Troppi tentativi. Riprova tra %1$d minuto.</item>
+        <item quantity="many">Troppi tentativi. Riprova tra %1$d di minuti.</item>
+        <item quantity="other">Troppi tentativi. Riprova tra %1$d minuti.</item>
+    </plurals>
 </resources>
