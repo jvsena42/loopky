@@ -33,6 +33,7 @@ fun LoopkyNavRail(
     selectedTab: LoopkyTab,
     onTabSelected: (LoopkyTab) -> Unit,
     modifier: Modifier = Modifier,
+    tabs: List<LoopkyTab> = LoopkyTab.entries,
 ) {
     val colors = LoopkyTheme.colors
     WideNavigationRail(
@@ -45,7 +46,7 @@ fun LoopkyNavRail(
         // panel leaves them stranded above a column of empty rail.
         arrangement = Arrangement.Center,
     ) {
-        LoopkyTab.entries.forEach { tab ->
+        tabs.forEach { tab ->
             val tabLabel = stringResource(tab.labelRes)
             WideNavigationRailItem(
                 selected = tab == selectedTab,

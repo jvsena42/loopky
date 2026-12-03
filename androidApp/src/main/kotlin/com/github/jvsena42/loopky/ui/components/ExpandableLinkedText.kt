@@ -26,9 +26,11 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.jvsena42.loopky.R
+import com.github.jvsena42.loopky.ui.kids.LocalKidsMode
 import com.github.jvsena42.loopky.ui.theme.LoopkyTheme
 import com.github.jvsena42.loopky.ui.util.openUrl
 import com.github.jvsena42.loopky.util.findLinks
+import com.github.jvsena42.loopky.util.isPubkyAppUrl
 
 /**
  * Free text — a deck description, say — with its links tapped through to the browser and the body
@@ -53,13 +55,15 @@ fun ExpandableLinkedText(
     // Sticky: once expanded, the layout no longer overflows, and the toggle must not vanish.
     var overflowed by rememberSaveable(text) { mutableStateOf(false) }
 
-    val annotated = remember(text, linkColor) {
+    val kidsMode = LocalKidsMode.current
+    val annotated = remember(text, linkColor, kidsMode) {
         val linkStyles = TextLinkStyles(
             style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline),
         )
         buildAnnotatedString {
             append(text)
-            findLinks(text).forEach { link ->
+            // In Kids mode a pubky.app link stays as text and nothing more.
+            findLinks(text).filterNot { kidsMode && isPubkyAppUrl(it.url) }.forEach { link ->
                 addLink(
                     LinkAnnotation.Url(link.url, linkStyles) { context.openUrl(link.url) },
                     link.start,

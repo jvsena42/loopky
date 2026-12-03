@@ -51,6 +51,7 @@ import com.github.jvsena42.loopky.ui.components.LoopkyPrimaryButton
 import com.github.jvsena42.loopky.ui.components.SignInPromptDialog
 import com.github.jvsena42.loopky.ui.components.TagChip
 import com.github.jvsena42.loopky.ui.components.errorMessage
+import com.github.jvsena42.loopky.ui.kids.LocalKidsMode
 import com.github.jvsena42.loopky.ui.theme.LoopkyTheme
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -76,6 +77,7 @@ fun rememberDeckRequestLauncher(): DeckRequestLauncher = remember { DeckRequestL
  */
 @Composable
 fun DeckRequestHost(launcher: DeckRequestLauncher, onSignIn: () -> Unit) {
+    if (LocalKidsMode.current) return
     if (launcher.signInPrompt) {
         SignInPromptDialog(
             reason = SignInReason.RequestDeck,
@@ -278,6 +280,8 @@ private fun DeckRequestSheetContent(
  */
 @Composable
 fun DeckRequestCallout(onRequest: () -> Unit, modifier: Modifier = Modifier) {
+    // A request is a Community post, and Kids mode hides Community.
+    if (LocalKidsMode.current) return
     val colors = LoopkyTheme.colors
     Column(
         modifier = modifier
