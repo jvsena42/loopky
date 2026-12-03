@@ -15,6 +15,8 @@ import com.github.jvsena42.loopky.data.storage.AndroidSecureSessionStore
 import com.github.jvsena42.loopky.data.storage.AndroidSignupTokenStore
 import com.github.jvsena42.loopky.data.storage.AndroidStudyProgressStore
 import com.github.jvsena42.loopky.data.storage.AndroidUnsplashKeyStore
+import com.github.jvsena42.loopky.data.storage.KidsModeStore
+import com.github.jvsena42.loopky.data.storage.AndroidKidsModeStore
 import com.github.jvsena42.loopky.data.storage.AppPreferences
 import com.github.jvsena42.loopky.data.storage.DeckCacheStore
 import com.github.jvsena42.loopky.data.storage.LocalKeyStore
@@ -60,6 +62,7 @@ fun androidPlatformModule(
     single<StudyProgressStore> { AndroidStudyProgressStore(androidContext()) }
     single<DeckCacheStore> { AndroidDeckCacheStore(androidContext()) }
     single<UnsplashKeyStore> { AndroidUnsplashKeyStore(androidContext()) }
+    single<KidsModeStore> { AndroidKidsModeStore(androidContext()) }
     single<SignupTokenStore> { AndroidSignupTokenStore(androidContext()) }
     single<LocalKeyStore> { AndroidLocalKeyStore(androidContext()) }
     single<Speaker> { AndroidSpeaker(androidContext()) }

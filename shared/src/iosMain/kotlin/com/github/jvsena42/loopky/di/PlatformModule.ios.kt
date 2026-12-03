@@ -24,6 +24,8 @@ import com.github.jvsena42.loopky.data.storage.IosSecureSessionStore
 import com.github.jvsena42.loopky.data.storage.IosSignupTokenStore
 import com.github.jvsena42.loopky.data.storage.IosStudyProgressStore
 import com.github.jvsena42.loopky.data.storage.IosUnsplashKeyStore
+import com.github.jvsena42.loopky.data.storage.KidsModeStore
+import com.github.jvsena42.loopky.data.storage.IosKidsModeStore
 import com.github.jvsena42.loopky.data.storage.LocalKeyStore
 import com.github.jvsena42.loopky.data.storage.PendingReviewStore
 import com.github.jvsena42.loopky.data.storage.SecureSessionStore
@@ -155,6 +157,7 @@ private fun iosPlatformModule(
     single<StudyProgressStore> { IosStudyProgressStore() }
     single<DeckCacheStore> { IosDeckCacheStore() }
     single<UnsplashKeyStore> { IosUnsplashKeyStore() }
+    single<KidsModeStore> { IosKidsModeStore() }
     single<SignupTokenStore> { IosSignupTokenStore() }
     single<LocalKeyStore> { IosLocalKeyStore() }
     single { UnsplashClient(http = get(), keyStore = get(), fallbackKey = unsplashFallbackKey) }

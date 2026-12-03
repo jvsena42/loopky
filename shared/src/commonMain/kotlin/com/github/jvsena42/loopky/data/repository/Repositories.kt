@@ -1702,5 +1702,43 @@ data class StudySettingsSnapshot(
 class PubkyAppFootprintChangedException(val now: PubkyAppFootprint) :
     IllegalStateException("pubky.app is now $now; nothing was deleted")
 
+/**
+ * Kids mode: a parent's PIN that hides Loopky's social surfaces — the Community tab, deck requests
+ * and every link out to pubky.app — on this device.
+ *
+ * Local only. Nothing is written to the homeserver, the PIN guards turning the mode **off** and
+ * nothing else, and [clear] runs from `IdentityRepository.signOut`, so the next account to sign
+ * in here starts without it. A parent who forgets the PIN signs out; that is the documented way
+ * out, and the price is a sign-in with Ring or the recovery phrase, which a child does not hold.
+ */
+interface KidsModeRepository {
+    /** Whether Kids mode is on. Starts at the stored value and follows every change. */
+    val isOn: StateFlow<Boolean>
+
+    /** Fails with [IllegalArgumentException] unless [KidsPin.isValid]. */
+    suspend fun turnOn(pin: String): Result<Unit>
+
+    /**
+     * Fails with [WrongKidsPinException] or [KidsPinLockedException]. Wrong attempts are counted
+     * in the stored record, so killing the app does not reset the lockout.
+     */
+    suspend fun turnOff(pin: String): Result<Unit>
+
+    /** Forget the PIN and turn the mode off, with no PIN asked. Only sign-out calls this. */
+    suspend fun clear()
+}
+
+object KidsPin {
+    const val LENGTH = 4
+
+    fun isValid(pin: String): Boolean = pin.length == LENGTH && pin.all { it in '0'..'9' }
+}
+
+class WrongKidsPinException(val attemptsLeft: Int) : IllegalArgumentException("Wrong Kids mode PIN")
+
+/** Too many wrong PINs in a row; nothing is checked until [retryInSeconds] have passed. */
+class KidsPinLockedException(val retryInSeconds: Long) :
+    IllegalStateException("Kids mode PIN locked for ${retryInSeconds}s")
+
 /** The homeserver refused a profile write: the session lacks the scope, and only a new sign-in grants it. */
 class ProfileWriteRefusedException : IllegalStateException("Please sign out and sign back in to enable profile editing.")

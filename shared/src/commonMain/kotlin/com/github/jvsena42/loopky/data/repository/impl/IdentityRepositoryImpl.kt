@@ -21,6 +21,7 @@ import com.github.jvsena42.loopky.data.pubky.toErrorReason
 import com.github.jvsena42.loopky.data.repository.AuthFlowHandle
 import com.github.jvsena42.loopky.data.repository.DeckRepository
 import com.github.jvsena42.loopky.data.repository.IdentityRepository
+import com.github.jvsena42.loopky.data.repository.KidsModeRepository
 import com.github.jvsena42.loopky.data.repository.ProfileWriteRefusedException
 import com.github.jvsena42.loopky.data.repository.SignOutOutcome
 import com.github.jvsena42.loopky.data.repository.TagRepository
@@ -72,6 +73,8 @@ internal class IdentityRepositoryImpl(
      */
     private val eraser: AccountEraser,
     private val localKeyStore: LocalKeyStore,
+    /** Wiped on sign-out: a parent's PIN belongs to this device's session, not the next account's. */
+    private val kidsMode: KidsModeRepository,
     /** Follows the deck a visitor was previewing when they left for sign-in — see [followPendingDeck]. */
     private val decks: DeckRepository,
     /**
@@ -137,6 +140,8 @@ internal class IdentityRepositoryImpl(
             // ones, whose owner demonstrably holds the phrase or file. Minting here (#147 phase 3)
             // introduces the first key nobody has a copy of — that is what the sign-out confirm is for.
             localKeyStore.clear()
+            runSuspendCatching { kidsMode.clear() }
+                .onFailure { Log.w(TAG, "signOut: could not clear the Kids mode PIN", it) }
             // A deck remembered from a guest preview belongs to whoever signs in next from that
             // preview, never to the next account on this device.
             runSuspendCatching { decks.forgetPendingFollow() }
