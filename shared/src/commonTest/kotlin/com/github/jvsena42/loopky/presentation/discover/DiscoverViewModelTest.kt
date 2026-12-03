@@ -5,6 +5,7 @@ import com.github.jvsena42.loopky.domain.model.PubkyIdentity
 import com.github.jvsena42.loopky.domain.model.ReservedTags
 import com.github.jvsena42.loopky.domain.model.Tag
 import com.github.jvsena42.loopky.presentation.auth.SignInReason
+import com.github.jvsena42.loopky.testing.FakeAppPreferences
 import com.github.jvsena42.loopky.testing.FakeDiscoveryRepository
 import com.github.jvsena42.loopky.testing.FakeIdentityRepository
 import com.github.jvsena42.loopky.testing.RecordingTagRepository
@@ -35,6 +36,7 @@ class DiscoverViewModelTest {
     private val discovery = FakeDiscoveryRepository()
     private val tagRepo = RecordingTagRepository()
     private val identity = FakeIdentityRepository()
+    private val preferences = FakeAppPreferences()
 
     private val mainDispatcher = StandardTestDispatcher()
 
@@ -52,6 +54,7 @@ class DiscoverViewModelTest {
         discoveryRepository = discovery,
         tagRepository = tagRepo,
         identityRepository = identity,
+        preferences = preferences,
     )
 
     private fun seedFeed() {

@@ -11,6 +11,7 @@ import com.github.jvsena42.loopky.domain.model.DailyStudyProgress
 import com.github.jvsena42.loopky.domain.model.KeyCustody
 import com.github.jvsena42.loopky.domain.model.ListenSpeed
 import com.github.jvsena42.loopky.domain.model.Session
+import com.github.jvsena42.loopky.domain.model.Tag
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -76,6 +77,11 @@ class InMemoryAppPreferences : AppPreferences {
     private val _listenSpeed = MutableStateFlow(ListenSpeed.DEFAULT)
     override val listenSpeed: Flow<Float> = _listenSpeed.asStateFlow()
     override suspend fun setListenSpeed(rate: Float) = _listenSpeed.update { ListenSpeed.sanitized(rate) }
+
+    private val _recentTopics = TopicScreen.entries.associateWith { MutableStateFlow(emptyList<Tag>()) }
+    override fun recentTopics(screen: TopicScreen): Flow<List<Tag>> = _recentTopics.getValue(screen).asStateFlow()
+    override suspend fun setRecentTopics(screen: TopicScreen, topics: List<Tag>) =
+        _recentTopics.getValue(screen).update { topics }
 }
 
 class InMemoryPendingReviewStore : PendingReviewStore {

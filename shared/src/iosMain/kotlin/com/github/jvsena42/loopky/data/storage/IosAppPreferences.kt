@@ -2,6 +2,7 @@ package com.github.jvsena42.loopky.data.storage
 
 import com.github.jvsena42.loopky.domain.model.AppTheme
 import com.github.jvsena42.loopky.domain.model.ListenSpeed
+import com.github.jvsena42.loopky.domain.model.Tag
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -146,5 +147,16 @@ class IosAppPreferences : AppPreferences {
         val sanitized = ListenSpeed.sanitized(rate)
         defaults.setFloat(sanitized, KEY_LISTEN_SPEED)
         _listenSpeed.update { sanitized }
+    }
+
+    private val _recentTopics = TopicScreen.entries.associateWith {
+        MutableStateFlow(decodeRecentTopics(defaults.stringForKey(it.key)))
+    }
+
+    override fun recentTopics(screen: TopicScreen): Flow<List<Tag>> = _recentTopics.getValue(screen).asStateFlow()
+
+    override suspend fun setRecentTopics(screen: TopicScreen, topics: List<Tag>) {
+        defaults.setObject(encodeRecentTopics(topics), screen.key)
+        _recentTopics.getValue(screen).update { topics }
     }
 }
