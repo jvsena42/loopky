@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.github.jvsena42.loopky.data.homegate.PubkyEnvironment
 import com.github.jvsena42.loopky.domain.model.AppTheme
 import com.github.jvsena42.loopky.domain.model.ListenSpeed
+import com.github.jvsena42.loopky.domain.model.Tag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -154,6 +155,19 @@ class AndroidAppPreferences(context: Context) : AppPreferences {
             prefs.edit().putFloat(KEY_LISTEN_SPEED, sanitized).apply()
         }
         _listenSpeed.update { sanitized }
+    }
+
+    private val _recentTopics = TopicScreen.entries.associateWith {
+        MutableStateFlow(decodeRecentTopics(prefs.getString(it.key, null)))
+    }
+
+    override fun recentTopics(screen: TopicScreen): Flow<List<Tag>> = _recentTopics.getValue(screen).asStateFlow()
+
+    override suspend fun setRecentTopics(screen: TopicScreen, topics: List<Tag>) {
+        withContext(Dispatchers.IO) {
+            prefs.edit().putString(screen.key, encodeRecentTopics(topics)).apply()
+        }
+        _recentTopics.getValue(screen).update { topics }
     }
 }
 

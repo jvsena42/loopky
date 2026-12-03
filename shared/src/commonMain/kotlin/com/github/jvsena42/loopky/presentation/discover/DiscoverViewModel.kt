@@ -8,6 +8,9 @@ import com.github.jvsena42.loopky.data.repository.DiscoveryRepository
 import com.github.jvsena42.loopky.data.repository.IdentityRepository
 import com.github.jvsena42.loopky.data.repository.PeoplePage
 import com.github.jvsena42.loopky.data.repository.TagRepository
+import com.github.jvsena42.loopky.data.storage.AppPreferences
+import com.github.jvsena42.loopky.data.storage.TopicScreen
+import com.github.jvsena42.loopky.data.storage.withRecent
 import com.github.jvsena42.loopky.domain.model.Deck
 import com.github.jvsena42.loopky.domain.model.ErrorReason
 import com.github.jvsena42.loopky.domain.model.MediaRef
@@ -50,6 +53,7 @@ class DiscoverViewModel(
     private val discoveryRepository: DiscoveryRepository,
     private val tagRepository: TagRepository,
     private val identityRepository: IdentityRepository,
+    private val preferences: AppPreferences,
 ) : ViewModel() {
     private val _state = MutableStateFlow(DiscoverUiState())
     val state: StateFlow<DiscoverUiState> = _state.asStateFlow()
@@ -82,6 +86,11 @@ class DiscoverViewModel(
 
     init {
         load()
+        viewModelScope.launch {
+            preferences.recentTopics(TopicScreen.Discover).collect { recent ->
+                _state.update { it.copy(recentTopics = recent.filterNot(ReservedTags::isReserved)) }
+            }
+        }
         // Discover stays composed under a profile the reader blocks from, so it drops that
         // person here rather than waiting for a refresh to stop showing them (#577).
         viewModelScope.launch {
@@ -474,6 +483,11 @@ class DiscoverViewModel(
             )
         }
         browseJob = viewModelScope.launch { loadBrowse(next) }
+        if (tag != null && tag in next) {
+            viewModelScope.launch {
+                preferences.setRecentTopics(TopicScreen.Discover, _state.value.recentTopics.withRecent(tag))
+            }
+        }
     }
 
     /** Retries the followed feed alone — the other strips degrade to empty rather than error. */
@@ -653,19 +667,21 @@ data class DiscoverUiState(
     val following: SectionState<DiscoverDeck> = SectionState(),
     /** In the order they were chosen. Empty means unfiltered. */
     val selectedTags: List<Tag> = emptyList(),
+    /** Topics picked on earlier visits, most recent first; they lead the unfiltered row. */
+    val recentTopics: List<Tag> = emptyList(),
     /** The topic row while a filtered browse is loading or failed — see [visibleTopics]. */
     val pendingTopics: List<Tag> = emptyList(),
     val isRefreshing: Boolean = false,
 ) {
     /**
-     * The topic chips to draw. Unfiltered, every topic. With a selection, only the chosen tags and
-     * the tags carried by decks on screen that match all of them — so no chip leads to an empty
-     * browse. Nexus cannot answer "which labels co-occur with these" (pubky/pubky-nexus#1073), so
+     * The topic chips to draw. Unfiltered, the recently picked ones and then every topic. With a
+     * selection, only the chosen tags and the tags carried by decks on screen that match all of
+     * them — so no chip leads to an empty browse. Nexus cannot answer "which labels co-occur with these" (pubky/pubky-nexus#1073), so
      * the row is only as complete as the pages loaded, and grows as more land.
      */
     val visibleTopics: List<Tag>
         get() = when {
-            selectedTags.isEmpty() -> topics.items
+            selectedTags.isEmpty() -> (recentTopics + topics.items).distinct()
             browse.isLoading || browse.error != null -> pendingTopics
             else -> narrowedTopics(browse.items + following.items)
         }

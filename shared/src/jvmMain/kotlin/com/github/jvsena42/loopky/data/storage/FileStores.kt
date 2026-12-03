@@ -7,6 +7,7 @@ import com.github.jvsena42.loopky.domain.model.DailyStudyProgress
 import com.github.jvsena42.loopky.domain.model.KeyCustody
 import com.github.jvsena42.loopky.domain.model.ListenSpeed
 import com.github.jvsena42.loopky.domain.model.Session
+import com.github.jvsena42.loopky.domain.model.Tag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -154,6 +155,17 @@ internal class FileAppPreferences(private val store: JsonFileStore) : AppPrefere
         val sanitized = ListenSpeed.sanitized(rate)
         withContext(Dispatchers.IO) { store.set(KEY_LISTEN_SPEED, sanitized.toString()) }
         _listenSpeed.update { sanitized }
+    }
+
+    private val _recentTopics = TopicScreen.entries.associateWith {
+        MutableStateFlow(decodeRecentTopics(store.string(it.key)))
+    }
+
+    override fun recentTopics(screen: TopicScreen): Flow<List<Tag>> = _recentTopics.getValue(screen).asStateFlow()
+
+    override suspend fun setRecentTopics(screen: TopicScreen, topics: List<Tag>) {
+        withContext(Dispatchers.IO) { store.set(screen.key, encodeRecentTopics(topics)) }
+        _recentTopics.getValue(screen).update { topics }
     }
 }
 
