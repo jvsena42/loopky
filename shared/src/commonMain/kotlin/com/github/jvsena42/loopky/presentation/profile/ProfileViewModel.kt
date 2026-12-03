@@ -8,6 +8,7 @@ import com.github.jvsena42.loopky.data.pubky.requiresReauth
 import com.github.jvsena42.loopky.data.repository.DeckRepository
 import com.github.jvsena42.loopky.data.repository.DiscoveryRepository
 import com.github.jvsena42.loopky.data.repository.IdentityRepository
+import com.github.jvsena42.loopky.data.repository.KidsModeRepository
 import com.github.jvsena42.loopky.data.repository.ProfileWriteRefusedException
 import com.github.jvsena42.loopky.data.repository.SrsRepository
 import com.github.jvsena42.loopky.data.repository.impl.frozenTrim
@@ -43,6 +44,7 @@ class ProfileViewModel(
     private val discoveryRepository: DiscoveryRepository,
     private val appPreferences: AppPreferences,
     private val pubkyEnvironment: PubkyEnvironment,
+    private val kidsMode: KidsModeRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ProfileUiState())
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
@@ -361,6 +363,7 @@ class ProfileViewModel(
      * because a staging account has no production profile to open (#42).
      */
     fun onOpenOnPubkyApp() {
+        if (kidsMode.isOn.value) return
         val pubky = _state.value.identity?.pubky ?: return
         viewModelScope.launch {
             _effects.emit(ProfileEffect.OpenUrl(pubkyEnvironment.profileUrl(pubky)))

@@ -72,3 +72,22 @@ private val BRACKET_PAIRS = mapOf(')' to '(', ']' to '[', '}' to '{')
 private val TRAILING_PUNCTUATION = charArrayOf(
     '.', ',', ';', ':', '!', '?', '"', '\'', '’', '”', ')', ']', '}', '»', '*', '~',
 ).toSet()
+
+/**
+ * Whether [url] leads to pubky.app or one of its subdomains (staging included) — the links Kids
+ * mode refuses to follow. The host is compared whole, so `pubky.app.example.com` is not one.
+ */
+fun isPubkyAppUrl(url: String): Boolean {
+    val afterScheme = url.substringAfter("://", missingDelimiterValue = url)
+    val host = afterScheme
+        .substringBefore('/')
+        .substringBefore('?')
+        .substringBefore('#')
+        .substringAfterLast('@')
+        .substringBefore(':')
+        .trimEnd('.')
+        .lowercase()
+    return host == PUBKY_APP_HOST || host.endsWith(".$PUBKY_APP_HOST")
+}
+
+private const val PUBKY_APP_HOST = "pubky.app"

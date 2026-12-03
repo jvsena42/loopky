@@ -1,5 +1,7 @@
 package com.github.jvsena42.loopky.presentation.profile
 
+import com.github.jvsena42.loopky.data.repository.impl.KidsModeRepositoryImpl
+import com.github.jvsena42.loopky.testing.FakeKidsModeStore
 import com.github.jvsena42.loopky.data.homegate.PubkyEnvironment
 import com.github.jvsena42.loopky.data.repository.CachedDecks
 import com.github.jvsena42.loopky.data.repository.ProfileWriteRefusedException
@@ -64,6 +66,7 @@ class ProfileViewModelTest {
         discoveryRepository = discovery,
         appPreferences = prefs,
         pubkyEnvironment = environment,
+        kidsMode = KidsModeRepositoryImpl(FakeKidsModeStore()),
     )
 
     private val friend = PubkyIdentity("friendpk", "Grace Hopper", null, null)

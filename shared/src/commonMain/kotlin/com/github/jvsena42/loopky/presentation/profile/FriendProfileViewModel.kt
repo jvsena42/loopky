@@ -8,6 +8,7 @@ import com.github.jvsena42.loopky.data.pubky.toErrorReason
 import com.github.jvsena42.loopky.data.repository.DeckRepository
 import com.github.jvsena42.loopky.data.repository.DiscoveryRepository
 import com.github.jvsena42.loopky.data.repository.IdentityRepository
+import com.github.jvsena42.loopky.data.repository.KidsModeRepository
 import com.github.jvsena42.loopky.domain.model.Deck
 import com.github.jvsena42.loopky.domain.model.ErrorReason
 import com.github.jvsena42.loopky.domain.model.HiddenReason
@@ -49,6 +50,7 @@ class FriendProfileViewModel(
     private val discoveryRepository: DiscoveryRepository,
     private val deckRepository: DeckRepository,
     private val pubkyEnvironment: PubkyEnvironment,
+    private val kidsMode: KidsModeRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(
         FriendProfileUiState(
@@ -343,6 +345,7 @@ class FriendProfileViewModel(
      * the same reason the indexer is: a staging account does not exist on production (#42).
      */
     fun onOpenOnPubkyApp() {
+        if (kidsMode.isOn.value) return
         viewModelScope.launch {
             _effects.emit(FriendProfileEffect.OpenUrl(pubkyEnvironment.profileUrl(targetPubky)))
         }
