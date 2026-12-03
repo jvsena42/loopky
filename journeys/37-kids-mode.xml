@@ -1,0 +1,24 @@
+<journey name="Kids mode — a PIN that hides Community and pubky.app, wiped on sign-out">
+  <description>
+    A parent turns Kids mode on from Settings with a 4-digit PIN. While it is on, the Community
+    tab, "Request a deck" and every link out to pubky.app are gone; turning it off needs the PIN,
+    and signing out forgets it. Requires a signed-in account restorable by recovery phrase, since
+    the last steps sign out. The PIN is local only: nothing is written to the homeserver.
+  </description>
+  <actions>
+    <action>Launch the Loopky app signed in and verify five tabs: tab_study, tab_decks, tab_discover, tab_community, tab_profile</action>
+    <action>Tap "tab_profile", then "profile_settings", and scroll to the KIDS MODE section; verify a switch (resource-id: settings_kids_mode) that is off, with a caption naming Community, deck requests and pubky.app</action>
+    <action>Tap the switch and verify it does not flip; a sheet (resource-id: kids_pin_sheet) titled "Choose a PIN" opens with the number keypad already up</action>
+    <action>Type 2468, then 1357 at "Enter the PIN again": verify the sheet goes back to "Choose a PIN" with "Those PINs didn't match. Choose one again." (resource-id: kids_pin_error) and the switch is still off</action>
+    <action>Type 2468 twice: verify the sheet closes and the switch reads on</action>
+    <action>Go back to the tabs and verify tab_community is gone and the Profile tab is still the selected one — not its neighbour</action>
+    <action>On Profile verify there is no "You're on pubky.app too" card (resource-id: profile_pubky_app_cta) and no "How about a photo?" card; tap the camera badge (profile_edit_avatar) and verify the dialog has only "Not now", no "Open pubky.app"</action>
+    <action>Open someone else's profile (Discover → a deck → its author) and verify there is no pubky.app button (resource-id: friend_profile_pubky_app)</action>
+    <action>Android: on Home with no decks, or Discover with a tag that has no decks, verify no "Request a deck" control (home_request_deck, discover_request_deck, search_request_deck). A deck description with a pubky.app link shows it as plain, untappable text</action>
+    <action>Force-stop and relaunch the app and verify Kids mode is still on (no tab_community)</action>
+    <action>Back in Settings tap the switch: verify the sheet reads "Enter the PIN" with the "Forgot it? Signing out turns Kids mode off…" line. Type 0000 and verify "Wrong PIN. 4 tries left." with the keyboard still up and the field empty</action>
+    <action>Type 2468 and verify the sheet closes, the switch reads off, and the tabs show tab_community again with Profile still selected</action>
+    <action>Turn Kids mode on again with any PIN, then sign out from Settings (settings_signout, confirm)</action>
+    <action>Restore the same account by recovery phrase and verify tab_community is back and the Kids mode switch reads off — signing out forgot the PIN</action>
+  </actions>
+</journey>
