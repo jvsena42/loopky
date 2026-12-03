@@ -19,6 +19,9 @@ struct SettingsScreen: View {
     @State private var stateSink: FlowEffectSink?
     @State private var effectSink: FlowEffectSink?
     @State private var toast: String?
+    @State private var kidsViewModel: KidsModeViewModel?
+    @State private var kidsState: KidsModeUiState?
+    @State private var kidsSink: FlowEffectSink?
 
     private var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -50,8 +53,21 @@ struct SettingsScreen: View {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             },
             onOpenBlockedUsers: onOpenBlockedUsers,
-            onOpenSessions: onOpenSessions
+            onOpenSessions: onOpenSessions,
+            onKidsModeToggle: { kidsViewModel?.onToggle() }
         )
+        .sheet(isPresented: Binding(
+            get: { kidsState?.pinEntry != nil },
+            set: { if !$0 { kidsViewModel?.onDismiss() } }
+        )) {
+            if let entry = kidsState?.pinEntry {
+                KidsPinSheet(
+                    entry: entry,
+                    onPinEntered: { kidsViewModel?.onPinEntered(pin: $0) },
+                    onCancel: { kidsViewModel?.onDismiss() }
+                )
+            }
+        }
         .overlay(alignment: .bottom) {
             if let toast {
                 Text(toast)
@@ -88,7 +104,8 @@ struct SettingsScreen: View {
             unsplashKeyError: Self.unsplashError(state.unsplashKeyError),
             holdsOwnKey: state.holdsOwnKey,
             deletionLosesTheOnlyKey: state.deletionLosesTheOnlyKey,
-            deletion: Self.deletionPhase(state.deletion)
+            deletion: Self.deletionPhase(state.deletion),
+            kidsModeOn: kidsState?.isOn ?? false
         )
     }
 
@@ -150,6 +167,9 @@ struct SettingsScreen: View {
 
     private func attach() {
         guard viewModel == nil else { return }
+        let kids = IosDependencies.shared.kidsModeViewModel()
+        kidsViewModel = kids
+        kidsSink = FlowEffectSink(kids.state) { kidsState = $0 as? KidsModeUiState }
         let vm = IosDependencies.shared.settingsViewModel(appVersion: appVersion)
         viewModel = vm
         stateSink = FlowEffectSink(vm.state) { uiState = $0 as? SettingsUiState }
@@ -179,6 +199,9 @@ struct SettingsScreen: View {
     private func detach() {
         viewModel?.release()
         viewModel = nil
+        kidsViewModel?.release()
+        kidsViewModel = nil
+        kidsSink = nil
         stateSink = nil
         effectSink = nil
     }
@@ -211,4 +234,5 @@ struct SettingsViewState {
     var deletionLosesTheOnlyKey: Bool = false
     /// Nil while the delete-account sheet is closed, which is almost always.
     var deletion: DeleteAccountPhase?
+    var kidsModeOn: Bool = false
 }
