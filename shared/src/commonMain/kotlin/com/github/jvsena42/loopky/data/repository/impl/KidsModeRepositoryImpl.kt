@@ -85,7 +85,11 @@ internal class KidsModeRepositoryImpl(
             return (FIRST_LOCKOUT_MS shl doublings).coerceAtMost(MAX_LOCKOUT_MS)
         }
 
-        fun ByteArray.toHex(): String = joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+        const val BYTE_MASK = 0xFF
+        const val HEX_RADIX = 16
+
+        fun ByteArray.toHex(): String =
+            joinToString("") { (it.toInt() and BYTE_MASK).toString(HEX_RADIX).padStart(2, '0') }
     }
 }
 

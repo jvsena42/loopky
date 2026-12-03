@@ -1,13 +1,13 @@
 package com.github.jvsena42.loopky.presentation.profile
 
-import com.github.jvsena42.loopky.data.repository.impl.KidsModeRepositoryImpl
-import com.github.jvsena42.loopky.testing.FakeKidsModeStore
 import com.github.jvsena42.loopky.data.homegate.PubkyEnvironment
+import com.github.jvsena42.loopky.data.repository.impl.KidsModeRepositoryImpl
 import com.github.jvsena42.loopky.domain.model.PubkyIdentity
 import com.github.jvsena42.loopky.presentation.auth.SignInReason
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
 import com.github.jvsena42.loopky.testing.FakeDiscoveryRepository
 import com.github.jvsena42.loopky.testing.FakeIdentityRepository
+import com.github.jvsena42.loopky.testing.FakeKidsModeStore
 import com.github.jvsena42.loopky.testing.TEST_PUBKY
 import com.github.jvsena42.loopky.testing.testCoverImage
 import com.github.jvsena42.loopky.testing.testDeck
