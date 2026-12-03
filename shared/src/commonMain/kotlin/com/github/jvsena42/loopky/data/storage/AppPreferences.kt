@@ -2,8 +2,10 @@ package com.github.jvsena42.loopky.data.storage
 
 import com.github.jvsena42.loopky.domain.model.AppTheme
 import com.github.jvsena42.loopky.domain.model.ListenSpeed
+import com.github.jvsena42.loopky.domain.model.Tag
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.json.Json
 
 /**
  * Device-local, non-secret user preferences. Deliberately separate from [SecureSessionStore]:
@@ -154,7 +156,38 @@ interface AppPreferences {
     val listenSpeed: Flow<Float>
 
     suspend fun setListenSpeed(rate: Float)
+
+    /**
+     * The topic chips last picked on [screen], most recent first, at most [RECENT_TOPICS_LIMIT].
+     * Device-local and per screen: Discover filters decks and Community filters posts, and a topic
+     * picked in one says little about the other.
+     *
+     * Emits the current value immediately and again on every change.
+     */
+    fun recentTopics(screen: TopicScreen): Flow<List<Tag>>
+
+    suspend fun setRecentTopics(screen: TopicScreen, topics: List<Tag>)
 }
+
+enum class TopicScreen(internal val key: String) {
+    Discover("recent_discover_topics"),
+    Community("recent_community_topics"),
+}
+
+const val RECENT_TOPICS_LIMIT = 8
+
+/** Puts [topic] first, without duplicates, and drops the oldest past [RECENT_TOPICS_LIMIT]. */
+fun List<Tag>.withRecent(topic: Tag): List<Tag> = (listOf(topic) + (this - topic)).take(RECENT_TOPICS_LIMIT)
+
+internal fun encodeRecentTopics(topics: List<Tag>): String = Json.encodeToString(topics.map { it.value })
+
+/** Anything unreadable is no history rather than an error: it only orders a row of chips. */
+internal fun decodeRecentTopics(raw: String?): List<Tag> =
+    raw?.let { runCatching { Json.decodeFromString<List<String>>(it) }.getOrNull() }
+        .orEmpty()
+        .filter { it.isNotBlank() }
+        .map(::Tag)
+        .take(RECENT_TOPICS_LIMIT)
 
 internal const val PREFERENCES_NAME = "loopky.preferences"
 internal const val KEY_SHARE_ON_PUBKY = "share_on_pubky"
