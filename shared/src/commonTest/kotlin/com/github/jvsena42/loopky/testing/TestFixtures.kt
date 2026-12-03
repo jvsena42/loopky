@@ -1,5 +1,7 @@
 package com.github.jvsena42.loopky.testing
 
+import com.github.jvsena42.loopky.data.repository.KidsModeRepository
+import com.github.jvsena42.loopky.data.repository.impl.KidsModeRepositoryImpl
 import com.github.jvsena42.loopky.data.nexus.HttpFetcher
 import com.github.jvsena42.loopky.data.nexus.HttpMethod
 import com.github.jvsena42.loopky.data.nexus.HttpRequest
@@ -255,7 +257,9 @@ internal fun identityRepository(
     scope: CoroutineScope = CoroutineScope(SupervisorJob()),
     epochs: SocialEpochs = SocialEpochs(pubky),
     migrator: SocialMigrator? = null,
+    kidsMode: KidsModeRepository = KidsModeRepositoryImpl(FakeKidsModeStore()),
 ): IdentityRepositoryImpl = IdentityRepositoryImpl(
+    kidsMode = kidsMode,
     epochs = epochs,
     migrator = migrator,
     pubky = pubky,
