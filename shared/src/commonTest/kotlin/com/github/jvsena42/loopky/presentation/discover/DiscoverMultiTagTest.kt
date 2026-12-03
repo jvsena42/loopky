@@ -1,8 +1,10 @@
 package com.github.jvsena42.loopky.presentation.discover
 
 import com.github.jvsena42.loopky.data.repository.DeckPage
+import com.github.jvsena42.loopky.data.storage.TopicScreen
 import com.github.jvsena42.loopky.domain.model.ReservedTags
 import com.github.jvsena42.loopky.domain.model.Tag
+import com.github.jvsena42.loopky.testing.FakeAppPreferences
 import com.github.jvsena42.loopky.testing.FakeDiscoveryRepository
 import com.github.jvsena42.loopky.testing.FakeIdentityRepository
 import com.github.jvsena42.loopky.testing.RecordingTagRepository
@@ -34,6 +36,7 @@ class DiscoverMultiTagTest {
     private val discovery = FakeDiscoveryRepository()
     private val tagRepo = RecordingTagRepository()
     private val identity = FakeIdentityRepository()
+    private val preferences = FakeAppPreferences()
 
     private val mainDispatcher = StandardTestDispatcher()
 
@@ -51,6 +54,7 @@ class DiscoverMultiTagTest {
         discoveryRepository = discovery,
         tagRepository = tagRepo,
         identityRepository = identity,
+        preferences = preferences,
     )
 
     private fun seedLanguageDecks() {
@@ -128,6 +132,33 @@ class DiscoverMultiTagTest {
             vm.state.value.visibleTopics.take(4),
         )
         discovery.globalGate?.complete(Unit)
+    }
+
+    @Test
+    fun `topics picked earlier lead the unfiltered row most recent first`() = runTest(mainDispatcher) {
+        seedLanguageDecks()
+        tagRepo.deckTags = listOf(Tag("stem"), Tag("spanish"), Tag("language"), Tag("portuguese"))
+        val first = viewModel()
+        advanceUntilIdle()
+        first.onTagSelected(Tag("portuguese"))
+        advanceUntilIdle()
+        first.onTagSelected(null)
+        first.onTagSelected(Tag("language"))
+        advanceUntilIdle()
+        // Dropping a chip is not picking it, so it does not move the history.
+        first.onTagSelected(Tag("language"))
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(Tag("language"), Tag("portuguese")),
+            preferences.recentTopicsValue(TopicScreen.Discover),
+        )
+        val next = viewModel()
+        advanceUntilIdle()
+        assertEquals(
+            listOf(Tag("language"), Tag("portuguese"), Tag("stem"), Tag("spanish")),
+            next.state.value.visibleTopics,
+        )
     }
 
     @Test

@@ -8,6 +8,9 @@ import com.github.jvsena42.loopky.data.repository.CommunityChange
 import com.github.jvsena42.loopky.data.repository.CommunityRepository
 import com.github.jvsena42.loopky.data.repository.DeckRepository
 import com.github.jvsena42.loopky.data.repository.TagRepository
+import com.github.jvsena42.loopky.data.storage.AppPreferences
+import com.github.jvsena42.loopky.data.storage.TopicScreen
+import com.github.jvsena42.loopky.data.storage.withRecent
 import com.github.jvsena42.loopky.domain.model.CommunityFilter
 import com.github.jvsena42.loopky.domain.model.CommunityPost
 import com.github.jvsena42.loopky.domain.model.ErrorReason
@@ -35,6 +38,7 @@ class CommunityFeedViewModel(
     private val tagRepository: TagRepository,
     deckRepository: DeckRepository,
     environment: PubkyEnvironment,
+    private val preferences: AppPreferences,
 ) : ViewModel() {
     private val _state = MutableStateFlow(CommunityFeedUiState())
     val state: StateFlow<CommunityFeedUiState> = _state.asStateFlow()
@@ -53,6 +57,11 @@ class CommunityFeedViewModel(
 
     init {
         viewModelScope.launch { communityRepository.changes.collect(::apply) }
+        viewModelScope.launch {
+            preferences.recentTopics(TopicScreen.Community).collect { recent ->
+                _state.update { it.copy(recentTopics = recent) }
+            }
+        }
     }
 
     /** First appearance: the feed, the topic chips, and the user's pubky.app feed record. */
@@ -82,6 +91,11 @@ class CommunityFeedViewModel(
         val next = topic?.takeIf { it != _state.value.topic }
         _state.update { it.copy(topic = next) }
         load(reset = true)
+        if (next != null) {
+            viewModelScope.launch {
+                preferences.setRecentTopics(TopicScreen.Community, _state.value.recentTopics.withRecent(next))
+            }
+        }
     }
 
     fun onRefresh() {
@@ -211,6 +225,8 @@ data class CommunityFeedUiState(
     val filter: CommunityFilter = CommunityFilter.All,
     val topic: Tag? = null,
     val trendingTopics: List<Tag> = emptyList(),
+    /** Topics picked on earlier visits, most recent first. */
+    val recentTopics: List<Tag> = emptyList(),
     val posts: List<CommunityPost> = emptyList(),
     val nextCursor: Long? = null,
     val isLoading: Boolean = false,
@@ -221,11 +237,14 @@ data class CommunityFeedUiState(
     val error: ErrorReason? = null,
 ) {
     /**
-     * The chips: Discover's topics, then any label on a loaded post that is not one of them, so a
-     * topic people actually use in the Community can be picked even before it trends among decks.
+     * The chips: the selected topic, the recently picked ones, Discover's topics, then any label on
+     * a loaded post that is not one of them, so a topic people actually use in the Community can be
+     * picked even before it trends among decks.
      */
     val topics: List<Tag>
-        get() = (listOfNotNull(topic) + trendingTopics + posts.flatMap { p -> p.tags.map { it.tag } }).distinct()
+        get() = (
+            listOfNotNull(topic) + recentTopics + trendingTopics + posts.flatMap { p -> p.tags.map { it.tag } }
+            ).distinct()
 
     /** Nothing here and nothing further: a page the filters emptied still has a cursor to follow. */
     val isEmpty: Boolean get() = hasLoaded && !isLoading && posts.isEmpty() && error == null && nextCursor == null
