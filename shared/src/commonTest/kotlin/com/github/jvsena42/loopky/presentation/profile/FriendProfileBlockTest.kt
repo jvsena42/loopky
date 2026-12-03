@@ -1,5 +1,7 @@
 package com.github.jvsena42.loopky.presentation.profile
 
+import com.github.jvsena42.loopky.data.repository.impl.KidsModeRepositoryImpl
+import com.github.jvsena42.loopky.testing.FakeKidsModeStore
 import com.github.jvsena42.loopky.data.homegate.PubkyEnvironment
 import com.github.jvsena42.loopky.domain.model.PubkyIdentity
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
@@ -49,6 +51,7 @@ class FriendProfileBlockTest {
         discoveryRepository = discovery,
         deckRepository = decks,
         pubkyEnvironment = PubkyEnvironment.Production,
+        kidsMode = KidsModeRepositoryImpl(FakeKidsModeStore()),
     )
 
     @Test

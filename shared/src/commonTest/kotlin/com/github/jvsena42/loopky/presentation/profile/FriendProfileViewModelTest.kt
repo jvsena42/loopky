@@ -1,5 +1,7 @@
 package com.github.jvsena42.loopky.presentation.profile
 
+import com.github.jvsena42.loopky.data.repository.impl.KidsModeRepositoryImpl
+import com.github.jvsena42.loopky.testing.FakeKidsModeStore
 import com.github.jvsena42.loopky.data.homegate.PubkyEnvironment
 import com.github.jvsena42.loopky.domain.model.PubkyIdentity
 import com.github.jvsena42.loopky.presentation.auth.SignInReason
@@ -51,12 +53,14 @@ class FriendProfileViewModelTest {
     private fun viewModel(
         target: String = stranger,
         environment: PubkyEnvironment = PubkyEnvironment.Production,
+        kidsMode: KidsModeRepositoryImpl = KidsModeRepositoryImpl(FakeKidsModeStore()),
     ) = FriendProfileViewModel(
         targetPubky = target,
         identityRepository = identity,
         discoveryRepository = discovery,
         deckRepository = decks,
         pubkyEnvironment = environment,
+        kidsMode = kidsMode,
     )
 
     private fun givenStrangerHasDecks(vararg cardCounts: Int) {
@@ -87,6 +91,22 @@ class FriendProfileViewModelTest {
 
             assertEquals(url, effects.filterIsInstance<FriendProfileEffect.OpenUrl>().single().url)
         }
+    }
+
+    @Test
+    fun kidsModeOpensNothingOnPubkyApp() = runTest {
+        val kidsMode = KidsModeRepositoryImpl(FakeKidsModeStore())
+        kidsMode.turnOn("1234")
+        val vm = viewModel(kidsMode = kidsMode)
+        advanceUntilIdle()
+
+        val effects = mutableListOf<FriendProfileEffect>()
+        val job = launch { vm.effects.toList(effects) }
+        vm.onOpenOnPubkyApp()
+        advanceUntilIdle()
+        job.cancel()
+
+        assertTrue(effects.none { it is FriendProfileEffect.OpenUrl })
     }
 
     @Test

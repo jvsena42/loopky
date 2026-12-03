@@ -91,6 +91,7 @@ import com.github.jvsena42.loopky.presentation.restore.RestoreFileViewModel
 import com.github.jvsena42.loopky.presentation.restore.RestorePhraseViewModel
 import com.github.jvsena42.loopky.presentation.settings.BlockedUsersViewModel
 import com.github.jvsena42.loopky.presentation.settings.SessionsViewModel
+import com.github.jvsena42.loopky.presentation.settings.KidsModeViewModel
 import com.github.jvsena42.loopky.presentation.settings.SettingsViewModel
 import com.github.jvsena42.loopky.presentation.signup.InviteCodeViewModel
 import com.github.jvsena42.loopky.presentation.signup.LightningVerificationViewModel
@@ -243,6 +244,8 @@ object IosDependencies {
      * @param appVersion the bundle's short version string. The Koin binding reads it from
      *   `params.getOrNull() ?: ""`, so resolving with no parameters left the About row blank.
      */
+    fun kidsModeViewModel(): KidsModeViewModel = koin.get()
+
     fun settingsViewModel(appVersion: String): SettingsViewModel =
         koin.get { parametersOf(appVersion) }
 

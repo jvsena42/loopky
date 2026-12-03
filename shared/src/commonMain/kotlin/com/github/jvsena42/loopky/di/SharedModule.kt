@@ -84,6 +84,7 @@ import com.github.jvsena42.loopky.presentation.restore.RestoreFileViewModel
 import com.github.jvsena42.loopky.presentation.restore.RestorePhraseViewModel
 import com.github.jvsena42.loopky.presentation.settings.BlockedUsersViewModel
 import com.github.jvsena42.loopky.presentation.settings.SessionsViewModel
+import com.github.jvsena42.loopky.presentation.settings.KidsModeViewModel
 import com.github.jvsena42.loopky.presentation.settings.SettingsViewModel
 import com.github.jvsena42.loopky.presentation.settings.SignInInbox
 import com.github.jvsena42.loopky.presentation.signup.InviteCodeViewModel
@@ -419,8 +420,10 @@ fun sharedModule(): Module = module {
             discoveryRepository = get(),
             appPreferences = get(),
             pubkyEnvironment = get(),
+            kidsMode = get(),
         )
     }
+    viewModel { KidsModeViewModel(kidsMode = get()) }
     viewModel { params ->
         SettingsViewModel(
             identityRepository = get(),
@@ -457,6 +460,7 @@ fun sharedModule(): Module = module {
             discoveryRepository = get(),
             deckRepository = get(),
             pubkyEnvironment = get(),
+            kidsMode = get(),
         )
     }
     viewModel { params ->
