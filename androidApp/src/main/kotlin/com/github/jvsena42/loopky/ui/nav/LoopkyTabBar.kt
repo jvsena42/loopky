@@ -35,6 +35,7 @@ fun LoopkyTabBar(
     selectedTab: LoopkyTab,
     onTabSelected: (LoopkyTab) -> Unit,
     modifier: Modifier = Modifier,
+    tabs: List<LoopkyTab> = LoopkyTab.entries,
 ) {
     val colors = LoopkyTheme.colors
     val roomy = windowWidthClass().isAtLeastMedium
@@ -48,7 +49,7 @@ fun LoopkyTabBar(
             ShortNavigationBarArrangement.EqualWeight
         },
     ) {
-        LoopkyTab.entries.forEach { tab ->
+        tabs.forEach { tab ->
             val tabLabel = stringResource(tab.labelRes)
             ShortNavigationBarItem(
                 selected = tab == selectedTab,

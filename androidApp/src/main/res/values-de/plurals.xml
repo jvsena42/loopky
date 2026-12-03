@@ -136,4 +136,12 @@
         <item quantity="one">Unterhaltung fortsetzen (%1$d Antwort)</item>
         <item quantity="other">Unterhaltung fortsetzen (%1$d Antworten)</item>
     </plurals>
+    <plurals name="kids_pin_error_wrong">
+        <item quantity="one">Falsche PIN. Noch %1$d Versuch.</item>
+        <item quantity="other">Falsche PIN. Noch %1$d Versuche.</item>
+    </plurals>
+    <plurals name="kids_pin_error_locked">
+        <item quantity="one">Zu viele Versuche. Versuch es in %1$d Minute noch einmal.</item>
+        <item quantity="other">Zu viele Versuche. Versuch es in %1$d Minuten noch einmal.</item>
+    </plurals>
 </resources>

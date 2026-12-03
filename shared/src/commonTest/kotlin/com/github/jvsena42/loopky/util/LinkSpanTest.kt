@@ -2,6 +2,7 @@ package com.github.jvsena42.loopky.util
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class LinkSpanTest {
@@ -77,5 +78,22 @@ class LinkSpanTest {
     @Test
     fun `returns nothing for blank text`() {
         assertTrue(findLinks("").isEmpty())
+    }
+
+    @Test
+    fun pubkyAppAndItsSubdomainsAreRecognisedByHostAlone() {
+        listOf(
+            "https://pubky.app/profile/abc",
+            "https://staging.pubky.app/post/a/b",
+            "HTTPS://PUBKY.APP",
+            "pubky.app/profile/abc",
+            "https://user@pubky.app:443/x",
+        ).forEach { assertTrue(isPubkyAppUrl(it), it) }
+        listOf(
+            "https://loopky.app/profile?pubky=abc",
+            "https://pubky.app.example.com/",
+            "https://notpubky.app/",
+            "https://example.com/?next=https://pubky.app",
+        ).forEach { assertFalse(isPubkyAppUrl(it), it) }
     }
 }

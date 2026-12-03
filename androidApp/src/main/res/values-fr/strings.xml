@@ -1128,4 +1128,19 @@
     <string name="community_reply_prompt_dismiss">Pas maintenant</string>
     <string name="community_reply_posted">Réponse publiée</string>
     <string name="community_reply_failed">Impossible de publier la réponse. Votre paquet est publié.</string>
+
+    <!-- Kids mode -->
+    <string name="settings_section_kids_mode">MODE ENFANT</string>
+    <string name="settings_kids_mode_label">Mode enfant</string>
+    <string name="settings_kids_mode_description">Masque la Communauté, les demandes de paquets et les liens vers pubky.app sur cet appareil. Le désactiver demande un code PIN.</string>
+    <string name="kids_pin_choose_title">Choisissez un code PIN</string>
+    <string name="kids_pin_choose_body">Quatre chiffres. Il vous servira à désactiver le mode enfant.</string>
+    <string name="kids_pin_confirm_title">Saisissez à nouveau le code PIN</string>
+    <string name="kids_pin_unlock_title">Saisissez le code PIN</string>
+    <string name="kids_pin_unlock_body">Oublié ? Se déconnecter désactive le mode enfant. Pour vous reconnecter, il faudra Pubky Ring ou votre phrase de récupération.</string>
+    <string name="kids_pin_field_label">Code PIN</string>
+    <string name="kids_pin_cancel">Annuler</string>
+    <string name="kids_pin_error_mismatch">Les codes PIN ne correspondent pas. Choisissez-en un à nouveau.</string>
+    <string name="kids_pin_error_wrong_paused">Code PIN incorrect. Patientez un moment avant de réessayer.</string>
+    <string name="kids_pin_error_failed">Impossible d\'enregistrer le code PIN. Réessayez.</string>
 </resources>

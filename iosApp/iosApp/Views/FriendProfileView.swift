@@ -18,6 +18,7 @@ struct FriendProfileView: View {
     var onSignIn: () -> Void = {}
 
     @Environment(\.loopkyWidthClass) private var widthClass
+    @Environment(\.kidsMode) private var kidsMode
 
     var body: some View {
         ScrollView {
@@ -184,7 +185,9 @@ struct FriendProfileView: View {
             if !state.isSelf { followButton }
             // The mark, not a generic globe: this leads to *their* pubky.app profile, and the
             // shape is what says so.
-            PubkyAppIconButton(action: onOpenOnPubkyApp)
+            if !kidsMode {
+                PubkyAppIconButton(action: onOpenOnPubkyApp)
+            }
         }
     }
 

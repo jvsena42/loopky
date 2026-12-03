@@ -101,4 +101,10 @@
     <plurals name="community_continue_thread">
         <item quantity="other">스레드 이어 보기(답글 %1$d개)</item>
     </plurals>
+    <plurals name="kids_pin_error_wrong">
+        <item quantity="other">PIN이 틀렸습니다. %1$d번 남았습니다.</item>
+    </plurals>
+    <plurals name="kids_pin_error_locked">
+        <item quantity="other">시도 횟수가 너무 많습니다. %1$d분 후에 다시 시도하세요.</item>
+    </plurals>
 </resources>

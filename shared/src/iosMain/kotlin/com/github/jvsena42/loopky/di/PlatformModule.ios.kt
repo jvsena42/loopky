@@ -18,12 +18,14 @@ import com.github.jvsena42.loopky.data.storage.AppPreferences
 import com.github.jvsena42.loopky.data.storage.DeckCacheStore
 import com.github.jvsena42.loopky.data.storage.IosAppPreferences
 import com.github.jvsena42.loopky.data.storage.IosDeckCacheStore
+import com.github.jvsena42.loopky.data.storage.IosKidsModeStore
 import com.github.jvsena42.loopky.data.storage.IosLocalKeyStore
 import com.github.jvsena42.loopky.data.storage.IosPendingReviewStore
 import com.github.jvsena42.loopky.data.storage.IosSecureSessionStore
 import com.github.jvsena42.loopky.data.storage.IosSignupTokenStore
 import com.github.jvsena42.loopky.data.storage.IosStudyProgressStore
 import com.github.jvsena42.loopky.data.storage.IosUnsplashKeyStore
+import com.github.jvsena42.loopky.data.storage.KidsModeStore
 import com.github.jvsena42.loopky.data.storage.LocalKeyStore
 import com.github.jvsena42.loopky.data.storage.PendingReviewStore
 import com.github.jvsena42.loopky.data.storage.SecureSessionStore
@@ -88,6 +90,7 @@ import com.github.jvsena42.loopky.presentation.report.ReportViewModel
 import com.github.jvsena42.loopky.presentation.restore.RestoreFileViewModel
 import com.github.jvsena42.loopky.presentation.restore.RestorePhraseViewModel
 import com.github.jvsena42.loopky.presentation.settings.BlockedUsersViewModel
+import com.github.jvsena42.loopky.presentation.settings.KidsModeViewModel
 import com.github.jvsena42.loopky.presentation.settings.SessionsViewModel
 import com.github.jvsena42.loopky.presentation.settings.SettingsViewModel
 import com.github.jvsena42.loopky.presentation.signup.InviteCodeViewModel
@@ -155,6 +158,7 @@ private fun iosPlatformModule(
     single<StudyProgressStore> { IosStudyProgressStore() }
     single<DeckCacheStore> { IosDeckCacheStore() }
     single<UnsplashKeyStore> { IosUnsplashKeyStore() }
+    single<KidsModeStore> { IosKidsModeStore() }
     single<SignupTokenStore> { IosSignupTokenStore() }
     single<LocalKeyStore> { IosLocalKeyStore() }
     single { UnsplashClient(http = get(), keyStore = get(), fallbackKey = unsplashFallbackKey) }
@@ -240,6 +244,8 @@ object IosDependencies {
      * @param appVersion the bundle's short version string. The Koin binding reads it from
      *   `params.getOrNull() ?: ""`, so resolving with no parameters left the About row blank.
      */
+    fun kidsModeViewModel(): KidsModeViewModel = koin.get()
+
     fun settingsViewModel(appVersion: String): SettingsViewModel =
         koin.get { parametersOf(appVersion) }
 

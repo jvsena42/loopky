@@ -84,6 +84,7 @@ struct RootView: View {
     /// A shared deck or profile link that arrived before the tabs existed — a cold start lands on
     /// onboarding first. Held until the app is past it, never dropped, as on Android.
     @State private var pendingLink: DeckRoute?
+    @StateObject private var kidsMode = KidsModeModel()
 
     var body: some View {
         // Two stacks, not one. The signed-in side pushes a single destination at a time
@@ -97,6 +98,7 @@ struct RootView: View {
                 signedOut
             }
         }
+        .environment(\.kidsMode, kidsMode.isOn)
         .sheet(isPresented: $isBackingUp) {
             BackupFlowView(onClose: { isBackingUp = false })
         }

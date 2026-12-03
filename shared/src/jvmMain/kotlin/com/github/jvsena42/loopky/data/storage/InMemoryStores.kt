@@ -158,3 +158,19 @@ class InMemoryUnsplashKeyStore : UnsplashKeyStore {
 
     override suspend fun clear() = _key.update { "" }
 }
+
+/** Kids mode is a phone feature; the CLI and the MCP server bind this so the graph resolves. */
+class InMemoryKidsModeStore : KidsModeStore {
+
+    private var record: String? = null
+
+    override fun read(): String? = record
+
+    override suspend fun write(record: String) {
+        this.record = record
+    }
+
+    override suspend fun clear() {
+        record = null
+    }
+}

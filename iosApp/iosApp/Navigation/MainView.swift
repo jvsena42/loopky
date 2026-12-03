@@ -33,6 +33,8 @@ struct MainView: View {
     /// Search is presented over the tabs rather than pushed: it is a way to reach a screen, not a
     /// place in the tab hierarchy, and dismissing it must return to whatever tab asked for it.
     @State private var isSearching = false
+    /// Kids mode takes the Community tab away; see `KidsModeKey`.
+    @Environment(\.kidsMode) private var kidsMode
 
     var body: some View {
         Group {
@@ -106,13 +108,15 @@ struct MainView: View {
                 )
             }
 
-            Tab(LoopkyTab.community.title, systemImage: LoopkyTab.community.iconName, value: LoopkyTab.community) {
-                CommunityScreen(navigation: CommunityNavigation(
-                    openThread: onOpenCommunityThread,
-                    openProfile: onOpenProfile,
-                    openDeck: { deckId, author in onDeckTap(deckId, author) },
-                    makeDeck: onMakeDeck
-                ))
+            if !kidsMode {
+                Tab(LoopkyTab.community.title, systemImage: LoopkyTab.community.iconName, value: LoopkyTab.community) {
+                    CommunityScreen(navigation: CommunityNavigation(
+                        openThread: onOpenCommunityThread,
+                        openProfile: onOpenProfile,
+                        openDeck: { deckId, author in onDeckTap(deckId, author) },
+                        makeDeck: onMakeDeck
+                    ))
+                }
             }
 
             Tab(LoopkyTab.profile.title, systemImage: LoopkyTab.profile.iconName, value: LoopkyTab.profile) {
@@ -125,6 +129,9 @@ struct MainView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .onChange(of: kidsMode) { _, isOn in
+            if isOn && selectedTab == .community { selectedTab = .study }
+        }
         .tint(LoopkyColor.accentPrimary)
         // On the tabs rather than the shell: a guest has no key, and this view's own `.sheet` is
         // Search's.

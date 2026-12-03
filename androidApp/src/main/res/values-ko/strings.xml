@@ -1140,4 +1140,19 @@
     <string name="community_reply_prompt_dismiss">나중에</string>
     <string name="community_reply_posted">답글을 게시했어요</string>
     <string name="community_reply_failed">답글을 게시하지 못했어요. 덱은 게시되었어요.</string>
+
+    <!-- Kids mode -->
+    <string name="settings_section_kids_mode">어린이 모드</string>
+    <string name="settings_kids_mode_label">어린이 모드</string>
+    <string name="settings_kids_mode_description">이 기기에서 커뮤니티, 덱 요청, pubky.app 링크를 숨깁니다. 끄려면 PIN이 필요합니다.</string>
+    <string name="kids_pin_choose_title">PIN 설정</string>
+    <string name="kids_pin_choose_body">숫자 4자리입니다. 어린이 모드를 끌 때 필요합니다.</string>
+    <string name="kids_pin_confirm_title">PIN을 다시 입력하세요</string>
+    <string name="kids_pin_unlock_title">PIN을 입력하세요</string>
+    <string name="kids_pin_unlock_body">잊으셨나요? 로그아웃하면 어린이 모드가 꺼집니다. 다시 로그인하려면 Pubky Ring이나 복구 문구가 필요합니다.</string>
+    <string name="kids_pin_field_label">PIN</string>
+    <string name="kids_pin_cancel">취소</string>
+    <string name="kids_pin_error_mismatch">PIN이 일치하지 않습니다. 다시 설정하세요.</string>
+    <string name="kids_pin_error_wrong_paused">PIN이 틀렸습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="kids_pin_error_failed">PIN을 저장하지 못했습니다. 다시 시도하세요.</string>
 </resources>

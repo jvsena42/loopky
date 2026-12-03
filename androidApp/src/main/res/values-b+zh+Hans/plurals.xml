@@ -103,4 +103,10 @@
     <plurals name="community_continue_thread">
         <item quantity="other">继续查看（%1$d 条回复）</item>
     </plurals>
+    <plurals name="kids_pin_error_wrong">
+        <item quantity="other">PIN 错误。还剩 %1$d 次机会。</item>
+    </plurals>
+    <plurals name="kids_pin_error_locked">
+        <item quantity="other">尝试次数过多。请在 %1$d 分钟后重试。</item>
+    </plurals>
 </resources>

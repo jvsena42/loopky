@@ -13,7 +13,15 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import com.github.jvsena42.loopky.presentation.profile.FollowSource
 import com.github.jvsena42.loopky.ui.backup.BackupReminderRoute
@@ -22,6 +30,7 @@ import com.github.jvsena42.loopky.ui.community.CommunityRoute
 import com.github.jvsena42.loopky.ui.decks.DecksRoute
 import com.github.jvsena42.loopky.ui.discover.DiscoverRoute
 import com.github.jvsena42.loopky.ui.home.HomeRoute
+import com.github.jvsena42.loopky.ui.kids.LocalKidsMode
 import com.github.jvsena42.loopky.ui.layout.screenEdges
 import com.github.jvsena42.loopky.ui.layout.windowWidthClass
 import com.github.jvsena42.loopky.ui.profile.ProfileRoute
@@ -67,11 +76,21 @@ fun MainScreen(
         return
     }
 
-    val pagerState = rememberPagerState(pageCount = { LoopkyTab.entries.size })
+    // Kids mode drops Community from the tabs. The pager is keyed on the list and the selection is
+    // held as a tab, not a page index, so switching the mode never lands on a neighbouring tab.
+    val kidsMode = LocalKidsMode.current
+    val tabs = remember(kidsMode) { LoopkyTab.entries.filter { !kidsMode || it != LoopkyTab.COMMUNITY } }
+    var lastTab by rememberSaveable { mutableStateOf(LoopkyTab.STUDY) }
+    val pagerState = key(tabs) {
+        rememberPagerState(initialPage = tabs.indexOf(lastTab).coerceAtLeast(0), pageCount = { tabs.size })
+    }
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { lastTab = tabs[it] }
+    }
     val scope = rememberCoroutineScope()
-    val selectedTab = LoopkyTab.entries[pagerState.currentPage]
+    val selectedTab = tabs[pagerState.currentPage.coerceIn(0, tabs.lastIndex)]
     val onTabSelected: (LoopkyTab) -> Unit = { tab ->
-        scope.launch { pagerState.animateScrollToPage(tab.ordinal) }
+        scope.launch { pagerState.animateScrollToPage(tabs.indexOf(tab)) }
     }
 
     // Wide windows put the destinations down the leading edge instead of across the bottom: five
@@ -88,6 +107,7 @@ fun MainScreen(
             LoopkyNavRail(
                 selectedTab = selectedTab,
                 onTabSelected = onTabSelected,
+                tabs = tabs,
                 // Held below the status bar rather than painted behind it. The rail's container is
                 // dark and the app runs edge-to-edge with dark status-bar icons, so a full-bleed
                 // rail puts a black clock on a black strip; the tab screens beside it already
@@ -112,6 +132,7 @@ fun MainScreen(
                     LoopkyTabBar(
                         selectedTab = selectedTab,
                         onTabSelected = onTabSelected,
+                        tabs = tabs,
                     )
                 }
             },
@@ -123,16 +144,16 @@ fun MainScreen(
                     .padding(innerPadding)
                     .consumeWindowInsets(innerPadding),
             ) { page ->
-                when (LoopkyTab.entries[page]) {
+                when (tabs[page]) {
                     LoopkyTab.STUDY -> HomeRoute(
                         // The author travels with the id so a followed deck resolves on a cold cache.
                         onOpenDeck = onNavigateDeckDetail,
                         onImport = onNavigateImportFile,
                         onDiscover = {
-                            scope.launch { pagerState.animateScrollToPage(LoopkyTab.DISCOVER.ordinal) }
+                            onTabSelected(LoopkyTab.DISCOVER)
                         },
                         onSeeAllDecks = {
-                            scope.launch { pagerState.animateScrollToPage(LoopkyTab.DECKS.ordinal) }
+                            onTabSelected(LoopkyTab.DECKS)
                         },
                         onStartStudy = { onNavigateStudy(null) },
                         onOpenRecap = onNavigateRecap,

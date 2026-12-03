@@ -1203,4 +1203,19 @@
     <string name="community_reply_prompt_dismiss">Để sau</string>
     <string name="community_reply_posted">Đã đăng câu trả lời</string>
     <string name="community_reply_failed">Không thể đăng câu trả lời. Bộ thẻ của bạn đã được xuất bản.</string>
+
+    <!-- Kids mode -->
+    <string name="settings_section_kids_mode">CHẾ ĐỘ TRẺ EM</string>
+    <string name="settings_kids_mode_label">Chế độ trẻ em</string>
+    <string name="settings_kids_mode_description">Ẩn Cộng đồng, yêu cầu bộ thẻ và liên kết đến pubky.app trên thiết bị này. Cần mã PIN để tắt.</string>
+    <string name="kids_pin_choose_title">Chọn mã PIN</string>
+    <string name="kids_pin_choose_body">Bốn chữ số. Bạn sẽ cần nó để tắt chế độ trẻ em.</string>
+    <string name="kids_pin_confirm_title">Nhập lại mã PIN</string>
+    <string name="kids_pin_unlock_title">Nhập mã PIN</string>
+    <string name="kids_pin_unlock_body">Quên mã? Đăng xuất sẽ tắt chế độ trẻ em. Để đăng nhập lại, bạn cần Pubky Ring hoặc cụm từ khôi phục.</string>
+    <string name="kids_pin_field_label">Mã PIN</string>
+    <string name="kids_pin_cancel">Hủy</string>
+    <string name="kids_pin_error_mismatch">Hai mã PIN không khớp. Hãy chọn lại.</string>
+    <string name="kids_pin_error_wrong_paused">Sai mã PIN. Hãy đợi một chút rồi thử lại.</string>
+    <string name="kids_pin_error_failed">Không lưu được mã PIN. Hãy thử lại.</string>
 </resources>
