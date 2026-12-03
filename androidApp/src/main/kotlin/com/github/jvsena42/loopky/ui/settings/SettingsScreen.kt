@@ -363,6 +363,16 @@ private fun SettingsScreen(
                     }
                 }
 
+                // --- Studying section ---
+                SettingsSectionLabel(text = stringResource(R.string.settings_section_studying))
+                StudySettingsSection(
+                    settings = state.studySettings,
+                    enabled = state.canEditStudySettings,
+                    onGoalChange = onNewCardsGoalChange,
+                    onIntervalChange = onIntervalChange,
+                )
+                ListenSpeedSection(speed = state.listenSpeed, onSpeedChange = onListenSpeedChange)
+
                 // --- Sharing section ---
                 SettingsSectionLabel(text = stringResource(R.string.settings_section_sharing))
                 Column(
@@ -397,16 +407,6 @@ private fun SettingsScreen(
                 // --- Language section ---
                 SettingsSectionLabel(text = stringResource(R.string.settings_section_language))
                 LanguageSection()
-
-                // --- Studying section ---
-                SettingsSectionLabel(text = stringResource(R.string.settings_section_studying))
-                StudySettingsSection(
-                    settings = state.studySettings,
-                    enabled = state.canEditStudySettings,
-                    onGoalChange = onNewCardsGoalChange,
-                    onIntervalChange = onIntervalChange,
-                )
-                ListenSpeedSection(speed = state.listenSpeed, onSpeedChange = onListenSpeedChange)
 
                 // --- Image search section ---
                 SettingsSectionLabel(text = stringResource(R.string.settings_section_image_search))
