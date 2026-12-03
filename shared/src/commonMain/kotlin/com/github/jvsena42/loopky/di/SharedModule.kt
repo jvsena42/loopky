@@ -381,6 +381,7 @@ fun sharedModule(): Module = module {
             tagRepository = get(),
             deckRepository = get(),
             environment = get(),
+            preferences = get(),
         )
     }
     viewModel { params ->
@@ -436,7 +437,12 @@ fun sharedModule(): Module = module {
         )
     }
     viewModel {
-        DiscoverViewModel(discoveryRepository = get(), tagRepository = get(), identityRepository = get())
+        DiscoverViewModel(
+            discoveryRepository = get(),
+            tagRepository = get(),
+            identityRepository = get(),
+            preferences = get(),
+        )
     }
     viewModel {
         SearchViewModel(

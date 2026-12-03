@@ -1,6 +1,7 @@
 package com.github.jvsena42.loopky.presentation.community
 
 import com.github.jvsena42.loopky.data.homegate.PubkyEnvironment
+import com.github.jvsena42.loopky.data.storage.TopicScreen
 import com.github.jvsena42.loopky.domain.model.CommunityFilter
 import com.github.jvsena42.loopky.domain.model.CommunityPage
 import com.github.jvsena42.loopky.domain.model.CommunityPostKind
@@ -10,6 +11,7 @@ import com.github.jvsena42.loopky.domain.model.PubkyUri
 import com.github.jvsena42.loopky.domain.model.Tag
 import com.github.jvsena42.loopky.domain.model.ThreadNode
 import com.github.jvsena42.loopky.testing.COMMUNITY_AUTHOR
+import com.github.jvsena42.loopky.testing.FakeAppPreferences
 import com.github.jvsena42.loopky.testing.FakeCommunityRepository
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
 import com.github.jvsena42.loopky.testing.RecordingTagRepository
@@ -39,6 +41,7 @@ class CommunityViewModelsTest {
     private val community = FakeCommunityRepository()
     private val tags = RecordingTagRepository()
     private val decks = FakeDeckRepository()
+    private val preferences = FakeAppPreferences()
     private val main = StandardTestDispatcher()
 
     @BeforeTest
@@ -51,7 +54,7 @@ class CommunityViewModelsTest {
         Dispatchers.resetMain()
     }
 
-    private fun feed() = CommunityFeedViewModel(community, tags, decks, PubkyEnvironment.Staging)
+    private fun feed() = CommunityFeedViewModel(community, tags, decks, PubkyEnvironment.Staging, preferences)
 
     private fun page(vararg ids: String, next: Long? = null) =
         Result.success(CommunityPage(ids.map { communityPost(it) }, next))
@@ -87,6 +90,26 @@ class CommunityViewModelsTest {
 
         assertEquals(listOf("a", "b"), vm.state.value.posts.map { it.id })
         assertEquals(2, community.feedReads.size)
+    }
+
+    @Test
+    fun `topics picked earlier lead the chips on the next visit`() = runTest(main) {
+        tags.deckTags = listOf(Tag("math"), Tag("japanese"), Tag("kanji"))
+        val vm = feed()
+        vm.onStart()
+        advanceUntilIdle()
+        vm.onTopicSelected(Tag("kanji"))
+        advanceUntilIdle()
+        vm.onTopicSelected(Tag("japanese"))
+        advanceUntilIdle()
+        vm.onTopicSelected(Tag("japanese"))
+        advanceUntilIdle()
+
+        assertEquals(listOf(Tag("japanese"), Tag("kanji")), preferences.recentTopicsValue(TopicScreen.Community))
+        val next = feed()
+        next.onStart()
+        advanceUntilIdle()
+        assertEquals(listOf(Tag("japanese"), Tag("kanji"), Tag("math")), next.state.value.topics)
     }
 
     @Test
