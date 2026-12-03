@@ -40,6 +40,7 @@ import com.github.jvsena42.loopky.data.storage.PendingReviewStore
 import com.github.jvsena42.loopky.data.storage.PendingSignup
 import com.github.jvsena42.loopky.data.storage.SignupTokenStore
 import com.github.jvsena42.loopky.data.storage.StudyProgressStore
+import com.github.jvsena42.loopky.data.storage.TopicScreen
 import com.github.jvsena42.loopky.data.storage.UnsplashKeyStore
 import com.github.jvsena42.loopky.data.storage.decodeDeckCache
 import com.github.jvsena42.loopky.data.storage.encodeDeckCache
@@ -1573,6 +1574,7 @@ class FakeAppPreferences(
     recapDismissal: String = "",
     updatePromptDay: Int = NO_UPDATE_PROMPT_DAY,
     listenSpeed: Float = ListenSpeed.DEFAULT,
+    recentTopics: Map<TopicScreen, List<Tag>> = emptyMap(),
 ) : AppPreferences {
     private val _shareOnPubky = MutableStateFlow(shareOnPubky)
     override val shareOnPubky: Flow<Boolean> = _shareOnPubky.asStateFlow()
@@ -1679,6 +1681,16 @@ class FakeAppPreferences(
 
     override suspend fun setListenSpeed(rate: Float) {
         _listenSpeed.update { ListenSpeed.sanitized(rate) }
+    }
+
+    private val _recentTopics = TopicScreen.entries.associateWith { MutableStateFlow(recentTopics[it].orEmpty()) }
+    override fun recentTopics(screen: TopicScreen): Flow<List<Tag>> = _recentTopics.getValue(screen).asStateFlow()
+
+    /** The current value, for a test that asserts on it without collecting. */
+    fun recentTopicsValue(screen: TopicScreen): List<Tag> = _recentTopics.getValue(screen).value
+
+    override suspend fun setRecentTopics(screen: TopicScreen, topics: List<Tag>) {
+        _recentTopics.getValue(screen).update { topics }
     }
 }
 
