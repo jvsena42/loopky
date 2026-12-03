@@ -78,6 +78,7 @@ import com.github.jvsena42.loopky.data.unsplash.UNSPLASH_DEVELOPER_URL
 import com.github.jvsena42.loopky.data.unsplash.UnsplashError
 import com.github.jvsena42.loopky.domain.model.AppTheme
 import com.github.jvsena42.loopky.domain.model.SrsGrade
+import com.github.jvsena42.loopky.presentation.settings.KidsModeViewModel
 import com.github.jvsena42.loopky.presentation.settings.SettingsEffect
 import com.github.jvsena42.loopky.presentation.settings.SettingsErrorMessage
 import com.github.jvsena42.loopky.presentation.settings.SettingsUiState
@@ -117,6 +118,8 @@ fun SettingsRoute(
     val context = LocalContext.current
     val appVersion = rememberAppVersion()
     val viewModel = koinViewModel<SettingsViewModel> { parametersOf(appVersion) }
+    val kidsModeViewModel = koinViewModel<KidsModeViewModel>()
+    val kidsMode by kidsModeViewModel.state.collectAsStateWithLifecycle()
 
     val currentSignedOut by rememberUpdatedState(onSignedOut)
     val clipboard = LocalClipboardManager.current
@@ -167,7 +170,16 @@ fun SettingsRoute(
         onConfirmDeleteAccount = viewModel::onConfirmDeleteAccount,
         onDeleteAccountDismissed = viewModel::onDeleteAccountDismissed,
         onDeletePubkyAppChange = viewModel::onDeletePubkyAppChange,
+        kidsModeOn = kidsMode.isOn,
+        onKidsModeToggle = kidsModeViewModel::onToggle,
     )
+    kidsMode.pinEntry?.let { entry ->
+        KidsPinSheet(
+            entry = entry,
+            onPinEntered = kidsModeViewModel::onPinEntered,
+            onDismiss = kidsModeViewModel::onDismiss,
+        )
+    }
 }
 
 @Suppress("LongParameterList", "LongMethod") // One screen; the sections read top-to-bottom.
@@ -200,6 +212,8 @@ private fun SettingsScreen(
     onConfirmDeleteAccount: () -> Unit,
     onDeleteAccountDismissed: () -> Unit,
     onDeletePubkyAppChange: (Boolean) -> Unit,
+    kidsModeOn: Boolean = false,
+    onKidsModeToggle: () -> Unit = {},
 ) {
     val colors = LoopkyTheme.colors
     var showSignOutDialog by remember { mutableStateOf(false) }
@@ -398,6 +412,24 @@ private fun SettingsScreen(
                             modifier = Modifier.testTag("settings_blocked_users"),
                         )
                     }
+                }
+
+                // --- Kids mode section ---
+                // The switch never flips on tap: it raises the PIN sheet, and only a PIN moves it.
+                SettingsSectionLabel(text = stringResource(R.string.settings_section_kids_mode))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(colors.surfaceSecondary),
+                ) {
+                    SettingsSwitchRow(
+                        label = stringResource(R.string.settings_kids_mode_label),
+                        description = stringResource(R.string.settings_kids_mode_description),
+                        checked = kidsModeOn,
+                        onCheckedChange = { onKidsModeToggle() },
+                        testTag = "settings_kids_mode",
+                    )
                 }
 
                 // --- Appearance section ---

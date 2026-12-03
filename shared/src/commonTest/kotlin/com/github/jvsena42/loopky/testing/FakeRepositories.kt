@@ -32,6 +32,7 @@ import com.github.jvsena42.loopky.data.repository.TagRepository
 import com.github.jvsena42.loopky.data.repository.TaggedSubject
 import com.github.jvsena42.loopky.data.storage.AppPreferences
 import com.github.jvsena42.loopky.data.storage.DeckCacheStore
+import com.github.jvsena42.loopky.data.storage.KidsModeStore
 import com.github.jvsena42.loopky.data.storage.NO_BACKUP_REMINDER_DAY
 import com.github.jvsena42.loopky.data.storage.NO_UPDATE_PROMPT_DAY
 import com.github.jvsena42.loopky.data.storage.PendingReview
@@ -1900,5 +1901,20 @@ class FakeStudyProgressStore(private var stored: DailyStudyProgress? = null) : S
         stored = progress
         storedOwner = ownerPubky
         saved.add(progress)
+    }
+}
+
+class FakeKidsModeStore(initial: String? = null) : KidsModeStore {
+    var record: String? = initial
+        private set
+
+    override fun read(): String? = record
+
+    override suspend fun write(record: String) {
+        this.record = record
+    }
+
+    override suspend fun clear() {
+        record = null
     }
 }

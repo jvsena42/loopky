@@ -17,6 +17,7 @@ import com.github.jvsena42.loopky.data.repository.DiscoveryRepository
 import com.github.jvsena42.loopky.data.repository.IdentityRepository
 import com.github.jvsena42.loopky.data.repository.ImportRepository
 import com.github.jvsena42.loopky.data.repository.KeyBackupRepository
+import com.github.jvsena42.loopky.data.repository.KidsModeRepository
 import com.github.jvsena42.loopky.data.repository.MediaRepository
 import com.github.jvsena42.loopky.data.repository.SettingsRepository
 import com.github.jvsena42.loopky.data.repository.SignerRepository
@@ -33,6 +34,7 @@ import com.github.jvsena42.loopky.data.repository.impl.FriendReports
 import com.github.jvsena42.loopky.data.repository.impl.IdentityRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.ImportRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.KeyBackupRepositoryImpl
+import com.github.jvsena42.loopky.data.repository.impl.KidsModeRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.MediaRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.ModeratorFlags
 import com.github.jvsena42.loopky.data.repository.impl.PubkyAppFootprintReader
@@ -81,6 +83,7 @@ import com.github.jvsena42.loopky.presentation.request.DeckRequestViewModel
 import com.github.jvsena42.loopky.presentation.restore.RestoreFileViewModel
 import com.github.jvsena42.loopky.presentation.restore.RestorePhraseViewModel
 import com.github.jvsena42.loopky.presentation.settings.BlockedUsersViewModel
+import com.github.jvsena42.loopky.presentation.settings.KidsModeViewModel
 import com.github.jvsena42.loopky.presentation.settings.SessionsViewModel
 import com.github.jvsena42.loopky.presentation.settings.SettingsViewModel
 import com.github.jvsena42.loopky.presentation.settings.SignInInbox
@@ -157,6 +160,7 @@ fun sharedModule(): Module = module {
             tagRepository = get(),
             eraser = get(),
             localKeyStore = get(),
+            kidsMode = get(),
             decks = get(),
             scope = get(REPOSITORY_SCOPE),
             epochs = get(),
@@ -172,6 +176,7 @@ fun sharedModule(): Module = module {
             servesSocialV1 = { nexus.servesSocialV1() },
         )
     }
+    single<KidsModeRepository> { KidsModeRepositoryImpl(store = get()) }
     single<KeyBackupRepository> { KeyBackupRepositoryImpl(pubky = get(), keyStore = get()) }
     single { SignInInbox() }
     single<SignerRepository> {
@@ -415,8 +420,10 @@ fun sharedModule(): Module = module {
             discoveryRepository = get(),
             appPreferences = get(),
             pubkyEnvironment = get(),
+            kidsMode = get(),
         )
     }
+    viewModel { KidsModeViewModel(kidsMode = get()) }
     viewModel { params ->
         SettingsViewModel(
             identityRepository = get(),
@@ -453,6 +460,7 @@ fun sharedModule(): Module = module {
             discoveryRepository = get(),
             deckRepository = get(),
             pubkyEnvironment = get(),
+            kidsMode = get(),
         )
     }
     viewModel { params ->

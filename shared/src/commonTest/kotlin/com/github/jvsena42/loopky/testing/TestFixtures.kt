@@ -12,11 +12,13 @@ import com.github.jvsena42.loopky.data.pubky.SocialEpochs
 import com.github.jvsena42.loopky.data.repository.CardRepository
 import com.github.jvsena42.loopky.data.repository.DeckRepository
 import com.github.jvsena42.loopky.data.repository.IdentityRepository
+import com.github.jvsena42.loopky.data.repository.KidsModeRepository
 import com.github.jvsena42.loopky.data.repository.MediaRepository
 import com.github.jvsena42.loopky.data.repository.TagRepository
 import com.github.jvsena42.loopky.data.repository.impl.AccountEraser
 import com.github.jvsena42.loopky.data.repository.impl.DeckRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.IdentityRepositoryImpl
+import com.github.jvsena42.loopky.data.repository.impl.KidsModeRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.SocialMigrator
 import com.github.jvsena42.loopky.data.storage.AppPreferences
 import com.github.jvsena42.loopky.data.storage.DeckCacheStore
@@ -255,7 +257,9 @@ internal fun identityRepository(
     scope: CoroutineScope = CoroutineScope(SupervisorJob()),
     epochs: SocialEpochs = SocialEpochs(pubky),
     migrator: SocialMigrator? = null,
+    kidsMode: KidsModeRepository = KidsModeRepositoryImpl(FakeKidsModeStore()),
 ): IdentityRepositoryImpl = IdentityRepositoryImpl(
+    kidsMode = kidsMode,
     epochs = epochs,
     migrator = migrator,
     pubky = pubky,

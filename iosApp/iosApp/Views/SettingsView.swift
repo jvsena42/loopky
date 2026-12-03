@@ -24,6 +24,7 @@ struct SettingsView: View {
     var onOpenAppSettings: () -> Void = {}
     var onOpenBlockedUsers: () -> Void = {}
     var onOpenSessions: () -> Void = {}
+    var onKidsModeToggle: () -> Void = {}
 
     @State private var unsplashKey = ""
     /// The slider's position while dragged; committed on release, so a drag is one write.
@@ -40,6 +41,7 @@ struct SettingsView: View {
             appearanceSection
             languageSection
             sharingSection
+            kidsModeSection
             imageSearchSection
             aboutSection
             dangerSection
@@ -345,6 +347,21 @@ struct SettingsView: View {
             Text("settings_section_sharing")
         } footer: {
             Text("settings_share_on_pubky_description")
+        }
+    }
+
+    /// The switch never moves on a tap: it raises the PIN sheet, and only a PIN moves it.
+    private var kidsModeSection: some View {
+        Section {
+            Toggle(isOn: Binding(get: { state.kidsModeOn }, set: { _ in onKidsModeToggle() })) {
+                Text("settings_kids_mode_label")
+            }
+            .tint(LoopkyColor.accentPrimary)
+            .accessibilityIdentifier("settings_kids_mode")
+        } header: {
+            Text("settings_section_kids_mode")
+        } footer: {
+            Text("settings_kids_mode_description")
         }
     }
 

@@ -34,6 +34,8 @@ struct ProfileView: View {
     private let pubkyPreviewLength = 12
 
     @Environment(\.loopkyWidthClass) private var widthClass
+    /// Every way out to pubky.app is hidden in Kids mode.
+    @Environment(\.kidsMode) private var kidsMode
 
     var body: some View {
         ScrollView {
@@ -106,7 +108,9 @@ struct ProfileView: View {
         // Static text on both lines, so the snapshot an `.alert` takes when it is presented costs
         // nothing here — unlike a prompt whose message has to change while the reader types.
         .alert(Text("profile_avatar_dialog_title"), isPresented: $isExplainingAvatar) {
-            Button("profile_avatar_open_pubky_app", action: onOpenOnPubkyApp)
+            if !kidsMode {
+                Button("profile_avatar_open_pubky_app", action: onOpenOnPubkyApp)
+            }
             Button("profile_avatar_not_now", role: .cancel) {}
         } message: {
             Text("profile_avatar_hint")
@@ -123,7 +127,7 @@ struct ProfileView: View {
             // Never beside the name card — see `ProfileUiState.showAvatarNudge`. Its action opens
             // pubky.app straight away rather than raising the badge's alert: the card is already
             // saying what that alert would.
-            if state.showAvatarNudge { avatarNudge }
+            if state.showAvatarNudge && !kidsMode { avatarNudge }
             Button("profile_edit_profile", action: onEditProfile)
                 .buttonStyle(.loopkySoft)
         }
@@ -196,7 +200,9 @@ struct ProfileView: View {
             stats
             peopleRow
             // Context, not a task, so it sits below the numbers rather than above them.
-            PubkyAppProfileCta(action: onOpenOnPubkyApp)
+            if !kidsMode {
+                PubkyAppProfileCta(action: onOpenOnPubkyApp)
+            }
             // Directly above sign-out, because that is the button that can destroy the key it
             // warns about: signing out of an un-backed-up local key ends the account. Under the
             // hero it was a notice; here it is a last chance.

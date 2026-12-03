@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.github.jvsena42.loopky.R
 import com.github.jvsena42.loopky.ui.components.LoopkyPrimaryButton
 import com.github.jvsena42.loopky.ui.components.LoopkySecondaryButton
+import com.github.jvsena42.loopky.ui.kids.LocalKidsMode
 import com.github.jvsena42.loopky.ui.theme.LoopkyTheme
 
 /**
@@ -125,19 +126,21 @@ fun HomeEmptyActions(
                 .testTag("home_import_deck")
                 .fillMaxWidth(),
         )
-        TextButton(
-            onClick = onRequestDeckClick,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .testTag("home_request_deck"),
-        ) {
-            Text(
-                text = stringResource(R.string.home_request_deck_link),
-                color = colors.accentPrimary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-            )
+        if (!LocalKidsMode.current) {
+            TextButton(
+                onClick = onRequestDeckClick,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .testTag("home_request_deck"),
+            ) {
+                Text(
+                    text = stringResource(R.string.home_request_deck_link),
+                    color = colors.accentPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }

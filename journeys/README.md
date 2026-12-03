@@ -146,6 +146,12 @@ a line when you close it.
   keyboard's action key still checks the answer; Give up needs the keyboard dismissed first.
 - **A phone in landscape cannot type on a card** — at `h411dp` the keyboard leaves the card a
   ~40 px strip. A height problem, not a width-class one.
+- **37 — iOS, the lockout and tablets.** Driven on Android (Bitkit_Phone_API36, staging,
+  2026-12-03): choose/mismatch/confirm, the tabs and selection, both profiles' pubky.app controls,
+  persistence over a relaunch and a reinstall, a wrong PIN, turning off, and sign-out → restore
+  wiping it. Not driven: anything on iOS (written on Linux, never built), the five-miss lockout
+  message (unit tests only), the request-a-deck callouts, a pubky.app link in a description, and
+  the nav rail at expanded width.
 - **CLI:** `card edit` clearing an image and `card check-images`, against staging (#453, #454); a
   write behind a refusing proxy from the macOS binary; a host without AVX2; a
   **failed** remote revoke on `signOut`, which tells the user "Signed out" while the token is live.

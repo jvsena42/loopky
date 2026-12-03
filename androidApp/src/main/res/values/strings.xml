@@ -1209,4 +1209,19 @@
     <string name="community_reply_prompt_dismiss">Not now</string>
     <string name="community_reply_posted">Reply posted</string>
     <string name="community_reply_failed">Couldn’t post the reply. Your deck is published.</string>
+
+    <!-- Kids mode -->
+    <string name="settings_section_kids_mode">KIDS MODE</string>
+    <string name="settings_kids_mode_label">Kids mode</string>
+    <string name="settings_kids_mode_description">Hides Community, deck requests and links to pubky.app on this device. Turning it off needs a PIN.</string>
+    <string name="kids_pin_choose_title">Choose a PIN</string>
+    <string name="kids_pin_choose_body">Four digits. You\'ll need it to turn Kids mode off.</string>
+    <string name="kids_pin_confirm_title">Enter the PIN again</string>
+    <string name="kids_pin_unlock_title">Enter the PIN</string>
+    <string name="kids_pin_unlock_body">Forgot it? Signing out turns Kids mode off. Signing back in needs Pubky Ring or your recovery phrase.</string>
+    <string name="kids_pin_field_label">PIN</string>
+    <string name="kids_pin_cancel">Cancel</string>
+    <string name="kids_pin_error_mismatch">Those PINs didn\'t match. Choose one again.</string>
+    <string name="kids_pin_error_wrong_paused">Wrong PIN. Wait a moment before trying again.</string>
+    <string name="kids_pin_error_failed">Couldn\'t save the PIN. Try again.</string>
 </resources>

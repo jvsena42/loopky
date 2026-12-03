@@ -135,4 +135,12 @@
         <item quantity="one">Continuar conversa (%1$d resposta)</item>
         <item quantity="other">Continuar conversa (%1$d respostas)</item>
     </plurals>
+    <plurals name="kids_pin_error_wrong">
+        <item quantity="one">PIN incorreto. Resta %1$d tentativa.</item>
+        <item quantity="other">PIN incorreto. Restam %1$d tentativas.</item>
+    </plurals>
+    <plurals name="kids_pin_error_locked">
+        <item quantity="one">Tentativas demais. Tente de novo em %1$d minuto.</item>
+        <item quantity="other">Tentativas demais. Tente de novo em %1$d minutos.</item>
+    </plurals>
 </resources>

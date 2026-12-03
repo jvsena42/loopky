@@ -1183,4 +1183,19 @@
     <string name="community_reply_prompt_dismiss">今はしない</string>
     <string name="community_reply_posted">返信を投稿しました</string>
     <string name="community_reply_failed">返信を投稿できませんでした。デッキは公開されています。</string>
+
+    <!-- Kids mode -->
+    <string name="settings_section_kids_mode">キッズモード</string>
+    <string name="settings_kids_mode_label">キッズモード</string>
+    <string name="settings_kids_mode_description">この端末でコミュニティ、デッキのリクエスト、pubky.app へのリンクを非表示にします。オフにするには PIN が必要です。</string>
+    <string name="kids_pin_choose_title">PIN を設定</string>
+    <string name="kids_pin_choose_body">4 桁の数字です。キッズモードをオフにするときに必要です。</string>
+    <string name="kids_pin_confirm_title">もう一度 PIN を入力</string>
+    <string name="kids_pin_unlock_title">PIN を入力</string>
+    <string name="kids_pin_unlock_body">忘れた場合は、サインアウトするとキッズモードがオフになります。再度サインインするには Pubky Ring かリカバリーフレーズが必要です。</string>
+    <string name="kids_pin_field_label">PIN</string>
+    <string name="kids_pin_cancel">キャンセル</string>
+    <string name="kids_pin_error_mismatch">PIN が一致しません。もう一度設定してください。</string>
+    <string name="kids_pin_error_wrong_paused">PIN が違います。しばらく待ってから再度お試しください。</string>
+    <string name="kids_pin_error_failed">PIN を保存できませんでした。もう一度お試しください。</string>
 </resources>

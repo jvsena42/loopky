@@ -17,7 +17,9 @@ import com.github.jvsena42.loopky.data.storage.FilePendingReviewStore
 import com.github.jvsena42.loopky.data.storage.FileSignupTokenStore
 import com.github.jvsena42.loopky.data.storage.FileStudyProgressStore
 import com.github.jvsena42.loopky.data.storage.FileUnsplashKeyStore
+import com.github.jvsena42.loopky.data.storage.InMemoryKidsModeStore
 import com.github.jvsena42.loopky.data.storage.JsonFileStore
+import com.github.jvsena42.loopky.data.storage.KidsModeStore
 import com.github.jvsena42.loopky.data.storage.LocalKeyStore
 import com.github.jvsena42.loopky.data.storage.PendingReviewStore
 import com.github.jvsena42.loopky.data.storage.SecureSessionStore
@@ -105,6 +107,7 @@ fun jvmPlatformModule(
     single<LocalKeyStore> { FileLocalKeyStore(get(SECRETS)) }
     single<SignupTokenStore> { FileSignupTokenStore(get(SECRETS)) }
     single<UnsplashKeyStore> { FileUnsplashKeyStore(get(SECRETS)) }
+    single<KidsModeStore> { InMemoryKidsModeStore() }
     single<AppPreferences> { FileAppPreferences(get(PREFERENCES)) }
     single<PendingReviewStore> { FilePendingReviewStore(get(PREFERENCES)) }
     single<StudyProgressStore> { FileStudyProgressStore(get(PREFERENCES)) }

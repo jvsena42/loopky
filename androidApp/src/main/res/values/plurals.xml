@@ -140,4 +140,12 @@
         <item quantity="one">Continue thread (%1$d reply)</item>
         <item quantity="other">Continue thread (%1$d replies)</item>
     </plurals>
+    <plurals name="kids_pin_error_wrong">
+        <item quantity="one">Wrong PIN. %1$d try left.</item>
+        <item quantity="other">Wrong PIN. %1$d tries left.</item>
+    </plurals>
+    <plurals name="kids_pin_error_locked">
+        <item quantity="one">Too many tries. Try again in %1$d minute.</item>
+        <item quantity="other">Too many tries. Try again in %1$d minutes.</item>
+    </plurals>
 </resources>

@@ -77,6 +77,7 @@ import com.github.jvsena42.loopky.ui.components.ProfileStatsCard
 import com.github.jvsena42.loopky.ui.components.PubkyAppProfileCta
 import com.github.jvsena42.loopky.ui.components.ShareLinkSheetHost
 import com.github.jvsena42.loopky.ui.components.ShareLinkTarget
+import com.github.jvsena42.loopky.ui.kids.LocalKidsMode
 import com.github.jvsena42.loopky.ui.layout.PaneWidth
 import com.github.jvsena42.loopky.ui.layout.StatusBarScrim
 import com.github.jvsena42.loopky.ui.layout.contentPane
@@ -176,6 +177,7 @@ private fun ProfileScreen(
     // file record pubky.app uploads. So the camera badge explains where it is done rather than
     // opening a picker that would have nothing to save into.
     var explainAvatar by rememberSaveable { mutableStateOf(false) }
+    val kidsMode = LocalKidsMode.current
 
     if (explainAvatar) {
         AlertDialog(
@@ -184,14 +186,17 @@ private fun ProfileScreen(
             title = { Text(stringResource(R.string.profile_avatar_dialog_title)) },
             text = { Text(stringResource(R.string.profile_avatar_hint)) },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        explainAvatar = false
-                        onOpenOnPubkyApp()
-                    },
-                    modifier = Modifier.testTag("profile_avatar_open_pubky_app"),
-                ) {
-                    Text(stringResource(R.string.profile_avatar_open_pubky_app))
+                // Kids mode leaves the explanation and takes away the way out to pubky.app.
+                if (!kidsMode) {
+                    TextButton(
+                        onClick = {
+                            explainAvatar = false
+                            onOpenOnPubkyApp()
+                        },
+                        modifier = Modifier.testTag("profile_avatar_open_pubky_app"),
+                    ) {
+                        Text(stringResource(R.string.profile_avatar_open_pubky_app))
+                    }
                 }
             },
             dismissButton = {
@@ -550,7 +555,8 @@ private fun ProfileIdentityPane(
         // Never beside the name card — see [ProfileUiState.showAvatarNudge]. Its action opens
         // pubky.app straight away rather than raising the badge's dialog: the card is already
         // saying what that dialog would.
-        if (state.showAvatarNudge) {
+        // Its one action is pubky.app, so Kids mode has nothing to offer in it.
+        if (state.showAvatarNudge && !LocalKidsMode.current) {
             AvatarNudgeCard(
                 onOpenPubkyApp = onOpenOnPubkyApp,
                 onDismiss = onDismissAvatarNudge,
@@ -660,7 +666,7 @@ private fun ProfileDetailsPane(
         // Below the stats and above sign-out: it explains the button in the action row for the
         // person who does not already know what a Pubky account is, and it is the last thing on
         // the screen rather than the first, because it is context, not a task.
-        PubkyAppProfileCta(onClick = onOpenOnPubkyApp)
+        if (!LocalKidsMode.current) PubkyAppProfileCta(onClick = onOpenOnPubkyApp)
 
         // --- Backup ---
         // Directly above sign-out, because that is the button that can destroy the key it warns

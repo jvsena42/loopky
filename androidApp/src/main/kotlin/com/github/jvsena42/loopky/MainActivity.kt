@@ -29,6 +29,7 @@ import com.github.jvsena42.loopky.presentation.importflow.BulkImportError
 import com.github.jvsena42.loopky.ui.importflow.FileReadException
 import com.github.jvsena42.loopky.ui.importflow.IncomingFile
 import com.github.jvsena42.loopky.ui.importflow.readPickedFile
+import com.github.jvsena42.loopky.ui.kids.ProvideKidsMode
 import com.github.jvsena42.loopky.ui.layout.ProvideWindowSize
 import com.github.jvsena42.loopky.ui.nav.LoopkyNavHost
 import com.github.jvsena42.loopky.ui.nav.PendingOpen
@@ -100,10 +101,12 @@ class MainActivity : ComponentActivity() {
                             .fillMaxSize()
                             .semantics { testTagsAsResourceId = true },
                     ) {
-                        LoopkyNavHost(
-                            pendingOpen = pending,
-                            onPendingOpenHandled = { pendingOpen.value = null },
-                        )
+                        ProvideKidsMode {
+                            LoopkyNavHost(
+                                pendingOpen = pending,
+                                onPendingOpenHandled = { pendingOpen.value = null },
+                            )
+                        }
                         InAppUpdateRoute()
                         // Last, so it covers everything above, the update prompt included.
                         ForceUpdateRoute()

@@ -1133,4 +1133,19 @@
     <string name="community_reply_prompt_dismiss">暂不</string>
     <string name="community_reply_posted">已发布回复</string>
     <string name="community_reply_failed">无法发布回复。你的卡组已发布。</string>
+
+    <!-- Kids mode -->
+    <string name="settings_section_kids_mode">儿童模式</string>
+    <string name="settings_kids_mode_label">儿童模式</string>
+    <string name="settings_kids_mode_description">在此设备上隐藏社区、卡组请求和指向 pubky.app 的链接。关闭时需要输入 PIN。</string>
+    <string name="kids_pin_choose_title">设置 PIN</string>
+    <string name="kids_pin_choose_body">四位数字。关闭儿童模式时需要用到。</string>
+    <string name="kids_pin_confirm_title">再次输入 PIN</string>
+    <string name="kids_pin_unlock_title">输入 PIN</string>
+    <string name="kids_pin_unlock_body">忘记了？退出登录会关闭儿童模式。重新登录需要 Pubky Ring 或你的恢复短语。</string>
+    <string name="kids_pin_field_label">PIN</string>
+    <string name="kids_pin_cancel">取消</string>
+    <string name="kids_pin_error_mismatch">两次输入的 PIN 不一致，请重新设置。</string>
+    <string name="kids_pin_error_wrong_paused">PIN 错误。请稍等片刻再试。</string>
+    <string name="kids_pin_error_failed">无法保存 PIN，请重试。</string>
 </resources>
