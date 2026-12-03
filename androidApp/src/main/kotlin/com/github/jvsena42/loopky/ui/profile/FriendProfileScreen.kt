@@ -79,6 +79,7 @@ import com.github.jvsena42.loopky.ui.components.ShareLinkTarget
 import com.github.jvsena42.loopky.ui.components.SignInPromptDialog
 import com.github.jvsena42.loopky.ui.components.announceReport
 import com.github.jvsena42.loopky.ui.components.errorMessage
+import com.github.jvsena42.loopky.ui.kids.LocalKidsMode
 import com.github.jvsena42.loopky.ui.layout.PaneWidth
 import com.github.jvsena42.loopky.ui.layout.StatusBarScrim
 import com.github.jvsena42.loopky.ui.layout.contentPane
@@ -599,10 +600,12 @@ private fun ProfileActionRow(
             }
         }
 
-        PubkyAppIconButton(
-            onClick = onOpenOnPubkyApp,
-            modifier = Modifier.testTag("friend_profile_pubky_app"),
-        )
+        if (!LocalKidsMode.current) {
+            PubkyAppIconButton(
+                onClick = onOpenOnPubkyApp,
+                modifier = Modifier.testTag("friend_profile_pubky_app"),
+            )
+        }
     }
 }
 
