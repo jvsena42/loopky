@@ -33,6 +33,7 @@
     <action>Tap every remaining unselected chip in turn, tapping it again to drop it, and verify none of them lands on the "No deck carries all of these tags yet" block — that is the promise the narrowed row makes</action>
     <action>Tap the FIRST chosen chip again and verify only that tag is dropped: the other stays selected and the heading returns to a single "Decks tagged “…”"</action>
     <action>Tap the element with resource-id "discover_clear_tag" and verify every chip is deselected, the full topic row returns, and the heading reads "Browse decks"</action>
+    <action>Verify the chips you picked above now lead the row, the last one picked first, ahead of the trending ones. Kill and relaunch the app, open Discover again and verify they still lead: the history is kept on the device, and a chip that was only dropped (tapped while selected) did not move</action>
     <action>If a "People on Loopky" strip is visible (resource-id: discover_people_row), tap the Follow pill on the first person (resource-id: discover_follow) and verify it flips to "Following" immediately</action>
     <action>Pull to refresh and verify the followed person no longer appears in the People strip — suggestions exclude people you already follow</action>
     <action>Note: the People strip is legitimately absent when the only published decks are your own, since suggestions exclude yourself. That is a pass.</action>
