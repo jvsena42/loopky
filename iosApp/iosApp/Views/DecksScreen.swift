@@ -24,7 +24,6 @@ struct DecksScreen: View {
             sort: content?.sort ?? .recent,
             onSortChanged: { viewModel?.onSortChanged(sort: $0) }
         )
-        // Paste goes through `onImportClick` so the draft is reset first; the rest navigate directly.
         .createDeckSheet(
             isPresented: $isCreatingDeck,
             navigation: CreateDeckNavigation(
