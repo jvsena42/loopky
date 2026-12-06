@@ -8,7 +8,7 @@ import Shared
 /// `@State` and is rebuilt in `onAppear` rather than `init`.
 struct HomeScreen: View {
     var onOpenDeck: (String, String?) -> Void = { _, _ in }
-    var onImport: () -> Void = {}
+    var createDeck = CreateDeckNavigation()
     var onDiscover: () -> Void = {}
     var onStartStudy: () -> Void = {}
     var onSignedOut: () -> Void = {}
@@ -19,12 +19,13 @@ struct HomeScreen: View {
     @State private var uiState: HomeUiState?
     @State private var stateSink: FlowEffectSink?
     @State private var effectSink: FlowEffectSink?
+    @State private var isCreatingDeck = false
 
     var body: some View {
         HomeView(
             greetingName: greetingName,
             state: viewState,
-            onImport: { viewModel?.onImportClick() },
+            onCreate: { isCreatingDeck = true },
             onDiscover: { viewModel?.onDiscoverClick() },
             onStartStudy: { viewModel?.onStartStudyClick() },
             onOpenDeck: { viewModel?.onDeckClick(deckId: $0) },
@@ -34,6 +35,7 @@ struct HomeScreen: View {
             onOpenRecap: { viewModel?.onRecapClick() },
             onDismissRecap: { viewModel?.onRecapDismiss() }
         )
+        .createDeckSheet(isPresented: $isCreatingDeck, navigation: createDeck)
         .onAppear { attach() }
         .onDisappear { detach() }
     }
@@ -108,8 +110,6 @@ struct HomeScreen: View {
         guard effectSink == nil else { return }
         effectSink = FlowEffectSink(vm.effects) { effect in
             switch effect {
-            case is HomeEffectNavigateImport:
-                onImport()
             case is HomeEffectNavigateDiscover:
                 onDiscover()
             case is HomeEffectNavigateStartStudy:

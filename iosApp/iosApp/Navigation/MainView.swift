@@ -8,6 +8,7 @@ struct MainView: View {
     var onDeckTap: (String, String?) -> Void = { _, _ in }
     var onImportTap: () -> Void = {}
     var onImportFileTap: () -> Void = {}
+    var onAskAiTap: () -> Void = {}
     var onCreateDeckTap: () -> Void = {}
     var onSignedOut: () -> Void = {}
     var onStartStudy: () -> Void = {}
@@ -27,7 +28,7 @@ struct MainView: View {
     var onSignIn: () -> Void = {}
     var onOpenSessions: () -> Void = {}
     var onOpenCommunityThread: (String) -> Void = { _ in }
-    /// "Make this deck" on a Community request: the Anki + AI import, answering it.
+    /// "Make this deck" on a Community request: the file import, answering it.
     var onMakeDeck: (String) -> Void = { _ in }
 
     /// Search is presented over the tabs rather than pushed: it is a way to reach a screen, not a
@@ -66,6 +67,10 @@ struct MainView: View {
         .navigationBarHidden(true)
     }
 
+    private var createDeck: CreateDeckNavigation {
+        CreateDeckNavigation(onAskAi: onAskAiTap, onImportFile: onImportFileTap, onPaste: onImportTap)
+    }
+
     private var tabs: some View {
         // A native `TabView`, and on the iOS 26 SDK that is already Liquid Glass — the tab bar
         // floats over the content and samples it, so Loopky only tints it and never repaints it.
@@ -80,7 +85,7 @@ struct MainView: View {
             Tab(LoopkyTab.study.title, systemImage: LoopkyTab.study.iconName, value: LoopkyTab.study) {
                 HomeScreen(
                     onOpenDeck: { deckId, author in onDeckTap(deckId, author) },
-                    onImport: onImportFileTap,
+                    createDeck: createDeck,
                     onDiscover: { selectedTab = .discover },
                     onStartStudy: onStartStudy,
                     onSignedOut: onSignedOut,
@@ -94,8 +99,7 @@ struct MainView: View {
             Tab(LoopkyTab.decks.title, systemImage: LoopkyTab.decks.iconName, value: LoopkyTab.decks) {
                 DecksScreen(
                     onDeckTap: { onDeckTap($0, nil) },
-                    onImportTap: onImportTap,
-                    onImportFileTap: onImportFileTap,
+                    createDeck: createDeck,
                     onCreateDeckTap: onCreateDeckTap
                 )
             }

@@ -4,28 +4,34 @@ import Shared
 /// VM-driven wrapper around the presentational `DecksView`.
 struct DecksScreen: View {
     var onDeckTap: (String) -> Void = { _ in }
-    var onImportTap: () -> Void = {}
-    var onImportFileTap: () -> Void = {}
+    var createDeck = CreateDeckNavigation()
     var onCreateDeckTap: () -> Void = {}
 
     @State private var viewModel: DecksLibraryViewModel?
     @State private var uiState: DecksLibraryUiState?
     @State private var stateSink: FlowEffectSink?
     @State private var effectSink: FlowEffectSink?
+    @State private var isCreatingDeck = false
 
     var body: some View {
         DecksView(
             state: viewState,
             onDeckTap: { viewModel?.onDeckClick(deckId: $0) },
-            onImportTap: { viewModel?.onImportClick() },
-            // Straight to the route: file import has no ViewModel step of its own, unlike paste
-            // which goes through `onImportClick` so the draft is reset first.
-            onImportFileTap: onImportFileTap,
+            onCreateTap: { isCreatingDeck = true },
             onCreateDeckTap: { viewModel?.onCreateDeckClick() },
             query: content?.query ?? "",
             onQueryChanged: { viewModel?.onQueryChanged(query: $0) },
             sort: content?.sort ?? .recent,
             onSortChanged: { viewModel?.onSortChanged(sort: $0) }
+        )
+        // Paste goes through `onImportClick` so the draft is reset first; the rest navigate directly.
+        .createDeckSheet(
+            isPresented: $isCreatingDeck,
+            navigation: CreateDeckNavigation(
+                onAskAi: createDeck.onAskAi,
+                onImportFile: createDeck.onImportFile,
+                onPaste: { viewModel?.onImportClick() }
+            )
         )
         .onAppear { attach() }
         .onDisappear { detach() }
@@ -75,7 +81,7 @@ struct DecksScreen: View {
             case let detail as DecksLibraryEffectNavigateDeckDetail:
                 onDeckTap(detail.deckId)
             case is DecksLibraryEffectNavigateImport:
-                onImportTap()
+                createDeck.onPaste()
             case is DecksLibraryEffectNavigateCreateDeck:
                 onCreateDeckTap()
             default:

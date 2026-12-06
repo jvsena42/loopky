@@ -365,10 +365,6 @@ class HomeViewModel(
         viewModelScope.launch { _effects.emit(HomeEffect.NavigateStartStudy) }
     }
 
-    fun onImportClick() {
-        viewModelScope.launch { _effects.emit(HomeEffect.NavigateImport) }
-    }
-
     fun onDiscoverClick() {
         viewModelScope.launch { _effects.emit(HomeEffect.NavigateDiscover) }
     }
@@ -529,7 +525,6 @@ data class RecommendedDeckSummary(
 )
 
 sealed interface HomeEffect {
-    data object NavigateImport : HomeEffect
     data object NavigateDiscover : HomeEffect
 
     /** "See all" over today's decks — the full library, i.e. the Decks tab. */
