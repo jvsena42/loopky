@@ -15,6 +15,9 @@ struct DeckRequestSheet: View {
     /// characters.
     @State private var text = ""
     @FocusState private var isFocused: Bool
+    /// Measured, so the sheet is as tall as what it shows: `.large` left most of it empty, and the
+    /// confirmation is shorter still.
+    @State private var contentHeight: CGFloat = 480
 
     private var lead: String { NSLocalizedString("deck_request_post_lead", comment: "") }
 
@@ -25,7 +28,7 @@ struct DeckRequestSheet: View {
             if uiState?.isSent == true { sent } else { form }
         }
         .background(LoopkyColor.surfaceCard)
-        .presentationDetents([.large])
+        .presentationDetents([.height(contentHeight)])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(uiState?.isPosting == true)
         .onAppear { attach() }
@@ -57,7 +60,10 @@ struct DeckRequestSheet: View {
             .padding(.horizontal, 20)
             .padding(.top, 28)
             .padding(.bottom, 32)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
+        // Scrolls only when the keyboard leaves it less room than its content.
+        .scrollBounceBehavior(.basedOnSize)
         .accessibilityIdentifier("deck_request_sheet")
     }
 
@@ -133,7 +139,9 @@ struct DeckRequestSheet: View {
         .padding(.horizontal, 24)
         .padding(.top, 40)
         .padding(.bottom, 32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        .frame(maxHeight: .infinity, alignment: .top)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("deck_request_sent")
     }
