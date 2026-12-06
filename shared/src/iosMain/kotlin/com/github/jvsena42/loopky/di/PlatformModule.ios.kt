@@ -87,6 +87,7 @@ import com.github.jvsena42.loopky.presentation.profile.FriendProfileViewModel
 import com.github.jvsena42.loopky.presentation.profile.ProfileViewModel
 import com.github.jvsena42.loopky.presentation.recap.RecapViewModel
 import com.github.jvsena42.loopky.presentation.report.ReportViewModel
+import com.github.jvsena42.loopky.presentation.request.DeckRequestViewModel
 import com.github.jvsena42.loopky.presentation.restore.RestoreFileViewModel
 import com.github.jvsena42.loopky.presentation.restore.RestorePhraseViewModel
 import com.github.jvsena42.loopky.presentation.settings.BlockedUsersViewModel
@@ -328,6 +329,8 @@ object IosDependencies {
     fun communityThreadViewModel(uri: String): CommunityThreadViewModel = koin.get { parametersOf(uri) }
 
     fun communityComposerViewModel(): CommunityComposerViewModel = koin.get()
+
+    fun deckRequestViewModel(): DeckRequestViewModel = koin.get()
 
     /** A post's URI as a string: a `PubkyUri` property reaches Swift as an opaque box. */
     fun postUri(post: CommunityPost): String = post.uri.value

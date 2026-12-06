@@ -42,7 +42,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.jvsena42.loopky.R
 import com.github.jvsena42.loopky.domain.model.DeckRequests
 import com.github.jvsena42.loopky.domain.model.ErrorReason
-import com.github.jvsena42.loopky.domain.model.ReservedTags
 import com.github.jvsena42.loopky.presentation.auth.SignInReason
 import com.github.jvsena42.loopky.presentation.request.DeckRequestUiState
 import com.github.jvsena42.loopky.presentation.request.DeckRequestViewModel
@@ -251,7 +250,7 @@ private fun DeckRequestSheetContent(
                 )
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                (DeckRequests.TAGS + ReservedTags.COMMUNITY).forEach { TagChip(tag = it.value) }
+                DeckRequests.previewLabels.forEach { TagChip(tag = it) }
             }
         }
 

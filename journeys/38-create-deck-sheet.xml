@@ -1,0 +1,32 @@
+<journey name="Create your deck — the one entry to every way of making a deck, and Ask your AI">
+  <description>
+    Home's empty state and the Library tab each offer a single "Create your deck" control. It
+    opens a sheet with four rows: Ask your AI, Import from Anki or a file, Paste text, and Ask the
+    community. Each row closes the sheet before it acts. Ask your AI is its own screen, holding the
+    prompt card that used to share the file-import screen.
+
+    Needs a signed-in session (journey 01 or 20). The Home step needs an account with no decks.
+    Run it on Android and on iOS.
+  </description>
+  <actions>
+    <action>On an account with no decks, verify Home shows "home_discover" and, under it, "home_create_deck" reading "Create your deck", and no "Can’t find one? Request a deck" link</action>
+    <action>Tap "home_create_deck" and verify the sheet "create_deck_sheet" titled "Create your deck" with four rows in this order, each with an icon: "create_deck_ask_ai" (Ask your AI), "create_deck_import_file" (Import from Anki or a file), "create_deck_paste" (Paste text), "create_deck_ask_community" (Ask the community)</action>
+    <action>Swipe the sheet down and verify Home is unchanged and nothing opened</action>
+    <action>Open the Library tab and verify one orange "Create your deck" card (resource-id: decks_create_cta) where the paste card and the file link used to be, with no other import control above the deck grid</action>
+    <action>Tap "decks_create_cta", then "create_deck_paste", and verify the sheet is gone and the "Paste cards" screen opens. Go back and verify the Library, not the sheet, is under it</action>
+    <action>Tap "decks_create_cta", then "create_deck_import_file", and verify the "Import file" screen opens with no AI card on it</action>
+    <action>Tap "decks_create_cta", then "create_deck_ask_community", and verify the create sheet closes and the "Request a deck" sheet opens with an empty field (journey 30 covers the rest)</action>
+    <action>Tap "decks_create_cta", then "create_deck_ask_ai", and verify the "Ask your AI" screen opens with a back control (resource-id: ask_ai_back) and the "🤖 Let your AI build the deck" card</action>
+    <action>Verify six idea chips (resource-id: bulk_ai_idea_*), Anime selected, and the request field (resource-id: bulk_ai_request) holding the Naruto request</action>
+    <action>Tap "bulk_ai_idea_series" and verify the request field is replaced with the TV series request; type a few words into it and verify they stick</action>
+    <action>Tap the request field on a phone and verify the keyboard does not cover it, the page still scrolls to "See the full prompt" with the keyboard up, and there is no empty band between the content and the keyboard</action>
+    <action>Tap the element with resource-id "bulk_cli_copy" and verify its label flips to "Copied" for about two seconds, then back</action>
+    <action>Tap "bulk_ai_full_prompt" and verify the prompt (resource-id: bulk_ai_prompt_text) starts "Build me a Loopky flashcard deck with the Loopky CLI.", carries the edited request under "What I want:", and sends the agent to the Loopky plugin's skill with SKILL.md and the install.sh fallback</action>
+    <action>Verify four "Open in" icons (resource-id: bulk_ai_open_claudecode / _codex / _jules / _cursor) with clear gaps between them, and that tapping Claude Code opens claude.ai/code?prompt= with that same prompt URL-encoded</action>
+    <action>On a tablet (medium or expanded width), verify one centred column with the full prompt already open and a "Using Claude Code or Codex?" block listing four plugin commands, EACH in its own row with its own copy button (resource-id: bulk_ai_copy_command) — never two commands in one copyable block, which Add Marketplace refuses as one bad owner/repo (loopky.github.io#19)</action>
+    <action>Edit the request, rotate the tablet between portrait and landscape, and verify the edited request survives</action>
+    <action>Tap "ask_ai_back" and verify the Library is shown</action>
+    <action>KIDS MODE. With Kids mode on, open the sheet from Home and from Library and verify it has three rows, with no "create_deck_ask_community"</action>
+    <action>DARK. With the dark theme verify the sheet rows, their icon tiles and the Library card are legible</action>
+  </actions>
+</journey>

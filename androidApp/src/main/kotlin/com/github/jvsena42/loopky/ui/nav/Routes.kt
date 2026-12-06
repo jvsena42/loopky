@@ -67,6 +67,7 @@ object Routes {
     const val BACKUP_RING = "backup/ring"
 
     const val IMPORT_PASTE = "import/paste"
+    const val IMPORT_ASK_AI = "import/ai"
 
     /** Bulk file import: summary + one confirm, not the swipe queue (spec §5.4). */
     const val IMPORT_BULK = "import/bulk"

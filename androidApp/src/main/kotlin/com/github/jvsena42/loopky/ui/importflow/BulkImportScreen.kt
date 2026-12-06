@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,7 +35,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,9 +63,7 @@ import com.github.jvsena42.loopky.ui.components.LoopkySecondaryButton
 import com.github.jvsena42.loopky.ui.components.bulkImportErrorMessage
 import com.github.jvsena42.loopky.ui.components.bulkImportErrorTitle
 import com.github.jvsena42.loopky.ui.layout.PaneWidth
-import com.github.jvsena42.loopky.ui.layout.WindowWidthClass
 import com.github.jvsena42.loopky.ui.layout.contentPane
-import com.github.jvsena42.loopky.ui.layout.windowWidthClass
 import com.github.jvsena42.loopky.ui.theme.LoopkyTheme
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
@@ -181,21 +177,6 @@ private fun BulkImportScreen(
     val colors = LoopkyTheme.colors
     var showSeparatorSheet by remember { mutableStateOf(false) }
     var showFieldSheet by remember { mutableStateOf(false) }
-    var promptIdea by rememberSaveable { mutableStateOf(PromptIdea.Anime) }
-    var promptRequest by rememberSaveable { mutableStateOf<String?>(null) }
-    val agentPromptCard = @Composable { detailed: Boolean ->
-        AgentPromptCard(
-            idea = promptIdea,
-            request = promptRequest,
-            onIdeaChange = {
-                // Picking an idea replaces whatever was typed, as on the landing page.
-                promptIdea = it
-                promptRequest = null
-            },
-            onRequestChange = { promptRequest = it },
-            detailed = detailed,
-        )
-    }
 
     Scaffold(
         modifier = modifier,
@@ -217,45 +198,18 @@ private fun BulkImportScreen(
             )
         },
     ) { padding ->
-        val paneModifier = Modifier
-            .fillMaxSize()
-            .padding(padding)
-            // Scaffold's padding already holds the navigation bar, which imePadding would count a
-            // second time as a band of empty cream above the keyboard.
-            .consumeWindowInsets(padding)
-        // At expanded width the empty state stands the file import and the AI prompt side by
-        // side, each scrolling on its own: one shared scroll carried the short file pane off
-        // the top and left half the screen blank while the prompt was read.
-        if (state == BulkImportUiState.Idle && windowWidthClass() == WindowWidthClass.Expanded) {
-            Row(
-                modifier = paneModifier.contentPane(PaneWidth.Wide).padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
-            ) {
-                Column(Modifier.weight(1f).imePadding().verticalScroll(rememberScrollState())) {
-                    PickFilePrompt(onPickFile)
-                }
-                Column(Modifier.weight(1f).imePadding().verticalScroll(rememberScrollState())) {
-                    Spacer(Modifier.height(28.dp))
-                    agentPromptCard(true)
-                    Spacer(Modifier.height(24.dp))
-                }
-            }
-            return@Scaffold
-        }
         Column(
-            modifier = paneModifier
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
                 .contentPane(PaneWidth.Reading)
                 .padding(horizontal = 20.dp)
-                // The AI request field sits near the bottom: without this the scroll container
-                // keeps its full height behind the keyboard and the field cannot be scrolled clear.
-                .imePadding()
                 .verticalScroll(rememberScrollState()),
         ) {
             when (state) {
                 BulkImportUiState.Idle -> {
                     PickFilePrompt(onPickFile)
-                    Spacer(Modifier.height(28.dp))
-                    agentPromptCard(windowWidthClass() != WindowWidthClass.Compact)
                     Spacer(Modifier.height(24.dp))
                 }
                 BulkImportUiState.Reading -> BusyIndicator(stringResource(R.string.bulk_reading))
