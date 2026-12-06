@@ -96,8 +96,10 @@ a line when you close it.
   driven: confirming the Pubky post (`recap_post_confirm`), the empty state, the failed-read
   error, TalkBack, and a real `Pixel_Tablet` (the wide layout was reached with `wm density 240`
   on a phone AVD). **All of 29 on iOS**: that half has never been built.
-- **30 — all of it.** Built and unit-tested, never driven on a device: no step of the deck-request
-  sheet has run on Android, and the iOS half does not exist yet.
+- **30 — most of it.** On iOS (iPhone 17e, staging, 2026-12-06) a request was typed, previewed
+  with its three labels, posted, confirmed and seen in Community, then deleted. On Android only
+  the sheet opening from "Ask the community" has run. Not driven anywhere: the search, topic and
+  Discover-foot entry points, the sign-in-link refusal, offline, guest, tablet and dark.
 - **35 — iPad, and the error paths.** Driven on 2026-12-02 against production (staging was
   down) with debug builds pointed at it: Android pt-BR at phone/medium/expanded widths, iOS on an
   English iPhone Air. Order matched the indexer's counts on both. No iPad size class, and nothing
@@ -152,6 +154,12 @@ a line when you close it.
   wiping it. Not driven: anything on iOS (written on Linux, never built), the five-miss lockout
   message (unit tests only), the request-a-deck callouts, a pubky.app link in a description, and
   the nav rail at expanded width.
+- **38 — Kids mode, dark, and Android's Home.** Driven on 2026-12-06: Android (Pixel_9, staging)
+  through Library — the four rows, each destination, back to Library, and the sheet at expanded
+  width; iOS through Library on iPhone 17e and Home's empty state on the iPad Pro 11-inch. Not
+  driven: the three-row sheet in Kids mode, the dark theme, Android's Home empty state (the test
+  account owns a deck), the keyboard over the request field, and the edited request surviving a
+  rotation.
 - **CLI:** `card edit` clearing an image and `card check-images`, against staging (#453, #454); a
   write behind a refusing proxy from the macOS binary; a host without AVX2; a
   **failed** remote revoke on `signOut`, which tells the user "Signed out" while the token is live.
