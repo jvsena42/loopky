@@ -14,7 +14,7 @@
   <actions>
     <action>Set the device (or the app) to Português (Brasil). Sign in on an account with no decks and open the Study tab. Verify the "No decks yet" card shows while the ranking runs, then is replaced by "home_recommended" under the greeting, titled "Baralhos populares para começar", with deck tiles ("home_recommended_deck_{id}") and NO "No decks yet" card</action>
     <action>Verify the decks tagged "portuguese" come first, ordered by follower count, highest first. Each tile's caption reads "N seguidor"/"N seguidores"; a deck nobody follows shows the card count alone, with no dangling "·"</action>
-    <action>Verify "home_discover", "home_import_deck" and "home_request_deck" are still there, below the grid, and the screen scrolls to them</action>
+    <action>Verify "home_discover" and "home_create_deck" are still there, below the grid, and the screen scrolls to them</action>
     <action>Tap a tile and verify deck detail opens on that deck, with Follow, even though its author is a stranger. Follow it, go back, and verify the Study tab now shows Today's decks rather than the recommendations</action>
     <action>Unfollow it again. Pull to refresh on the Study tab and verify the recommendations come back at once, without the "No decks yet" card in between (they are kept for the session)</action>
     <action>Switch the device to a language with no tagged decks on the network and relaunch. Verify the grid is the network's most-followed decks instead, in follower order</action>

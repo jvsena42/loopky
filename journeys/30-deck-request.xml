@@ -2,7 +2,7 @@
   <description>
     A reader with nothing to study can post a request to their pubky.app feed, labelled "loopky"
     and "deck-request" (Architecture.md §7.7 point 5b). One sheet behind four entry points: the
-    empty Home, a search with no deck matches, a topic with no decks, and the foot of Discover once
+    "Create your deck" sheet, a search with no deck matches, a topic with no decks, and the foot of Discover once
     browse has no more pages. Each prefills what came up empty.
 
     Needs a signed-in session (journey 01 or 20) on an account with NO decks, owned or followed,
@@ -10,10 +10,10 @@
     Requests are public posts: use a staging account, and delete what you post afterwards.
   </description>
   <actions>
-    <action>On an account with no decks, verify Home shows "home_discover", "home_import_deck" ("Import from Anki or ask your AI") and, under them, "home_request_deck" reading "Can’t find one? Request a deck"</action>
-    <action>Tap "home_request_deck" and verify a sheet "deck_request_sheet" titled "Request a deck" opens with an EMPTY "deck_request_input", a "0/280" counter, and "deck_request_submit" disabled</action>
+    <action>On an account with no decks, verify Home shows "home_discover" and "home_create_deck" ("Create your deck"), and no "home_request_deck" link under them</action>
+    <action>Tap "home_create_deck", then "create_deck_ask_community", and verify the first sheet closes and a sheet "deck_request_sheet" titled "Request a deck" opens with an EMPTY "deck_request_input", a "0/280" counter, and "deck_request_submit" disabled</action>
     <action>Type "ab" and verify "deck_request_submit" is still disabled. Type "Japanese hiragana for beginners" instead and verify it enables, the counter follows, and "deck_request_preview" reads "I’d love a Loopky deck about:", a blank line, then exactly what was typed, with "loopky" and "deck-request" chips under it</action>
-    <action>Tap "deck_request_submit" and verify a spinner, then "deck_request_sent" reading "Request posted". Tap "deck_request_done" and verify the sheet closes on Home</action>
+    <action>Tap "deck_request_submit" and verify a spinner, then "deck_request_sent" reading "Request posted". Tap "deck_request_done" and verify the sheet closes on Home. On iOS, repeat these steps from Home and from Library ("decks_create_cta"): the iOS sheet is a port, and its preview chips are read from the same shared list</action>
     <action>Verify the post is on the account's pubky.app feed with both tags, and listed by the indexer under /v0/search/posts/by_tag/deck-request</action>
     <action>Open Discover and type a query no deck matches (e.g. "zzqx hiragana") into "search_input". Verify "search_empty" and, under it, "search_request_deck". Tap its button "deck_request_cta" and verify the sheet opens OVER the search results with the query already in "deck_request_input"</action>
     <action>Swipe the sheet down and verify nothing was posted and the search results are still there</action>
