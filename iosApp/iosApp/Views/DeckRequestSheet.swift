@@ -19,7 +19,9 @@ struct DeckRequestSheet: View {
     private var lead: String { NSLocalizedString("deck_request_post_lead", comment: "") }
 
     var body: some View {
-        Group {
+        // One container, not a `Group`: a Group hands these lifecycle hooks to each branch, so the
+        // switch to the confirmation would detach the view model and start a fresh, empty one.
+        ZStack {
             if uiState?.isSent == true { sent } else { form }
         }
         .background(LoopkyColor.surfaceCard)
@@ -56,6 +58,7 @@ struct DeckRequestSheet: View {
             .padding(.top, 28)
             .padding(.bottom, 32)
         }
+        .accessibilityIdentifier("deck_request_sheet")
     }
 
     private var editor: some View {

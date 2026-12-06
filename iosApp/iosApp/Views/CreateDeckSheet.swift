@@ -36,6 +36,8 @@ struct CreateDeckSheet: View {
         .padding(.bottom, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(LoopkyColor.surfaceCard)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("create_deck_sheet")
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
     }

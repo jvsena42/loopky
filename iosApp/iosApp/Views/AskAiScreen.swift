@@ -35,7 +35,7 @@ struct AskAiScreen: View {
                     .foregroundStyle(LoopkyColor.accentPrimary)
                     .frame(width: 44, height: 44, alignment: .leading)
             }
-            .accessibilityLabel(Text("bulk_cancel"))
+            .accessibilityLabel(Text("publish_back"))
             .accessibilityIdentifier("ask_ai_back")
             Spacer()
             Text("create_deck_ask_ai")

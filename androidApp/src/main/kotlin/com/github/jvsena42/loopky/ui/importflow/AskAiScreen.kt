@@ -52,7 +52,7 @@ internal fun AskAiScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("ask_ai_back")) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.bulk_cancel),
+                            contentDescription = stringResource(R.string.publish_back),
                             tint = colors.foregroundPrimary,
                         )
                     }
