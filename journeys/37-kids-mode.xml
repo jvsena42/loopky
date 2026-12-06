@@ -14,7 +14,7 @@
     <action>Go back to the tabs and verify tab_community is gone and the Profile tab is still the selected one — not its neighbour</action>
     <action>On Profile verify there is no "You're on pubky.app too" card (resource-id: profile_pubky_app_cta) and no "How about a photo?" card; tap the camera badge (profile_edit_avatar) and verify the dialog has only "Not now", no "Open pubky.app"</action>
     <action>Open someone else's profile (Discover → a deck → its author) and verify there is no pubky.app button (resource-id: friend_profile_pubky_app)</action>
-    <action>Android: on Home with no decks, or Discover with a tag that has no decks, verify no "Request a deck" control (home_request_deck, discover_request_deck, search_request_deck). A deck description with a pubky.app link shows it as plain, untappable text</action>
+    <action>On Home ("home_create_deck") and Library ("decks_create_cta"), verify the "Create your deck" sheet has no "create_deck_ask_community" row; on Discover with a tag that has no decks, verify no "Request a deck" control (discover_request_deck, search_request_deck). A deck description with a pubky.app link shows it as plain, untappable text</action>
     <action>Force-stop and relaunch the app and verify Kids mode is still on (no tab_community)</action>
     <action>Back in Settings tap the switch: verify the sheet reads "Enter the PIN" with the "Forgot it? Signing out turns Kids mode off…" line. Type 0000 and verify "Wrong PIN. 4 tries left." with the keyboard still up and the field empty</action>
     <action>Type 2468 and verify the sheet closes, the switch reads off, and the tabs show tab_community again with Profile still selected</action>

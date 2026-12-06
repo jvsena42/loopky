@@ -27,17 +27,17 @@
     <string name="home_checking_due">Đang kiểm tra thẻ cần ôn…</string>
     <string name="home_empty_title">Chưa có bộ thẻ nào</string>
     <string name="home_empty_subtitle">Tìm một bộ thẻ để học, hoặc tự tạo bộ của bạn.</string>
-    <string name="home_import_or_ask_ai">Nhập từ Anki hoặc nhờ AI của bạn</string>
     <string name="home_discover_decks">Khám phá bộ thẻ</string>
     <string name="home_recommended_title">Bộ thẻ phổ biến để bắt đầu</string>
 
     <!-- Decks library -->
     <string name="decks_title">Bộ thẻ của bạn</string>
     <string name="decks_search">Tìm kiếm</string>
-    <string name="decks_paste_cta_title">Dán để nhập</string>
-    <string name="decks_paste_cta_subtitle">Biến mọi danh sách thành bộ thẻ</string>
-    <string name="decks_paste_cta_go">Bắt đầu</string>
     <string name="decks_import_file_cta">Nhập từ Anki hoặc từ tệp</string>
+    <string name="create_deck_cta">Tạo bộ thẻ của bạn</string>
+    <string name="create_deck_ask_ai">Nhờ AI của bạn</string>
+    <string name="create_deck_paste">Dán văn bản</string>
+    <string name="create_deck_ask_community">Nhờ cộng đồng</string>
     <string name="decks_library_count">Thư viện · %1$d</string>
     <string name="decks_recent">Gần đây</string>
     <string name="decks_empty_title">Chưa có bộ thẻ nào</string>
@@ -1104,7 +1104,6 @@
     <string name="deck_request_done">Xong</string>
     <string name="sign_in_prompt_request_deck_title">Yêu cầu bộ thẻ</string>
     <string name="sign_in_prompt_request_deck_body">Yêu cầu được đăng từ tài khoản của chính bạn để người tạo bộ thẻ biết ai đang hỏi. Cần có tài khoản, nhưng không cần email.</string>
-    <string name="home_request_deck_link">Không tìm thấy? Yêu cầu bộ thẻ</string>
 
     <!-- Report (#577) -->
     <string name="report_action">Báo cáo</string>

@@ -9,7 +9,7 @@ import Shared
 struct HomeView: View {
     var greetingName: String = "there"
     var state: HomeViewState = .empty(HomeEmptyData())
-    var onImport: () -> Void = {}
+    var onCreate: () -> Void = {}
     var onDiscover: () -> Void = {}
     var onStartStudy: () -> Void = {}
     var onOpenDeck: (String) -> Void = { _ in }
@@ -101,14 +101,14 @@ struct HomeView: View {
         // The empty card stands in while the ranking runs and when it finds nothing.
         if empty.recommendations.isEmpty {
             EmptyStateCard()
-            HomeCtaButtons(onImport: onImport, onDiscover: onDiscover)
+            HomeCtaButtons(onCreate: onCreate, onDiscover: onDiscover)
         } else {
             RecommendedDecksSection(
                 decks: empty.recommendations,
                 columns: deckGridColumns(widthClass),
                 onOpenDeck: onOpenRecommendedDeck
             )
-            HomeCtaButtons(onImport: onImport, onDiscover: onDiscover)
+            HomeCtaButtons(onCreate: onCreate, onDiscover: onDiscover)
                 .frame(maxWidth: PaneWidth.focused)
                 .frame(maxWidth: .infinity)
         }

@@ -9,7 +9,7 @@
     it. Requires a signed-in session (journey 01).
   </description>
   <actions>
-    <action>Tap the element with resource-id "tab_decks" and then the element with resource-id "decks_paste_cta"</action>
+    <action>Tap the element with resource-id "tab_decks", then "decks_create_cta", then "create_deck_paste" in the sheet</action>
     <action>Type the following two lines into the field with resource-id "paste_input": "sol - sun", "luna - moon"</action>
     <action>Tap the element with resource-id "paste_next"</action>
     <action>Tap the element with resource-id "triage_edit", then tap the element with resource-id "triage_edit_front_image_add"</action>

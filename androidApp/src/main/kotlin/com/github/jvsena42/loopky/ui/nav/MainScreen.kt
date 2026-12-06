@@ -30,6 +30,7 @@ import com.github.jvsena42.loopky.ui.community.CommunityRoute
 import com.github.jvsena42.loopky.ui.decks.DecksRoute
 import com.github.jvsena42.loopky.ui.discover.DiscoverRoute
 import com.github.jvsena42.loopky.ui.home.HomeRoute
+import com.github.jvsena42.loopky.ui.importflow.CreateDeckNavigation
 import com.github.jvsena42.loopky.ui.kids.LocalKidsMode
 import com.github.jvsena42.loopky.ui.layout.screenEdges
 import com.github.jvsena42.loopky.ui.layout.windowWidthClass
@@ -53,6 +54,7 @@ fun MainScreen(
     onNavigateCreateDeck: () -> Unit = {},
     onNavigateImport: () -> Unit = {},
     onNavigateImportFile: () -> Unit = {},
+    onNavigateAskAi: () -> Unit = {},
     onNavigateStudy: (String?) -> Unit = {},
     onNavigateProfile: (String) -> Unit = {},
     onNavigateSettings: () -> Unit = {},
@@ -60,7 +62,7 @@ fun MainScreen(
     onNavigateFollows: (pubky: String, source: FollowSource) -> Unit = { _, _ -> },
     onNavigateRecap: (year: Int) -> Unit = {},
     onNavigateCommunityThread: (uri: String) -> Unit = {},
-    /** "Make this deck" on a Community request: the Anki + AI import, answering it. */
+    /** "Make this deck" on a Community request: the file import, answering it. */
     onNavigateMakeDeck: (request: String) -> Unit = {},
     /** Opens the backup menu, from Profile's card or the daily reminder sheet. */
     onBackUpNow: () -> Unit = {},
@@ -148,7 +150,11 @@ fun MainScreen(
                     LoopkyTab.STUDY -> HomeRoute(
                         // The author travels with the id so a followed deck resolves on a cold cache.
                         onOpenDeck = onNavigateDeckDetail,
-                        onImport = onNavigateImportFile,
+                        createDeck = CreateDeckNavigation(
+                            onAskAi = onNavigateAskAi,
+                            onImportFile = onNavigateImportFile,
+                            onPaste = onNavigateImport,
+                        ),
                         onDiscover = {
                             onTabSelected(LoopkyTab.DISCOVER)
                         },
@@ -161,8 +167,11 @@ fun MainScreen(
                     )
                     LoopkyTab.DECKS -> DecksRoute(
                         onDeckClick = onNavigateDeckDetail,
-                        onImportClick = onNavigateImport,
-                        onImportFileClick = onNavigateImportFile,
+                        createDeck = CreateDeckNavigation(
+                            onAskAi = onNavigateAskAi,
+                            onImportFile = onNavigateImportFile,
+                            onPaste = onNavigateImport,
+                        ),
                         onCreateDeckClick = onNavigateCreateDeck,
                     )
                     LoopkyTab.DISCOVER -> DiscoverRoute(

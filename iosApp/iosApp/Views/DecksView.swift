@@ -23,8 +23,7 @@ struct DeckTileData: Identifiable {
 struct DecksView: View {
     var state: DecksViewState = .loading
     var onDeckTap: (String) -> Void = { _ in }
-    var onImportTap: () -> Void = {}
-    var onImportFileTap: () -> Void = {}
+    var onCreateTap: () -> Void = {}
     var onCreateDeckTap: () -> Void = {}
     /// Filtering and sorting run over the already-loaded list in the shared ViewModel — the
     /// library is small and Pubky has no query API, so there is nothing to gain from a round trip.
@@ -48,29 +47,23 @@ struct DecksView: View {
                 }
                 searchField
 
-                // Paste CTA
-                Button(action: onImportTap) {
+                Button(action: onCreateTap) {
                     HStack(spacing: 12) {
                         ZStack {
                             RoundedRectangle(cornerRadius: 14)
                                 .fill(Color.white.opacity(0.2))
                                 .frame(width: 44, height: 44)
-                            Image(systemName: "doc.on.clipboard")
-                                .font(.system(size: 20))
-                                .foregroundColor(.white)
+                            Image(systemName: "plus")
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundColor(LoopkyColor.foregroundOnAccent)
                         }
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("decks_paste_cta_title")
-                                .font(.system(size: 18, weight: .bold))
-                                .foregroundColor(.white)
-                            Text("decks_paste_cta_subtitle")
-                                .font(.system(size: 13))
-                                .foregroundColor(.white.opacity(0.8))
-                        }
+                        Text("create_deck_cta")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundColor(LoopkyColor.foregroundOnAccent)
                         Spacer()
-                        Image(systemName: "arrow.right")
+                        Image(systemName: "chevron.right")
                             .font(.system(size: 18, weight: .semibold))
-                            .foregroundColor(.white)
+                            .foregroundColor(LoopkyColor.foregroundOnAccent)
                     }
                     .padding(22)
                     .background(
@@ -80,23 +73,7 @@ struct DecksView: View {
                     .shadow(color: LoopkyColor.shadowAccent, radius: 32, x: 0, y: 12)
                 }
                 .buttonStyle(.plain)
-
-                // Deliberately quieter than the paste CTA: pasting is the v1 primary flow, and a
-                // file import is the path for people arriving from Anki.
-                Button(action: onImportFileTap) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "doc.badge.plus").font(.system(size: 14))
-                        Text("decks_import_file_cta").font(.system(size: 14, weight: .semibold))
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
-                    }
-                    .foregroundStyle(LoopkyColor.accentPrimary)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 14)
-                    .background(RoundedRectangle(cornerRadius: 18).fill(LoopkyColor.accentPrimarySoft))
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("decks_import_file")
+                .accessibilityIdentifier("decks_create_cta")
 
                 switch state {
                 case .loading:

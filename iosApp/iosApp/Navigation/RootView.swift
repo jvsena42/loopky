@@ -8,7 +8,8 @@ enum DeckRoute: Hashable, Identifiable {
     case editCard(String, String)
     case importPaste
     case importBulk(URL?)
-    /// The Anki + AI import answering a Community deck request, by the request's URI.
+    case importAskAi
+    /// The file import answering a Community deck request, by the request's URI.
     case makeDeck(String)
     case communityThread(String)
     case importTriage
@@ -34,6 +35,7 @@ enum DeckRoute: Hashable, Identifiable {
         case .editCard(let deckId, let cardId): return "edit-\(deckId)-\(cardId)"
         case .importPaste: return "import-paste"
         case .importBulk(let url): return "import-bulk-\(url?.lastPathComponent ?? "picker")"
+        case .importAskAi: return "import-ask-ai"
         case .makeDeck(let request): return "make-deck-\(request)"
         case .communityThread(let uri): return "community-thread-\(uri)"
         case .importTriage: return "import-triage"
@@ -132,6 +134,7 @@ struct RootView: View {
                 onDeckTap: { deckId, author in deckPath.append(.detail(deckId, author)) },
                 onImportTap: { deckPath.append(.importPaste) },
                 onImportFileTap: { deckPath.append(.importBulk(nil)) },
+                onAskAiTap: { deckPath.append(.importAskAi) },
                 onCreateDeckTap: { deckPath.append(.editorNew) },
                 onSignedOut: { signOut() },
                 onStartStudy: { deckPath.append(.study(nil)) },
@@ -191,23 +194,9 @@ struct RootView: View {
             )
         case .editCard(let deckId, let cardId):
             EditCardScreen(deckId: deckId, cardId: cardId, onBack: { popDeck() })
-        case .importPaste:
-            PasteScreen(
-                onCancel: { popDeck() },
-                onNext: { deckPath.append(.importTriage) }
-            )
-        case .importBulk(let incoming):
-            BulkImportScreen(
-                incomingFile: incoming,
-                onCancel: { popDeck() },
-                onContinue: { deckPath.append(.importTriage) }
-            )
-        case .makeDeck(let request):
-            BulkImportScreen(
-                answering: request,
-                onCancel: { popDeck() },
-                onContinue: { deckPath.append(.importTriage) }
-            )
+        case .importPaste, .importBulk, .importAskAi, .makeDeck, .importTriage, .importTriageEditCard,
+             .importPublish:
+            importDestination(route)
         case .communityThread(let uri):
             CommunityThreadScreen(
                 uri: uri,
@@ -219,16 +208,6 @@ struct RootView: View {
                 ),
                 onBack: { popDeck() }
             )
-        case .importTriage:
-            TriageScreen(
-                onBack: { popDeck() },
-                onPublish: { deckPath.append(.importPublish) },
-                onEditCard: { rowIndex in deckPath.append(.importTriageEditCard(rowIndex)) }
-            )
-        case .importTriageEditCard(let rowIndex):
-            // Triage re-reads the draft in its `onAppear`, so popping back is all the editor has
-            // to do for its change to show.
-            TriageEditCardScreen(rowIndex: rowIndex, onBack: { popDeck() })
         case .friendProfile(let pubky):
             FriendProfileScreen(
                 pubky: pubky,
@@ -280,6 +259,42 @@ struct RootView: View {
                     pushOrPopTo(deckId.map { .detail($0, nil) })
                 }
             )
+        }
+    }
+
+    /// The deck-making flows, split from `deckDestination` to keep both under the complexity limit.
+    @ViewBuilder
+    private func importDestination(_ route: DeckRoute) -> some View {
+        switch route {
+        case .importPaste:
+            PasteScreen(
+                onCancel: { popDeck() },
+                onNext: { deckPath.append(.importTriage) }
+            )
+        case .importBulk(let incoming):
+            BulkImportScreen(
+                incomingFile: incoming,
+                onCancel: { popDeck() },
+                onContinue: { deckPath.append(.importTriage) }
+            )
+        case .importAskAi:
+            AskAiScreen(onBack: { popDeck() })
+        case .makeDeck(let request):
+            BulkImportScreen(
+                answering: request,
+                onCancel: { popDeck() },
+                onContinue: { deckPath.append(.importTriage) }
+            )
+        case .importTriage:
+            TriageScreen(
+                onBack: { popDeck() },
+                onPublish: { deckPath.append(.importPublish) },
+                onEditCard: { rowIndex in deckPath.append(.importTriageEditCard(rowIndex)) }
+            )
+        case .importTriageEditCard(let rowIndex):
+            // Triage re-reads the draft in its `onAppear`, so popping back is all the editor has
+            // to do for its change to show.
+            TriageEditCardScreen(rowIndex: rowIndex, onBack: { popDeck() })
         case .importPublish:
             PublishDeckScreen(
                 onBack: { popDeck() },
@@ -288,6 +303,8 @@ struct RootView: View {
                 onPublished: { deckId in deckPath = [.detail(deckId, nil)] },
                 onSignedOut: { signOut() }
             )
+        default:
+            EmptyView()
         }
     }
 

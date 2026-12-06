@@ -20,7 +20,7 @@
   <actions>
     <action>Launch the Loopky app and verify the Home screen is shown</action>
     <action>Tap the element with resource-id "tab_decks" in the bottom tab bar</action>
-    <action>Tap the element with resource-id "decks_paste_cta"</action>
+    <action>Tap the element with resource-id "decks_create_cta", then "create_deck_paste" in the sheet</action>
     <action>Type the following two lines into the field with resource-id "paste_input": "sol,sun", "luna,moon"</action>
     <action>Tap the element with resource-id "paste_next"</action>
     <action>Tap the element with resource-id "triage_keep" twice to keep both cards and advance to Publish</action>
