@@ -134,6 +134,7 @@ struct DeckRequestSheet: View {
         .padding(.top, 40)
         .padding(.bottom, 32)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("deck_request_sent")
     }
 
