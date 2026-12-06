@@ -16,6 +16,8 @@ struct CreateDeckSheet: View {
     var onPick: (CreateDeckOption) -> Void
 
     @Environment(\.kidsMode) private var kidsMode
+    /// Measured, so the sheet is as tall as its rows: `.medium` left half of it empty.
+    @State private var contentHeight: CGFloat = 360
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -34,11 +36,13 @@ struct CreateDeckSheet: View {
         .padding(.horizontal, 20)
         .padding(.top, 28)
         .padding(.bottom, 20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, alignment: .top)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(LoopkyColor.surfaceCard)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("create_deck_sheet")
-        .presentationDetents([.medium])
+        .presentationDetents([.height(contentHeight)])
         .presentationDragIndicator(.visible)
     }
 
