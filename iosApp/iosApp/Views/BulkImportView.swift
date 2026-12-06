@@ -9,40 +9,10 @@ struct BulkImportView: View {
     var onConfirm: () -> Void = {}
     var onCancel: () -> Void = {}
 
-    @Environment(\.loopkyWidthClass) private var widthClass
-    // Held here rather than in the card, which moves between layouts as an iPad rotates.
-    @State private var promptIdea: PromptIdea = .anime
-    @State private var promptRequest = PromptIdea.anime.request
-
     var body: some View {
-        Group {
-            if state.phase == .idle && widthClass.isExpanded {
-                twoPaneIdle
-            } else {
-                singleColumn
-            }
-        }
-        .loopkyScreenBackground()
-        .navigationBarHidden(true)
-    }
-
-    /// The file import and the AI prompt side by side, each scrolling on its own: one shared
-    /// scroll would carry the short file pane off the top and leave half the screen blank.
-    private var twoPaneIdle: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            header
-            HStack(alignment: .top, spacing: 28) {
-                ScrollView { formats.padding(.bottom, 40) }
-                ScrollView {
-                    agentPromptCard(detailed: true)
-                        .padding(.top, 20)
-                        .padding(.bottom, 40)
-                }
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .contentPane(PaneWidth.wide)
+        singleColumn
+            .loopkyScreenBackground()
+            .navigationBarHidden(true)
     }
 
     private var singleColumn: some View {
@@ -52,7 +22,6 @@ struct BulkImportView: View {
                 switch state.phase {
                 case .idle:
                     formats
-                    agentPromptCard(detailed: widthClass.isAtLeastMedium)
                 case .reading, .parsing: progress
                 case .failed: failure
                 case .ready: ready
@@ -65,11 +34,6 @@ struct BulkImportView: View {
             // still reaches both edges of an iPad and only the content inside is bounded.
             .contentPane()
         }
-    }
-
-    private func agentPromptCard(detailed: Bool) -> some View {
-        AgentPromptCard(idea: $promptIdea, request: $promptRequest, detailed: detailed)
-            .padding(.top, 10)
     }
 
     private var importLabel: String {
