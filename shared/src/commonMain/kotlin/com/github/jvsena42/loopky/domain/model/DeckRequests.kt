@@ -32,6 +32,9 @@ object DeckRequests {
      */
     fun compose(lead: String, request: String): String = "${lead.trim()}$LEAD_SEPARATOR${request.trim()}"
 
+    /** The labels a request is posted under, as its preview shows them. */
+    val previewLabels: List<String> get() = (TAGS + ReservedTags.COMMUNITY).map { it.value }
+
     /** What splits the localized lead from the request in [compose]. */
     const val LEAD_SEPARATOR = "\n\n"
 }
