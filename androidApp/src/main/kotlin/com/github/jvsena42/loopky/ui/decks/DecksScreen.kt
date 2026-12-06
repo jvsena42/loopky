@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
@@ -62,12 +63,16 @@ import com.github.jvsena42.loopky.ui.components.LoopkyErrorBlock
 import com.github.jvsena42.loopky.ui.components.LoopkyLoadingBlock
 import com.github.jvsena42.loopky.ui.components.LoopkyPrimaryButton
 import com.github.jvsena42.loopky.ui.components.LoopkyPullToRefreshBox
+import com.github.jvsena42.loopky.ui.importflow.CreateDeckNavigation
+import com.github.jvsena42.loopky.ui.importflow.CreateDeckSheet
 import com.github.jvsena42.loopky.ui.layout.PaneWidth
 import com.github.jvsena42.loopky.ui.layout.StatusBarScrim
 import com.github.jvsena42.loopky.ui.layout.contentPane
 import com.github.jvsena42.loopky.ui.layout.deckGridColumns
 import com.github.jvsena42.loopky.ui.layout.screenSides
 import com.github.jvsena42.loopky.ui.layout.screenTopBottom
+import com.github.jvsena42.loopky.ui.request.DeckRequestHost
+import com.github.jvsena42.loopky.ui.request.rememberDeckRequestLauncher
 import com.github.jvsena42.loopky.ui.theme.LoopkyTheme
 import com.github.jvsena42.loopky.ui.util.label
 import kotlinx.coroutines.flow.collectLatest
@@ -76,14 +81,13 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun DecksRoute(
     onDeckClick: (String, String?) -> Unit = { _, _ -> },
-    onImportClick: () -> Unit = {},
-    onImportFileClick: () -> Unit = {},
+    createDeck: CreateDeckNavigation = CreateDeckNavigation(),
     onCreateDeckClick: () -> Unit = {},
 ) {
     val viewModel = koinViewModel<DecksLibraryViewModel>()
 
     val currentDeckClick by rememberUpdatedState(onDeckClick)
-    val currentImportClick by rememberUpdatedState(onImportClick)
+    val currentPaste by rememberUpdatedState(createDeck.onPaste)
     val currentCreateDeckClick by rememberUpdatedState(onCreateDeckClick)
 
     LaunchedEffect(viewModel) {
@@ -91,20 +95,28 @@ fun DecksRoute(
             when (effect) {
                 is DecksLibraryEffect.NavigateDeckDetail ->
                     currentDeckClick(effect.deckId, effect.authorPubky)
-                DecksLibraryEffect.NavigateImport -> currentImportClick()
+                DecksLibraryEffect.NavigateImport -> currentPaste()
                 DecksLibraryEffect.NavigateCreateDeck -> currentCreateDeckClick()
             }
         }
     }
 
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var showCreateSheet by rememberSaveable { mutableStateOf(false) }
+    val deckRequest = rememberDeckRequestLauncher()
+    // The Library tab exists only for a signed-in reader, so there is no sign-in to offer.
+    DeckRequestHost(launcher = deckRequest, onSignIn = {})
+    if (showCreateSheet) {
+        CreateDeckSheet(
+            navigation = createDeck.copy(onPaste = viewModel::onImportClick),
+            onAskCommunity = { deckRequest.launch(isGuest = false) },
+            onDismiss = { showCreateSheet = false },
+        )
+    }
     DecksScreen(
         state = state,
         onDeckClick = viewModel::onDeckClick,
-        onImportClick = viewModel::onImportClick,
-        // Navigated directly rather than through the VM: picking a file is a platform concern
-        // with no shared state to carry into it.
-        onImportFileClick = onImportFileClick,
+        onCreateClick = { showCreateSheet = true },
         onCreateDeckClick = viewModel::onCreateDeckClick,
         onRetry = viewModel::onRefresh,
         onQueryChanged = viewModel::onQueryChanged,
@@ -117,8 +129,7 @@ fun DecksRoute(
 fun DecksScreen(
     state: DecksLibraryUiState,
     onDeckClick: (String) -> Unit,
-    onImportClick: () -> Unit,
-    onImportFileClick: () -> Unit,
+    onCreateClick: () -> Unit,
     onCreateDeckClick: () -> Unit,
     onRetry: () -> Unit,
     onQueryChanged: (String) -> Unit,
@@ -142,8 +153,7 @@ fun DecksScreen(
             DecksScreenContent(
                 state = state,
                 onDeckClick = onDeckClick,
-                onImportClick = onImportClick,
-                onImportFileClick = onImportFileClick,
+                onCreateClick = onCreateClick,
                 onCreateDeckClick = onCreateDeckClick,
                 onRetry = onRetry,
                 onQueryChanged = onQueryChanged,
@@ -158,8 +168,7 @@ fun DecksScreen(
 private fun DecksScreenContent(
     state: DecksLibraryUiState,
     onDeckClick: (String) -> Unit,
-    onImportClick: () -> Unit,
-    onImportFileClick: () -> Unit,
+    onCreateClick: () -> Unit,
     onCreateDeckClick: () -> Unit,
     onRetry: () -> Unit,
     onQueryChanged: (String) -> Unit,
@@ -171,7 +180,7 @@ private fun DecksScreenContent(
             .fillMaxSize()
             // Wide rather than Reading: this column is mostly a tile grid, which is the one thing
             // that genuinely improves with more room — it answers with more columns, not wider
-            // tiles. The ceiling still stops the header and the paste banner from stretching to a
+            // tiles. The ceiling still stops the header and the create banner from stretching to a
             // desktop window's full width.
             .contentPane(PaneWidth.Wide)
             .verticalScroll(rememberScrollState())
@@ -192,28 +201,7 @@ private fun DecksScreenContent(
                 onQueryChanged = onQueryChanged,
             )
         }
-        // Grouped so the outer 20.dp spacing doesn't apply between them: the file CTA belongs to
-        // the paste card, and the wide gap made it read as an unrelated stray control.
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            PasteCtaCard(onClick = onImportClick)
-            // Secondary, because paste is the primary flow (spec §1). File import exists for decks
-            // too big to paste — an Anki export, not a hand-typed list — and says so, since the
-            // spec pitches Loopky at Anki refugees who won't find it under "a file".
-            TextButton(
-                onClick = onImportFileClick,
-                modifier = Modifier.testTag("decks_import_file"),
-            ) {
-                Text(
-                    text = stringResource(R.string.decks_import_file_cta),
-                    color = LoopkyTheme.colors.accentPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.W600,
-                )
-            }
-        }
+        CreateDeckCtaCard(onClick = onCreateClick)
 
         when (state) {
             DecksLibraryUiState.Loading -> LoopkyLoadingBlock(
@@ -269,11 +257,11 @@ private fun HeaderRow(searchOpen: Boolean, onToggleSearch: () -> Unit) {
 }
 
 @Composable
-private fun PasteCtaCard(onClick: () -> Unit) {
+private fun CreateDeckCtaCard(onClick: () -> Unit) {
     val colors = LoopkyTheme.colors
     Box(
         modifier = Modifier
-            .testTag("decks_paste_cta")
+            .testTag("decks_create_cta")
             .fillMaxWidth()
             .shadow(
                 elevation = 32.dp,
@@ -299,31 +287,25 @@ private fun PasteCtaCard(onClick: () -> Unit) {
                     .background(Color.White.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = "\uD83D\uDCCB",
-                    fontSize = 20.sp,
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    tint = colors.foregroundOnAccent,
+                    modifier = Modifier.size(24.dp),
                 )
             }
 
-            // Text column
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.decks_paste_cta_title),
-                    color = colors.foregroundOnAccent,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.W700,
-                )
-                Text(
-                    text = stringResource(R.string.decks_paste_cta_subtitle),
-                    color = colors.foregroundOnAccent.copy(alpha = 0.8f),
-                    fontSize = 13.sp,
-                )
-            }
+            Text(
+                text = stringResource(R.string.create_deck_cta),
+                color = colors.foregroundOnAccent,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.W700,
+                modifier = Modifier.weight(1f),
+            )
 
-            // Arrow icon
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = stringResource(R.string.decks_paste_cta_go),
+                contentDescription = null,
                 tint = colors.foregroundOnAccent,
                 modifier = Modifier.size(22.dp),
             )
@@ -547,8 +529,7 @@ private fun DecksScreenPreview() {
                 ),
             ),
             onDeckClick = {},
-            onImportClick = {},
-            onImportFileClick = {},
+            onCreateClick = {},
             onCreateDeckClick = {},
             onRetry = {},
             onQueryChanged = {},

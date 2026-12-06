@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,25 +28,21 @@ import androidx.compose.ui.unit.sp
 import com.github.jvsena42.loopky.R
 import com.github.jvsena42.loopky.ui.components.LoopkyPrimaryButton
 import com.github.jvsena42.loopky.ui.components.LoopkySecondaryButton
-import com.github.jvsena42.loopky.ui.kids.LocalKidsMode
 import com.github.jvsena42.loopky.ui.theme.LoopkyTheme
 
 /**
  * "No decks yet" empty state. Discover is the primary action: a new reader is far likelier to
- * want an existing deck than to author one before they have studied anything. The request link is
- * for the reader who already looked and found nothing — the one neither button helps.
+ * want an existing deck than to author one before they have studied anything.
  */
 @Composable
 fun HomeEmptyContent(
-    onImportClick: () -> Unit,
+    onCreateClick: () -> Unit,
     onDiscoverClick: () -> Unit,
-    onRequestDeckClick: () -> Unit = {},
 ) {
     HomeEmptyCard()
     HomeEmptyActions(
-        onImportClick = onImportClick,
+        onCreateClick = onCreateClick,
         onDiscoverClick = onDiscoverClick,
-        onRequestDeckClick = onRequestDeckClick,
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -104,12 +99,10 @@ private fun HomeEmptyCard(modifier: Modifier = Modifier) {
 
 @Composable
 fun HomeEmptyActions(
-    onImportClick: () -> Unit,
+    onCreateClick: () -> Unit,
     onDiscoverClick: () -> Unit,
-    onRequestDeckClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LoopkyTheme.colors
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -120,28 +113,12 @@ fun HomeEmptyActions(
             modifier = Modifier.testTag("home_discover"),
         )
         LoopkySecondaryButton(
-            text = stringResource(R.string.home_import_or_ask_ai),
-            onClick = onImportClick,
+            text = stringResource(R.string.create_deck_cta),
+            onClick = onCreateClick,
             modifier = Modifier
-                .testTag("home_import_deck")
+                .testTag("home_create_deck")
                 .fillMaxWidth(),
         )
-        if (!LocalKidsMode.current) {
-            TextButton(
-                onClick = onRequestDeckClick,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .testTag("home_request_deck"),
-            ) {
-                Text(
-                    text = stringResource(R.string.home_request_deck_link),
-                    color = colors.accentPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
     }
 }
 
@@ -157,7 +134,7 @@ private fun HomeEmptyContentPreview() {
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             HomeEmptyContent(
-                onImportClick = {},
+                onCreateClick = {},
                 onDiscoverClick = {},
             )
         }

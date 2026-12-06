@@ -26,17 +26,17 @@
     <string name="home_checking_due">Controllo cosa c\'è da ripassare…</string>
     <string name="home_empty_title">Ancora nessun mazzo</string>
     <string name="home_empty_subtitle">Trova un mazzo da studiare o creane uno tuo.</string>
-    <string name="home_import_or_ask_ai">Importa da Anki o chiedi alla tua IA</string>
     <string name="home_discover_decks">Scopri i mazzi</string>
     <string name="home_recommended_title">Mazzi popolari per iniziare</string>
 
     <!-- Decks library -->
     <string name="decks_title">I tuoi mazzi</string>
     <string name="decks_search">Cerca</string>
-    <string name="decks_paste_cta_title">Incolla per importare</string>
-    <string name="decks_paste_cta_subtitle">Trasforma qualsiasi lista in un mazzo</string>
-    <string name="decks_paste_cta_go">Vai</string>
     <string name="decks_import_file_cta">Importa da Anki o da un file</string>
+    <string name="create_deck_cta">Crea il tuo mazzo</string>
+    <string name="create_deck_ask_ai">Chiedi alla tua IA</string>
+    <string name="create_deck_paste">Incolla un testo</string>
+    <string name="create_deck_ask_community">Chiedi alla community</string>
     <string name="decks_library_count">Libreria · %1$d</string>
     <string name="decks_recent">Recenti</string>
     <string name="decks_empty_title">Ancora nessun mazzo</string>
@@ -1029,7 +1029,6 @@
     <string name="deck_request_done">Fatto</string>
     <string name="sign_in_prompt_request_deck_title">Richiedi un mazzo</string>
     <string name="sign_in_prompt_request_deck_body">La richiesta viene pubblicata dal tuo account, così chi crea mazzi sa chi la fa. Serve un account, ma nessuna email.</string>
-    <string name="home_request_deck_link">Non lo trovi? Richiedi un mazzo</string>
 
     <!-- Report (#577) -->
     <string name="report_action">Segnala</string>
