@@ -368,11 +368,10 @@ fun BrowseEmptyBlock(
 private const val PENDING_ALPHA = 0.5f
 
 /**
- * A snapping `LazyRow`, not Material 3's `HorizontalUncontainedCarousel`: the carousel throws
- * `IndexOutOfBoundsException` from `Strategy.getKeylineListForScrollOffset` whenever its item
- * count drops while the row sits at the end — the page spinner's slot leaving on a page that adds
- * nobody, or a person removed by a block — and material3 1.5.0 still has the bug. A lazy list
- * takes a shrinking count in its stride.
+ * A snapping `LazyRow`, not Material 3's `HorizontalUncontainedCarousel` (#651): the carousel throws
+ * `IndexOutOfBoundsException` from `Strategy.getKeylineListForScrollOffset` whenever its scroll
+ * offset passes the maximum — the row scrolled to its end when the page spinner's slot leaves or a
+ * blocked person is removed, or the window widening under it — and material3 1.5.0 still has it.
  */
 @Composable
 internal fun PeopleRow(
@@ -386,7 +385,7 @@ internal fun PeopleRow(
     val endReached by rememberUpdatedState(onEndReached)
     LazyRow(
         state = listState,
-        flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.Start),
+        flingBehavior = rememberSnapFlingBehavior(listState, StartUnlessLast),
         modifier = modifier
             .fillMaxWidth()
             .height(PERSON_TILE_HEIGHT)
@@ -404,7 +403,9 @@ internal fun PeopleRow(
                 person = person,
                 onOpenProfile = { onOpenAuthor(person.identity.pubky) },
                 onFollowToggle = { onFollowToggle(person.identity.pubky) },
-                modifier = Modifier.width(PERSON_TILE_WIDTH),
+                modifier = Modifier
+                    .animateItem()
+                    .width(PERSON_TILE_WIDTH),
             )
         }
         // The page in flight takes a slot at the end, so the spinner sits where the next tile
@@ -425,10 +426,31 @@ internal fun PeopleRow(
     }
 }
 
+/**
+ * Start-aligned, except the last item, which aligns to the trailing edge: its start is past the
+ * row's maximum scroll, so a slow release at the end would otherwise snap back a tile and leave
+ * the last one clipped under the fade.
+ */
+private object StartUnlessLast : SnapPosition {
+    override fun position(
+        layoutSize: Int,
+        itemSize: Int,
+        beforeContentPadding: Int,
+        afterContentPadding: Int,
+        itemIndex: Int,
+        itemCount: Int,
+    ): Int = if (itemIndex == itemCount - 1) {
+        layoutSize - afterContentPadding - itemSize
+    } else {
+        SnapPosition.Start.position(
+            layoutSize, itemSize, beforeContentPadding, afterContentPadding, itemIndex, itemCount,
+        )
+    }
+}
+
 /** How close to the end of the people row asking for the next page starts. */
 private const val PEOPLE_PREFETCH_DISTANCE = 1
 
-/** [PersonTile]'s own width. */
 private val PERSON_TILE_WIDTH = 148.dp
 
 /** Avatar, name, pubky and the follow pill, plus the tile's own padding. */
