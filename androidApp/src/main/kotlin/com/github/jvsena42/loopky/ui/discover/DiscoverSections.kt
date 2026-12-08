@@ -3,17 +3,23 @@ package com.github.jvsena42.loopky.ui.discover
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -21,6 +27,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -358,6 +366,95 @@ fun BrowseEmptyBlock(
 
 /** Dims the pill while a follow request is in flight, matching AuthorRow. */
 private const val PENDING_ALPHA = 0.5f
+
+/**
+ * A snapping `LazyRow`, not Material 3's `HorizontalUncontainedCarousel` (#651): the carousel throws
+ * `IndexOutOfBoundsException` from `Strategy.getKeylineListForScrollOffset` whenever its scroll
+ * offset passes the maximum — the row scrolled to its end when the page spinner's slot leaves or a
+ * blocked person is removed, or the window widening under it — and material3 1.5.0 still has it.
+ */
+@Composable
+internal fun PeopleRow(
+    people: SectionState<DiscoverPerson>,
+    onOpenAuthor: (String) -> Unit,
+    onFollowToggle: (String) -> Unit,
+    onEndReached: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val listState = rememberLazyListState()
+    val endReached by rememberUpdatedState(onEndReached)
+    LazyRow(
+        state = listState,
+        flingBehavior = rememberSnapFlingBehavior(listState, StartUnlessLast),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(PERSON_TILE_HEIGHT)
+            .testTag("discover_people_row")
+            .scrollEdgeFade(listState, LoopkyTheme.colors.surfacePrimary),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        itemsIndexed(people.items, key = { _, person -> person.identity.pubky }) { index, person ->
+            // The trigger rides the tiles: ask once the reader is within a tile of the end, which
+            // is early enough that the next page lands before the row runs out under their finger.
+            if (index >= people.items.lastIndex - PEOPLE_PREFETCH_DISTANCE) {
+                LaunchedEffect(index, people.cursor) { endReached() }
+            }
+            PersonTile(
+                person = person,
+                onOpenProfile = { onOpenAuthor(person.identity.pubky) },
+                onFollowToggle = { onFollowToggle(person.identity.pubky) },
+                modifier = Modifier
+                    .animateItem()
+                    .width(PERSON_TILE_WIDTH),
+            )
+        }
+        // The page in flight takes a slot at the end, so the spinner sits where the next tile
+        // will land rather than below a row the reader is scrolling sideways.
+        if (people.isLoadingMore) {
+            item(key = "people_loading_more") {
+                Box(
+                    modifier = Modifier
+                        .width(PERSON_TILE_WIDTH)
+                        .fillMaxHeight()
+                        .testTag("discover_people_loading_more"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SectionSpinner()
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Start-aligned, except the last item, which aligns to the trailing edge: its start is past the
+ * row's maximum scroll, so a slow release at the end would otherwise snap back a tile and leave
+ * the last one clipped under the fade.
+ */
+private object StartUnlessLast : SnapPosition {
+    override fun position(
+        layoutSize: Int,
+        itemSize: Int,
+        beforeContentPadding: Int,
+        afterContentPadding: Int,
+        itemIndex: Int,
+        itemCount: Int,
+    ): Int = if (itemIndex == itemCount - 1) {
+        layoutSize - afterContentPadding - itemSize
+    } else {
+        SnapPosition.Start.position(
+            layoutSize, itemSize, beforeContentPadding, afterContentPadding, itemIndex, itemCount,
+        )
+    }
+}
+
+/** How close to the end of the people row asking for the next page starts. */
+private const val PEOPLE_PREFETCH_DISTANCE = 1
+
+private val PERSON_TILE_WIDTH = 148.dp
+
+/** Avatar, name, pubky and the follow pill, plus the tile's own padding. */
+private val PERSON_TILE_HEIGHT = 186.dp
 
 /**
  * Fades the row out over whichever edge still has content behind it.
