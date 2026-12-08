@@ -124,7 +124,8 @@ fun PostCard(
             return@Column
         }
         PostText(post.content, onAuthor = actions.onAuthor, onDeck = actions.onDeck)
-        CommunityText.deckLinks(post.content).forEach { link ->
+        val deckLinks = remember(post.content) { CommunityText.deckLinks(post.content) }
+        deckLinks.forEach { link ->
             val key = deckLinkKey(link.authorPubky, link.deckId)
             LaunchedEffect(key) { actions.onDeckShown(link.authorPubky, link.deckId) }
             DeckLinkCard(
@@ -133,7 +134,8 @@ fun PostCard(
             )
         }
         val context = LocalContext.current
-        CommunityText.recapLinks(post.content).forEach { link ->
+        val recapLinks = remember(post.content) { CommunityText.recapLinks(post.content) }
+        recapLinks.forEach { link ->
             RecapLinkCard(link, onClick = { context.openUrl(link.url) })
         }
         if (post.tags.isNotEmpty()) {

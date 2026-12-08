@@ -192,6 +192,7 @@ class PubkyLinksTest {
     fun rejectsARecapWebUrlWithoutAKeyOrYear() {
         assertNull(PubkyLinks.parseRecapWebUrl("https://loopky.app/recap/?pubky=nope&year=2026"))
         assertNull(PubkyLinks.parseRecapWebUrl("https://loopky.app/recap/?pubky=$PUBKY&year=20x6"))
+        assertNull(PubkyLinks.parseRecapWebUrl("https://loopky.app/recap/?pubky=$PUBKY&year=２０２６"))
         assertNull(PubkyLinks.parseRecapWebUrl("https://loopky.app/deck/?pubky=$PUBKY&year=2026"))
         assertNull(PubkyLinks.parseRecapWebUrl("https://loopky.app.evil/recap/?pubky=$PUBKY&year=2026"))
     }
