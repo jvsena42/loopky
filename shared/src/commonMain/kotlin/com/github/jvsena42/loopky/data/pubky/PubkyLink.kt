@@ -185,13 +185,14 @@ object PubkyLinks {
     /**
      * The account and year a [recapWebUrl] names, from any of the shapes [parse] accepts for a
      * `loopky.app` link, or null when [url] is not one. The account must be a real key and the year
-     * four digits, because the Community feed draws a card for whatever this accepts.
+     * four ASCII digits, because the Community feed draws a card for whatever this accepts.
+     * `isDigit` would also take `２０２６`, which the page cannot read.
      */
     fun parseRecapWebUrl(url: String): RecapWebLink? {
         val (path, params) = webPathAndParams(url.trim()) ?: return null
         if (path != WEB_RECAP_PATH) return null
         val pubky = params[PARAM_PUBKY]?.takeIf(::isPubky) ?: return null
-        val year = params[PARAM_YEAR]?.takeIf { it.length == YEAR_DIGITS && it.all(Char::isDigit) } ?: return null
+        val year = params[PARAM_YEAR]?.takeIf { it.length == YEAR_DIGITS && it.all { c -> c in '0'..'9' } } ?: return null
         return RecapWebLink(pubky, year.toInt())
     }
 
