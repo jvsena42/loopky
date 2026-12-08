@@ -66,6 +66,7 @@ import com.github.jvsena42.loopky.presentation.community.CommunityText
 import com.github.jvsena42.loopky.presentation.community.CommunityThreadViewModel
 import com.github.jvsena42.loopky.presentation.community.ComposerMode
 import com.github.jvsena42.loopky.presentation.community.PostSegment
+import com.github.jvsena42.loopky.presentation.community.RecapLinkPreview
 import com.github.jvsena42.loopky.presentation.decks.DeckDetailViewModel
 import com.github.jvsena42.loopky.presentation.decks.DeckEditorViewModel
 import com.github.jvsena42.loopky.presentation.decks.DecksLibraryViewModel
@@ -346,6 +347,9 @@ object IosDependencies {
 
     /** [CommunityText.segments] for Swift, which cannot call into a Kotlin `object` as tidily. */
     fun communitySegments(content: String): List<PostSegment> = CommunityText.segments(content)
+
+    /** [CommunityText.recapLinks] for Swift. */
+    fun communityRecapLinks(content: String): List<RecapLinkPreview> = CommunityText.recapLinks(content)
 
     fun deckLinkKey(authorPubky: String, deckId: String): String = sharedDeckLinkKey(authorPubky, deckId)
 

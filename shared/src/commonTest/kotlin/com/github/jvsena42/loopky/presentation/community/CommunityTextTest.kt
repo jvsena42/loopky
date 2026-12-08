@@ -50,4 +50,25 @@ class CommunityTextTest {
         val link = "https://loopky.app/deck/?author=$key&id=0034A"
         assertEquals(1, CommunityText.deckLinks("$link $link").size)
     }
+
+    @Test
+    fun `a recap link stays a web link and is previewed once`() {
+        val url = "https://loopky.app/recap/?pubky=$key&year=2026"
+        val text = "My 2026 Loopky Recap\n\n$url\n\nAgain: $url."
+
+        assertEquals(PostSegment.WebLink(url), CommunityText.segments(text)[1])
+        assertEquals(listOf(RecapLinkPreview(url, key, 2026)), CommunityText.recapLinks(text))
+    }
+
+    @Test
+    fun `a recap link without a real key or a four-digit year is not previewed`() {
+        val text = listOf(
+            "https://loopky.app/recap/?pubky=notakey&year=2026",
+            "https://loopky.app/recap/?pubky=$key&year=26",
+            "https://loopky.app/recap/?pubky=$key",
+            "https://example.com/recap/?pubky=$key&year=2026",
+        ).joinToString(" ")
+
+        assertEquals(emptyList(), CommunityText.recapLinks(text))
+    }
 }

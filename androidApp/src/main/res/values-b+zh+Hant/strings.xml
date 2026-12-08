@@ -1166,6 +1166,8 @@
     <string name="community_tag_count">%1$s · %2$d</string>
     <string name="community_deck_card_untitled">一個 Loopky 卡組</string>
     <string name="community_deck_card_open">開啟卡組</string>
+    <string name="community_recap_card_title">Loopky %1$s 年度回顧</string>
+    <string name="community_recap_card_open">在 loopky.app 開啟</string>
     <string name="community_deleted_placeholder">此貼文已刪除。</string>
     <string name="community_deleted">貼文已刪除</string>
     <string name="community_delete_title">刪除這則貼文？</string>
