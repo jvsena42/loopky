@@ -1091,6 +1091,8 @@
     <string name="community_tag_count">%1$s · %2$d</string>
     <string name="community_deck_card_untitled">Um baralho do Loopky</string>
     <string name="community_deck_card_open">Abrir baralho</string>
+    <string name="community_recap_card_title">Retrospectiva Loopky %1$s</string>
+    <string name="community_recap_card_open">Abrir no loopky.app</string>
     <string name="community_deleted_placeholder">Esta publicação foi excluída.</string>
     <string name="community_deleted">Publicação excluída</string>
     <string name="community_delete_title">Excluir esta publicação?</string>

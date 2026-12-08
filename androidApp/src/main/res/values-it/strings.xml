@@ -1091,6 +1091,8 @@
     <string name="community_tag_count">%1$s · %2$d</string>
     <string name="community_deck_card_untitled">Un mazzo Loopky</string>
     <string name="community_deck_card_open">Apri mazzo</string>
+    <string name="community_recap_card_title">Recap Loopky %1$s</string>
+    <string name="community_recap_card_open">Apri su loopky.app</string>
     <string name="community_deleted_placeholder">Questo post è stato eliminato.</string>
     <string name="community_deleted">Post eliminato</string>
     <string name="community_delete_title">Eliminare questo post?</string>

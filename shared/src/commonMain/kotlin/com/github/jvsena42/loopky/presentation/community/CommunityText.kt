@@ -64,6 +64,16 @@ object CommunityText {
     fun deckLinks(content: String): List<PostSegment.DeckLink> =
         segments(content).filterIsInstance<PostSegment.DeckLink>().distinctBy { it.authorPubky to it.deckId }
 
+    /**
+     * The yearly recaps a post links to, in order, each once. The text keeps the link as a
+     * [PostSegment.WebLink]; this is what the screens draw a preview card for under it.
+     */
+    fun recapLinks(content: String): List<RecapLinkPreview> =
+        segments(content)
+            .filterIsInstance<PostSegment.WebLink>()
+            .mapNotNull { web -> PubkyLinks.parseRecapWebUrl(web.url)?.let { RecapLinkPreview(web.url, it.pubky, it.year) } }
+            .distinctBy { it.pubky to it.year }
+
     private fun classify(token: String): PostSegment? {
         mention(token)?.let { return PostSegment.Mention(it, token) }
         val isWeb = token.startsWith("https://", ignoreCase = true) || token.startsWith("http://", ignoreCase = true)
@@ -77,5 +87,21 @@ object CommunityText {
 
     private fun mention(token: String): String? = MENTION_PREFIXES.firstNotNullOfOrNull { prefix ->
         token.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)?.takeIf { Pubky.isKey(it) }
+    }
+}
+
+/**
+ * A recap link drawn as a card: the page's own preview picture, with the year. Fixed rather than
+ * read from the page, so showing it makes no request to the site beyond the picture itself.
+ */
+data class RecapLinkPreview(val url: String, val pubky: String, val year: Int) {
+    /** The constants below as properties, which Swift reads plainly. */
+    val imageUrl: String get() = IMAGE_URL
+    val imageAspectRatio: Float get() = IMAGE_ASPECT_RATIO
+
+    private companion object {
+        /** The recap page's `og:image`, 1200×600. */
+        const val IMAGE_URL = "https://loopky.app/assets/img/og-recap.png"
+        const val IMAGE_ASPECT_RATIO = 2f
     }
 }
