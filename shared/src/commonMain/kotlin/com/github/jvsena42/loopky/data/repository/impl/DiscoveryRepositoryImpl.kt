@@ -292,8 +292,11 @@ class DiscoveryRepositoryImpl(
                 val uri = writePost(content, link = url).reference
                 // Best-effort, after the post so the subject exists: a failed label must not turn a
                 // post that was written into a failure the reader retries into a second post.
-                tagRepository.putReservedTag(uri, ReservedTags.RECAP)
-                    .onFailure { Log.w(TAG, "postRecap: tag FAILED — ${it.message}") }
+                // RECAP lists it for the indexer; COMMUNITY puts it in Loopky's Community feed.
+                for (tag in listOf(ReservedTags.RECAP, ReservedTags.COMMUNITY)) {
+                    tagRepository.putReservedTag(uri, tag)
+                        .onFailure { Log.w(TAG, "postRecap: tag '${tag.value}' FAILED — ${it.message}") }
+                }
                 uri
             }
         }.onFailure { Log.w(TAG, "postRecap: FAILED — ${it.message}", it) }
