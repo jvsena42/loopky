@@ -65,16 +65,16 @@ class DiscoveryRepositoryRecapTest {
     }
 
     @Test
-    fun `a recap post carries the reserved recap label`() = runTest {
+    fun `a recap post carries the reserved recap and community labels`() = runTest {
         val uri = repo.postRecap("My year", "https://loopky.app/recap/").getOrThrow()
 
-        assertEquals(listOf(uri to ReservedTags.RECAP), tagRepo.putReservedTags)
+        assertEquals(listOf(uri to ReservedTags.RECAP, uri to ReservedTags.COMMUNITY), tagRepo.putReservedTags)
         assertEquals("loopky-recap", ReservedTags.RECAP.value)
         assertTrue(ReservedTags.RECAP in ReservedTags.ALL)
     }
 
     @Test
-    fun `a recap post survives its label failing to write`() = runTest {
+    fun `a recap post survives its labels failing to write`() = runTest {
         tagRepo.failWith = IllegalStateException("tags are down")
 
         val result = repo.postRecap("My year", "https://loopky.app/recap/")
