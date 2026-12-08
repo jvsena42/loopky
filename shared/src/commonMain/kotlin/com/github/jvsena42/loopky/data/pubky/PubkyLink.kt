@@ -22,6 +22,9 @@ sealed interface PubkyLink {
     data class Deck(override val pubky: String, val deckId: String) : PubkyLink
 }
 
+/** Whose recap a [PubkyLinks.recapWebUrl] shows, and for which year. */
+data class RecapWebLink(val pubky: String, val year: Int)
+
 /**
  * Recognises the addresses Loopky hands out, in the shapes they come back in.
  *
@@ -104,6 +107,23 @@ object PubkyLinks {
      * because a web address is one anybody can hand-edit into a link that opens Loopky.
      */
     private fun parseWeb(text: String): PubkyLink? {
+        val (path, params) = webPathAndParams(text) ?: return null
+        return when (path) {
+            WEB_DECK_PATH -> {
+                val author = params[PARAM_AUTHOR]?.takeIf(::isPubky) ?: return null
+                val deckId = params[PARAM_DECK]
+                    ?.takeIf { id -> id.isNotEmpty() && id.none { it == '/' || it.isWhitespace() } }
+                    ?: return null
+                PubkyLink.Deck(author, deckId)
+            }
+
+            WEB_PROFILE_PATH -> params[PARAM_PUBKY]?.takeIf(::isPubky)?.let(PubkyLink::Profile)
+            else -> null
+        }
+    }
+
+    /** A `loopky.app` address split into its path, without slashes, and its decoded query. */
+    private fun webPathAndParams(text: String): Pair<String, Map<String, String>>? {
         val afterHost = WEB_HOSTS.firstNotNullOfOrNull { host ->
             listOf("https://", "http://").firstNotNullOfOrNull { scheme ->
                 val prefix = scheme + host
@@ -119,18 +139,7 @@ object PubkyLinks {
                 value?.let { pair.substringBefore('=') to it }
             }
             .toMap()
-        return when (path) {
-            WEB_DECK_PATH -> {
-                val author = params[PARAM_AUTHOR]?.takeIf(::isPubky) ?: return null
-                val deckId = params[PARAM_DECK]
-                    ?.takeIf { id -> id.isNotEmpty() && id.none { it == '/' || it.isWhitespace() } }
-                    ?: return null
-                PubkyLink.Deck(author, deckId)
-            }
-
-            WEB_PROFILE_PATH -> params[PARAM_PUBKY]?.takeIf(::isPubky)?.let(PubkyLink::Profile)
-            else -> null
-        }
+        return path to params
     }
 
     /**
@@ -172,6 +181,22 @@ object PubkyLinks {
         val year = url.removePrefix(recapWebUrlPrefix(pubky))
         return year != url && year.isNotEmpty() && year.all { it.isDigit() }
     }
+
+    /**
+     * The account and year a [recapWebUrl] names, from any of the shapes [parse] accepts for a
+     * `loopky.app` link, or null when [url] is not one. The account must be a real key and the year
+     * four ASCII digits, because the Community feed draws a card for whatever this accepts.
+     * `isDigit` would also take `２０２６`, which the page cannot read.
+     */
+    fun parseRecapWebUrl(url: String): RecapWebLink? {
+        val (path, params) = webPathAndParams(url.trim()) ?: return null
+        if (path != WEB_RECAP_PATH) return null
+        val pubky = params[PARAM_PUBKY]?.takeIf(::isPubky) ?: return null
+        val year = params[PARAM_YEAR]?.takeIf { it.length == YEAR_DIGITS && it.all { c -> c in '0'..'9' } } ?: return null
+        return RecapWebLink(pubky, year.toInt())
+    }
+
+    private const val YEAR_DIGITS = 4
 
     private fun recapWebUrlPrefix(pubky: String): String =
         "$WEB_ORIGIN/$WEB_RECAP_PATH/?$PARAM_PUBKY=${encodeUriComponent(pubky)}&$PARAM_YEAR="

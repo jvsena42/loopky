@@ -25,6 +25,8 @@ struct CommunityPostCard: View {
     let actions: CommunityPostActions
     var framed = true
 
+    @Environment(\.openURL) private var openURL
+
     var body: some View {
         let content = VStack(alignment: .leading, spacing: 10) {
             header
@@ -37,6 +39,9 @@ struct CommunityPostCard: View {
                 CommunityPostText(content: post.content, onAuthor: actions.onAuthor, onDeck: actions.onDeck)
                 ForEach(deckLinks, id: \.self) { link in
                     deckCard(link)
+                }
+                ForEach(recapLinks, id: \.url) { link in
+                    recapCard(link)
                 }
                 tags
                 // Answering is for someone else's request.
@@ -153,6 +158,44 @@ struct CommunityPostCard: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("community_deck_card")
         .task(id: link.key) { actions.onDeckShown(link.authorPubky, link.deckId) }
+    }
+
+    private var recapLinks: [RecapLinkPreview] {
+        IosDependencies.shared.communityRecapLinks(content: post.content)
+    }
+
+    /// A recap link as its page's preview: the picture, the year, and where it opens.
+    private func recapCard(_ link: RecapLinkPreview) -> some View {
+        Button {
+            if let url = URL(string: link.url) { openURL(url) }
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                AsyncImage(url: URL(string: link.imageUrl)) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    LoopkyColor.accentPrimarySoft
+                }
+                .frame(maxWidth: .infinity)
+                .aspectRatio(CGFloat(link.imageAspectRatio), contentMode: .fit)
+                .clipped()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: String(
+                        format: NSLocalizedString("community_recap_card_title", comment: ""), String(link.year)
+                    ))
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(LoopkyColor.foregroundPrimary)
+                    .lineLimit(1)
+                    Text("community_recap_card_open")
+                        .font(.system(size: 13))
+                        .foregroundStyle(LoopkyColor.foregroundMuted)
+                }
+                .padding(10)
+            }
+            .background(LoopkyColor.surfacePrimary)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("community_recap_card")
     }
 
     @ViewBuilder

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -55,6 +57,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.github.jvsena42.loopky.R
 import com.github.jvsena42.loopky.domain.model.CommunityPost
 import com.github.jvsena42.loopky.domain.model.CommunityPostKind
@@ -65,6 +68,7 @@ import com.github.jvsena42.loopky.domain.model.Tag
 import com.github.jvsena42.loopky.presentation.community.CommunityText
 import com.github.jvsena42.loopky.presentation.community.DeckLinkPreview
 import com.github.jvsena42.loopky.presentation.community.PostSegment
+import com.github.jvsena42.loopky.presentation.community.RecapLinkPreview
 import com.github.jvsena42.loopky.presentation.community.deckLinkKey
 import com.github.jvsena42.loopky.ui.components.PubkyAvatar
 import com.github.jvsena42.loopky.ui.components.YouBadge
@@ -120,13 +124,19 @@ fun PostCard(
             return@Column
         }
         PostText(post.content, onAuthor = actions.onAuthor, onDeck = actions.onDeck)
-        CommunityText.deckLinks(post.content).forEach { link ->
+        val deckLinks = remember(post.content) { CommunityText.deckLinks(post.content) }
+        deckLinks.forEach { link ->
             val key = deckLinkKey(link.authorPubky, link.deckId)
             LaunchedEffect(key) { actions.onDeckShown(link.authorPubky, link.deckId) }
             DeckLinkCard(
                 preview = deckPreviews[key] ?: DeckLinkPreview.Loading,
                 onClick = { actions.onDeck(link.authorPubky, link.deckId) },
             )
+        }
+        val context = LocalContext.current
+        val recapLinks = remember(post.content) { CommunityText.recapLinks(post.content) }
+        recapLinks.forEach { link ->
+            RecapLinkCard(link, onClick = { context.openUrl(link.url) })
         }
         if (post.tags.isNotEmpty()) {
             FlowRow(
@@ -288,6 +298,46 @@ private fun DeckLinkCard(preview: DeckLinkPreview, onClick: () -> Unit) {
             Text(
                 text = ready?.let { pluralStringResource(R.plurals.card_count, it.cardCount, it.cardCount) }
                     ?: stringResource(R.string.community_deck_card_open),
+                color = colors.foregroundMuted,
+                fontSize = 12.sp,
+            )
+        }
+    }
+}
+
+/** A recap link as its page's preview: the picture, the year, and where it opens. */
+@Composable
+private fun RecapLinkCard(link: RecapLinkPreview, onClick: () -> Unit) {
+    val colors = LoopkyTheme.colors
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.surfacePrimary)
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("community_recap_card"),
+    ) {
+        AsyncImage(
+            model = link.imageUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(link.imageAspectRatio)
+                .background(colors.accentPrimarySoft),
+        )
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = stringResource(R.string.community_recap_card_title, link.year.toString()),
+                color = colors.foregroundPrimary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(R.string.community_recap_card_open),
                 color = colors.foregroundMuted,
                 fontSize = 12.sp,
             )

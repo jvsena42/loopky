@@ -172,6 +172,31 @@ class PubkyLinksTest {
         ).forEach { link -> assertNull(PubkyLinks.parse(link), "should reject '$link'") }
     }
 
+    // ── recap links ───────────────────────────────────────────────────
+
+    @Test
+    fun recapWebUrlRoundTrips() {
+        assertEquals(RecapWebLink(PUBKY, 2026), PubkyLinks.parseRecapWebUrl(PubkyLinks.recapWebUrl(PUBKY, 2026)))
+        assertEquals(
+            RecapWebLink(PUBKY, 2026),
+            PubkyLinks.parseRecapWebUrl("https://www.loopky.app/recap?year=2026&pubky=$PUBKY#top"),
+        )
+    }
+
+    @Test
+    fun recapWebUrlIsNotAScreenLink() {
+        assertNull(PubkyLinks.parse(PubkyLinks.recapWebUrl(PUBKY, 2026)))
+    }
+
+    @Test
+    fun rejectsARecapWebUrlWithoutAKeyOrYear() {
+        assertNull(PubkyLinks.parseRecapWebUrl("https://loopky.app/recap/?pubky=nope&year=2026"))
+        assertNull(PubkyLinks.parseRecapWebUrl("https://loopky.app/recap/?pubky=$PUBKY&year=20x6"))
+        assertNull(PubkyLinks.parseRecapWebUrl("https://loopky.app/recap/?pubky=$PUBKY&year=２０２６"))
+        assertNull(PubkyLinks.parseRecapWebUrl("https://loopky.app/deck/?pubky=$PUBKY&year=2026"))
+        assertNull(PubkyLinks.parseRecapWebUrl("https://loopky.app.evil/recap/?pubky=$PUBKY&year=2026"))
+    }
+
     private companion object {
         /** 52 z-base-32 characters — the shape a real pubky has. */
         const val PUBKY = "o1gg96ewuojmopcjbz8895478wdtxtzzuxnfjjz8o8e77csa1ngo"
