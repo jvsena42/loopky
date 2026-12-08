@@ -1103,6 +1103,8 @@
     <string name="community_tag_count">%1$s · %2$d</string>
     <string name="community_deck_card_untitled">Loopky 덱</string>
     <string name="community_deck_card_open">덱 열기</string>
+    <string name="community_recap_card_title">Loopky %1$s년 리캡</string>
+    <string name="community_recap_card_open">loopky.app에서 열기</string>
     <string name="community_deleted_placeholder">삭제된 게시물입니다.</string>
     <string name="community_deleted">게시물을 삭제했어요</string>
     <string name="community_delete_title">이 게시물을 삭제할까요?</string>
