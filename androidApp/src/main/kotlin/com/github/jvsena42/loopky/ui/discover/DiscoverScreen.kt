@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -20,8 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
-import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -303,7 +300,6 @@ private fun LazyListScope.topicsSection(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 private fun LazyListScope.peopleSection(
     state: DiscoverUiState,
     onOpenAuthor: (String) -> Unit,
@@ -323,61 +319,14 @@ private fun LazyListScope.peopleSection(
         return
     }
     item(key = "people") {
-        // A carousel rather than a plain `horizontalScroll`: it snaps a tile to the leading edge
-        // instead of parking one half off it, and the item leaving the row is masked as it goes,
-        // which is the same "there is more this way" the topic row draws by hand.
-        //
-        // Uncontained, not multi-browse: the browsing variant squeezes the tiles at the keylines,
-        // and a squeezed tile here is a name cut mid-word — the exact thing that reads as a
-        // clipping bug rather than an invitation.
-        // The page in flight takes one extra slot at the end, so the spinner sits where the next
-        // tile will land rather than below a row the reader is scrolling sideways.
-        val carouselState = rememberCarouselState {
-            state.people.items.size + if (state.people.isLoadingMore) 1 else 0
-        }
-        HorizontalUncontainedCarousel(
-            state = carouselState,
-            itemWidth = PERSON_TILE_WIDTH,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(PERSON_TILE_HEIGHT)
-                .testTag("discover_people_row"),
-            itemSpacing = 12.dp,
-        ) { index ->
-            val person = state.people.items.getOrNull(index)
-            if (person == null) {
-                Box(
-                    modifier = Modifier.fillMaxSize().testTag("discover_people_loading_more"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    SectionSpinner()
-                }
-                return@HorizontalUncontainedCarousel
-            }
-            // A carousel has no footer to hang a sentinel off, so the trigger rides the tiles: ask
-            // once the reader is within a tile of the end, which is early enough that the next page
-            // lands before the row runs out under their finger.
-            if (index >= state.people.items.lastIndex - PEOPLE_PREFETCH_DISTANCE) {
-                LaunchedEffect(index, state.people.cursor) { onEndReached() }
-            }
-            PersonTile(
-                person = person,
-                onOpenProfile = { onOpenAuthor(person.identity.pubky) },
-                onFollowToggle = { onFollowToggle(person.identity.pubky) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        PeopleRow(
+            people = state.people,
+            onOpenAuthor = onOpenAuthor,
+            onFollowToggle = onFollowToggle,
+            onEndReached = onEndReached,
+        )
     }
 }
-
-/** How close to the end of the people row asking for the next page starts. */
-private const val PEOPLE_PREFETCH_DISTANCE = 1
-
-/** [PersonTile]'s own width — the carousel gives each slot exactly the tile it holds. */
-private val PERSON_TILE_WIDTH = 148.dp
-
-/** Avatar, name, pubky and the follow pill, plus the tile's own padding. */
-private val PERSON_TILE_HEIGHT = 186.dp
 
 /** Browse's own callbacks, kept together so the section takes one parameter for the three. */
 private data class BrowseActions(
