@@ -67,7 +67,8 @@ Through the connector:
   the connector. A result carrying `error.reconnect: true` means they have to reconnect it, and
   nothing else helps.
 - **The workflow is otherwise the same**: show the cards, `dry_run: true` first and fix its
-  advice, publish, then verify with `deck_show` and `card_list`.
+  advice, then the two steps in "Before publishing" below, publish only after the user's yes,
+  then verify with `deck_show` and `card_list`.
 - **Cards go inline**, as `cards` (objects) or `text` (TSV or JSONL), at most 2,000 cards and
   1 MiB a call. A bigger deck is a `deck_create` and then `card_add` calls, which append.
 - **It refuses what would make the server touch something of its own**: file paths (it cannot see
@@ -143,7 +144,11 @@ Through the connector:
    they name: they are advice, so the command still exits 0 with them in it. Keep the result's
    `content_hash` for the next step.
 
-7. **Publish:**
+7. **Check the draft, then ask for a yes**, as "Before publishing" below says: a private-information
+   check of the title, description, tags and cards, then the final preview, a plain statement that
+   the deck and its tags will be public, and the user's approval. Nothing is written before it.
+
+8. **Publish:**
 
    ```shell
    loopky deck create --title "<Title>" --tag <topic> --from-file cards.tsv --json
@@ -158,11 +163,11 @@ Through the connector:
    `bioquimica-basica`); `tags_normalized` in the result lists each one that changed, and that is
    not an error.
 
-8. **Verify from what was stored, not what was sent:** `loopky deck show <deckId> --json` and
+9. **Verify from what was stored, not what was sent:** `loopky deck show <deckId> --json` and
    `loopky card list <deckId> --json`. Results sit under `data`; a card's `front` is an object with
    `.text` and `.image`, not a string. Tell the user the deck is on their phone under the title.
 
-9. **If the CLI or this skill got in the way, ask whether to report it**, once, at the end, as
+10. **If the CLI or this skill got in the way, ask whether to report it**, once, at the end, as
    the last section describes. Nothing is gathered before a yes, and nothing is sent until the
    user approves the exact text.
 
@@ -235,6 +240,27 @@ Branch on the exit code (or `error.code` in the JSON) before reading the message
 | 15 | tls_untrusted | A proxy is re-signing TLS. Back to `loopky doctor`; the user must exempt the hosts or name the CA with `SSL_CERT_FILE`. |
 | 16 | homeserver_unresolved | Transient name lookup failure; retry. Not an allowlist problem. |
 | 17 | request_refused | The indexer refused the request this binary built (a version mismatch). Do not retry; run `loopky update`, and report it if the latest release still fails. |
+
+## Before publishing
+
+Every deck and every tag is public, and Loopky has no private decks. So between the dry run and
+the write that publishes anything new or changed (a new deck, an import, cards added, or card
+text, a title, a description or tags edited), two steps come every time, through the CLI and the
+connector alike:
+
+1. **Check the draft for private information.** Have a subagent with no other context read the
+   draft title, description, tags and every card, and list anything personal: names of private
+   people, contact details, addresses, account or ID numbers, health or financial details,
+   private links, and anything else carried over from the user's own notes, documents or an Anki
+   deck that should not be public. Split a large deck across a few subagents by chunk. If no
+   subagent is available, do the same check yourself as a separate pass over the file, not from
+   memory of writing it. Remove or rewrite what it finds, and ask the user when you are unsure
+   whether something is private.
+2. **Ask for a clear yes.** Show the final preview: the title, description and tags, the cards
+   (or, for a deck too long to read, what "A deck too long to show" below lists) and what the
+   dry run reported. Say in one line that the deck and its tags will be public, and publish only
+   after the user approves. A request to "make it and publish it" does not replace this, and any
+   change to the cards after the yes needs a new preview and a new yes.
 
 ## Writing good cards
 
