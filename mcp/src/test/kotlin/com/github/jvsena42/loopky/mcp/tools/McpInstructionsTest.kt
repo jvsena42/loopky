@@ -19,6 +19,13 @@ class McpInstructionsTest {
     }
 
     @Test
+    fun `the connector asks for a privacy check and a yes before publishing`() {
+        assertContains(instructions, "## Before publishing")
+        assertContains(instructions, "Check the draft for private information")
+        assertContains(instructions, "Ask for a clear yes")
+    }
+
+    @Test
     fun `the binary's workflow is left out, and the tools' is put in`() {
         assertFalse("loopky --version" in instructions, "the install step is about a binary")
         assertFalse("## Exit codes" in instructions)

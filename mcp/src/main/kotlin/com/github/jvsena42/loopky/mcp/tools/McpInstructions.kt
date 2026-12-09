@@ -7,7 +7,8 @@ package com.github.jvsena42.loopky.mcp.tools
  * Generated at build time rather than typed here so the two cannot drift: the skill is what
  * Claude Code reads about Loopky, and a connector that taught different rules would make the same
  * user's decks differ by which door they came in through. Only the sections about *cards* are
- * taken — the workflow sections are about a binary this server is not.
+ * taken, plus "Before publishing", which applies to both doors — the workflow sections are about a
+ * binary this server is not.
  */
 object McpInstructions {
 
@@ -32,7 +33,7 @@ object McpInstructions {
 
     private const val RESOURCE = "/com/github/jvsena42/loopky/mcp/SKILL.md"
 
-    private val SECTIONS = listOf("Writing good cards", "Where to find pictures", "Limits worth knowing")
+    private val SECTIONS = listOf("Before publishing", "Writing good cards", "Where to find pictures", "Limits worth knowing")
 
     private val PREFACE = """
         # Loopky
@@ -43,8 +44,9 @@ object McpInstructions {
 
         Workflow: `deck_list` with `compact: true` (and a title `query`, or `limit`/`cursor`) to see
         what exists; `deck_create` or `import` to publish, with `dry_run: true` first and the
-        `card_advice`, `image_advice` and `language_advice` in the result fixed before the real call,
-        which passes the dry run's `content_hash` as `expect_hash` so it refuses anything else; then
+        `card_advice`, `image_advice` and `language_advice` in the result fixed, then the two steps in
+        "Before publishing" below, and the real call only after the user's yes, passing the dry run's
+        `content_hash` as `expect_hash` so it refuses anything else; then
         verify from what was stored with `deck_show` and `card_list` — a card's `front` is an object
         with `text` and `image`. Results are the CLI's `--json` envelope: read `ok`, then
         `error.code`, then `data`. `error.reconnect: true` means the user has to reconnect this
