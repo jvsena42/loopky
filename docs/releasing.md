@@ -144,7 +144,16 @@ nowhere. The run summary says so on every release where the token is missing.
 `fastlane/metadata/android/en-US/` holds the listing text and the phone and tablet screenshots, in
 the layout F-Droid and IzzyOnDroid read. The screenshots are copies of `screenshots/phone/` and
 `screenshots/tablet/` — git stores identical files once — so recapturing one means copying it
-again. The description states facts the landing site also states (intervals, the new-card goal,
+again. Play takes at most 8 per device type, in this order: `01-home`, `10-create-deck`,
+`04-study-front`, `05-study-answer`, `03-deck-detail`, `11-ask-ai`, `02-decks`, `12-community`.
+The App Store takes 10, adding `06-discover` and `07-profile`.
+
+Upload the App Store set at the size it was captured, 1320×2868 into the 6.9" slot. The set live
+until 1.16.1 had been resized to 1284×2778 first, and its text came out soft. Export without an
+alpha channel, capture with the region set to US so counts read `4,736`, and keep copyrighted
+covers out of frame.
+
+The description states facts the landing site also states (intervals, the new-card goal,
 35 speech languages); change them together.
 
 **Neither open source store can take the app as it is built today** (checked for #348):
