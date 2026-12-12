@@ -71,8 +71,8 @@ Captured against a live Pubky homeserver on both platforms. Full-resolution file
 
 ### Android
 
-Captured on the v0.6.0 debug build — a Pixel phone emulator (1080×2400) and the `Pixel_Tablet`
-emulator in landscape (2560×1600), the two width classes the adaptive layouts target.
+Captured on the v1.16.1 release APK at 1080×2400 and at 2560×1600 in landscape, the two width
+classes the adaptive layouts target. The sign-in, paste import and signup shots are older (v0.6.0).
 
 #### Tablet
 
@@ -86,7 +86,7 @@ rail in place of the tab bar — not a stretched phone column.
 </tr>
 <tr>
 <td align="center"><img src="screenshots/tablet/03-deck-detail.png" width="380" alt="Loopky on an Android tablet: deck details beside the full card list"><br><sub><b>Deck</b> — metadata beside the full card list</sub></td>
-<td align="center"><img src="screenshots/tablet/04-study-front.png" width="380" alt="Loopky on an Android tablet: studying a card, with Listen and Speak buttons"><br><sub><b>Study</b> — the prompt side</sub></td>
+<td align="center"><img src="screenshots/tablet/04-study-front.png" width="380" alt="Loopky on an Android tablet: studying a picture card, before the answer"><br><sub><b>Study</b> — the prompt side</sub></td>
 </tr>
 <tr>
 <td align="center"><img src="screenshots/tablet/05-study-answer.png" width="380" alt="Loopky on an Android tablet: the grade buttons beside the card"><br><sub><b>Grade</b> — grades move beside the card</sub></td>
@@ -95,6 +95,13 @@ rail in place of the tab bar — not a stretched phone column.
 <tr>
 <td align="center"><img src="screenshots/tablet/07-profile.png" width="380" alt="Loopky on an Android tablet: your profile and study totals"><br><sub><b>Profile</b> — identity and totals</sub></td>
 <td align="center"><img src="screenshots/tablet/00-onboarding.png" width="380" alt="Loopky on an Android tablet: sign-in on one side, what Loopky is on the other"><br><sub><b>Sign in</b> — split across two panes</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="screenshots/tablet/10-create-deck.png" width="380" alt="Loopky on an Android tablet: the four ways to create a deck"><br><sub><b>Create</b> — AI, file, paste or community</sub></td>
+<td align="center"><img src="screenshots/tablet/11-ask-ai.png" width="380" alt="Loopky on an Android tablet: writing a request for an AI to build the deck"><br><sub><b>Ask your AI</b> — the prompt that builds a deck</sub></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="screenshots/tablet/12-community.png" width="380" alt="Loopky on an Android tablet: the community feed of posts and new decks"><br><sub><b>Community</b> — posts and new decks</sub></td>
 </tr>
 </table>
 
@@ -106,14 +113,19 @@ rail in place of the tab bar — not a stretched phone column.
 <td align="center"><img src="screenshots/phone/01-home.png" width="170" alt="Loopky on an Android phone: today's queue of cards to review"><br><sub><b>Today</b><br>The daily queue</sub></td>
 <td align="center"><img src="screenshots/phone/02-decks.png" width="170" alt="Loopky on an Android phone: the deck library"><br><sub><b>Library</b><br>Your decks</sub></td>
 <td align="center"><img src="screenshots/phone/03-deck-detail.png" width="170" alt="Loopky on an Android phone: a deck with its cover, tags, study stats and cards"><br><sub><b>Deck</b><br>Stats, tags, cards</sub></td>
-<td align="center"><img src="screenshots/phone/04-study-front.png" width="170" alt="Loopky on an Android phone: studying a card, with Listen and Speak buttons"><br><sub><b>Study</b><br>Listen and Speak</sub></td>
+<td align="center"><img src="screenshots/phone/04-study-front.png" width="170" alt="Loopky on an Android phone: studying a picture card, before the answer"><br><sub><b>Study</b><br>The prompt side</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="screenshots/phone/05-study-answer.png" width="170" alt="Loopky on an Android phone: the answer side, with Again, Hard, Good and Easy buttons showing each interval"><br><sub><b>Grade</b><br>The button says the interval</sub></td>
+<td align="center"><img src="screenshots/phone/05-study-answer.png" width="170" alt="Loopky on an Android phone: the answer side, with Listen, Speak, Again, Hard, Good and Easy buttons showing each interval"><br><sub><b>Grade</b><br>Listen, Speak, and the interval on the button</sub></td>
 <td align="center"><img src="screenshots/phone/06-discover.png" width="170" alt="Loopky on an Android phone: Discover, with trending tags and decks to follow"><br><sub><b>Discover</b><br>Decks and tags</sub></td>
 <td align="center"><img src="screenshots/phone/07-profile.png" width="170" alt="Loopky on an Android phone: your profile and study totals"><br><sub><b>Profile</b><br>Your Pubky identity</sub></td>
 <td align="center"><img src="screenshots/phone/08-paste-import.png" width="170" alt="Loopky on an Android phone: importing a deck by pasting a list of cards"><br><sub><b>Paste import</b><br>Separator auto-detected</sub></td>
 <td align="center"><img src="screenshots/phone/09-signup.png" width="170" alt="Loopky on an Android phone: creating an account by SMS, Lightning or invite code"><br><sub><b>Signup</b><br>SMS, sats or invite</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="screenshots/phone/10-create-deck.png" width="170" alt="Loopky on an Android phone: the four ways to create a deck"><br><sub><b>Create</b><br>AI, file, paste or community</sub></td>
+<td align="center"><img src="screenshots/phone/11-ask-ai.png" width="170" alt="Loopky on an Android phone: writing a request for an AI to build the deck"><br><sub><b>Ask your AI</b><br>The prompt that builds a deck</sub></td>
+<td align="center"><img src="screenshots/phone/12-community.png" width="170" alt="Loopky on an Android phone: the community feed of posts and new decks"><br><sub><b>Community</b><br>Posts and new decks</sub></td>
 </tr>
 </table>
 
@@ -131,11 +143,11 @@ the iPad has its own regular-size-class layouts rather than a stretched phone co
 
 <table>
 <tr>
-<td align="center"><img src="screenshots/ios-tablet/01-home.png" width="380" alt="Loopky on an iPad: today's queue beside the deck grid"><br><sub><b>Today</b> — queue beside the deck grid</sub></td>
+<td align="center"><img src="screenshots/ios-tablet/03-deck-detail.png" width="380" alt="Loopky on an iPad: deck details beside the full card list"><br><sub><b>Deck</b> — metadata beside the full card list</sub></td>
 <td align="center"><img src="screenshots/ios-tablet/02-decks.png" width="380" alt="Loopky on an iPad: the deck library in several columns"><br><sub><b>Library</b> — multi-column at regular width</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="screenshots/ios-tablet/04-study-front.png" width="380" alt="Loopky on an iPad: studying a card, with Listen and Speak buttons"><br><sub><b>Study</b> — the prompt side</sub></td>
+<td align="center"><img src="screenshots/ios-tablet/04-study-front.png" width="380" alt="Loopky on an iPad: studying a picture card, before the answer"><br><sub><b>Study</b> — the prompt side</sub></td>
 <td align="center"><img src="screenshots/ios-tablet/05-study-answer.png" width="380" alt="Loopky on an iPad: the grade buttons beside the card"><br><sub><b>Grade</b> — grades move beside the card</sub></td>
 </tr>
 <tr>
@@ -144,6 +156,13 @@ the iPad has its own regular-size-class layouts rather than a stretched phone co
 </tr>
 <tr>
 <td align="center" colspan="2"><img src="screenshots/ios-tablet/00-onboarding.png" width="380" alt="Loopky on an iPad: sign in by scanning a QR code with Pubky Ring on your phone"><br><sub><b>Sign in</b> — a simulator has no Pubky Ring, so the QR handoff is raised automatically</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="screenshots/ios-tablet/10-create-deck.png" width="380" alt="Loopky on an iPad: the four ways to create a deck"><br><sub><b>Create</b> — AI, file, paste or community</sub></td>
+<td align="center"><img src="screenshots/ios-tablet/11-ask-ai.png" width="380" alt="Loopky on an iPad: writing a request for an AI to build the deck"><br><sub><b>Ask your AI</b> — the prompt that builds a deck</sub></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="screenshots/ios-tablet/12-community.png" width="380" alt="Loopky on an iPad: the community feed of posts and new decks"><br><sub><b>Community</b> — posts and new decks</sub></td>
 </tr>
 </table>
 
@@ -154,12 +173,17 @@ the iPad has its own regular-size-class layouts rather than a stretched phone co
 <td align="center"><img src="screenshots/ios-phone/01-home.png" width="170" alt="Loopky on an iPhone: today's queue of cards to review"><br><sub><b>Today</b><br>The daily queue</sub></td>
 <td align="center"><img src="screenshots/ios-phone/02-decks.png" width="170" alt="Loopky on an iPhone: the deck library"><br><sub><b>Library</b><br>Your decks</sub></td>
 <td align="center"><img src="screenshots/ios-phone/03-deck-detail.png" width="170" alt="Loopky on an iPhone: a deck with its cover, tags, study stats and cards"><br><sub><b>Deck</b><br>Stats, tags, cards</sub></td>
-<td align="center"><img src="screenshots/ios-phone/04-study-front.png" width="170" alt="Loopky on an iPhone: studying a card, with Listen and Speak buttons"><br><sub><b>Study</b><br>The prompt side</sub></td>
+<td align="center"><img src="screenshots/ios-phone/04-study-front.png" width="170" alt="Loopky on an iPhone: studying a picture card, before the answer"><br><sub><b>Study</b><br>The prompt side</sub></td>
 </tr>
 <tr>
 <td align="center"><img src="screenshots/ios-phone/05-study-answer.png" width="170" alt="Loopky on an iPhone: the answer side, with Again, Hard, Good and Easy buttons showing each interval"><br><sub><b>Grade</b><br>Listen, Speak, and the interval on the button</sub></td>
 <td align="center"><img src="screenshots/ios-phone/06-discover.png" width="170" alt="Loopky on an iPhone: Discover, with trending tags and decks to follow"><br><sub><b>Discover</b><br>Decks and tags from people you follow</sub></td>
 <td align="center"><img src="screenshots/ios-phone/07-profile.png" width="170" alt="Loopky on an iPhone: your profile and study totals"><br><sub><b>Profile</b><br>Your Pubky identity</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="screenshots/ios-phone/10-create-deck.png" width="170" alt="Loopky on an iPhone: the four ways to create a deck"><br><sub><b>Create</b><br>AI, file, paste or community</sub></td>
+<td align="center"><img src="screenshots/ios-phone/11-ask-ai.png" width="170" alt="Loopky on an iPhone: writing a request for an AI to build the deck"><br><sub><b>Ask your AI</b><br>The prompt that builds a deck</sub></td>
+<td align="center"><img src="screenshots/ios-phone/12-community.png" width="170" alt="Loopky on an iPhone: the community feed of posts and new decks"><br><sub><b>Community</b><br>Posts and new decks</sub></td>
 </tr>
 </table>
 
