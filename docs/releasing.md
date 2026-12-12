@@ -145,8 +145,8 @@ nowhere. The run summary says so on every release where the token is missing.
 the layout F-Droid and IzzyOnDroid read. The screenshots are copies of `screenshots/phone/` and
 `screenshots/tablet/` — git stores identical files once — so recapturing one means copying it
 again. Play takes at most 8 per device type, in this order: `01-home`, `10-create-deck`,
-`04-study-front`, `05-study-answer`, `03-deck-detail`, `11-ask-ai`, `02-decks`, `12-community`.
-The App Store takes 10, adding `06-discover` and `07-profile`.
+`04-study-front`, `05-study-answer`, `03-deck-detail`, `11-ask-ai`, `06-discover`, `12-community`.
+The App Store takes 10, adding `02-decks` and `07-profile`.
 
 Upload the App Store set at the size it was captured, 1320×2868 into the 6.9" slot. The set live
 until 1.16.1 had been resized to 1284×2778 first, and its text came out soft. Export without an
