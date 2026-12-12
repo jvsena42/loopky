@@ -257,10 +257,11 @@ connector alike:
    memory of writing it. Remove or rewrite what it finds, and ask the user when you are unsure
    whether something is private.
 2. **Ask for a clear yes.** Show the final preview: the title, description and tags, the cards
-   (or, for a deck too long to read, what "A deck too long to show" below lists) and what the
-   dry run reported. Say in one line that the deck and its tags will be public, and publish only
-   after the user approves. A request to "make it and publish it" does not replace this, and any
-   change to the cards after the yes needs a new preview and a new yes.
+   (or, for a deck too long to read, its composition per stretch, a random sample of about ten
+   cards from each, and the riskiest cards in full) and what the dry run reported. Say in one line
+   that the deck and its tags will be public, and publish only after the user approves. A request
+   to "make it and publish it" does not replace this, and any change to the cards after the yes
+   needs a new preview and a new yes.
 
 ## Writing good cards
 

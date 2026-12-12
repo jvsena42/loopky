@@ -33,7 +33,12 @@ object McpInstructions {
 
     private const val RESOURCE = "/com/github/jvsena42/loopky/mcp/SKILL.md"
 
-    private val SECTIONS = listOf("Before publishing", "Writing good cards", "Where to find pictures", "Limits worth knowing")
+    private val SECTIONS = listOf(
+        "Before publishing",
+        "Writing good cards",
+        "Where to find pictures",
+        "Limits worth knowing",
+    )
 
     private val PREFACE = """
         # Loopky
