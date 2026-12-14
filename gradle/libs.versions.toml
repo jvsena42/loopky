@@ -45,6 +45,9 @@ kvault = "1.12.0"
 sqliteJdbc = "3.54.1.0"
 playServicesCodeScanner = "16.1.0"
 playAppUpdate = "2.1.0"
+mlkitGenaiPrompt = "1.0.0"
+playServicesTextRecognition = "19.0.2"
+playServicesTextRecognitionCjk = "16.0.2"
 coil = "3.6.3"
 # QR encoding for the tablet Pubky Ring sign-in panel. Core only — the `android` artifact
 # pulls in a camera/scanner stack we already cover with play-services-code-scanner.
@@ -103,6 +106,11 @@ androidx-navigation-compose = { module = "androidx.navigation:navigation-compose
 kvault = { module = "com.liftric:kvault", version.ref = "kvault" }
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
 play-services-code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version.ref = "playServicesCodeScanner" }
+mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "mlkitGenaiPrompt" }
+play-services-text-recognition = { module = "com.google.android.gms:play-services-mlkit-text-recognition", version.ref = "playServicesTextRecognition" }
+play-services-text-recognition-chinese = { module = "com.google.android.gms:play-services-mlkit-text-recognition-chinese", version.ref = "playServicesTextRecognitionCjk" }
+play-services-text-recognition-japanese = { module = "com.google.android.gms:play-services-mlkit-text-recognition-japanese", version.ref = "playServicesTextRecognitionCjk" }
+play-services-text-recognition-korean = { module = "com.google.android.gms:play-services-mlkit-text-recognition-korean", version.ref = "playServicesTextRecognitionCjk" }
 play-app-update-ktx = { module = "com.google.android.play:app-update-ktx", version.ref = "playAppUpdate" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }

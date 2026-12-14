@@ -28,12 +28,14 @@ import com.github.jvsena42.loopky.data.storage.UnsplashKeyStore
 import com.github.jvsena42.loopky.data.unsplash.UnsplashClient
 import com.github.jvsena42.loopky.platform.AndroidBackgroundTasks
 import com.github.jvsena42.loopky.platform.AndroidMediaProcessor
+import com.github.jvsena42.loopky.platform.AndroidOnDeviceModel
 import com.github.jvsena42.loopky.platform.AndroidPasswordManagerPresence
 import com.github.jvsena42.loopky.platform.AndroidPubkyRingPresence
 import com.github.jvsena42.loopky.platform.AndroidSpeaker
 import com.github.jvsena42.loopky.platform.AndroidSpeechRecognizer
 import com.github.jvsena42.loopky.platform.BackgroundTasks
 import com.github.jvsena42.loopky.platform.MediaProcessor
+import com.github.jvsena42.loopky.platform.OnDeviceModel
 import com.github.jvsena42.loopky.platform.PasswordManagerPresence
 import com.github.jvsena42.loopky.platform.PubkyRingPresence
 import com.github.jvsena42.loopky.platform.Speaker
@@ -68,6 +70,7 @@ fun androidPlatformModule(
     single<Speaker> { AndroidSpeaker(androidContext()) }
     single<MediaProcessor> { AndroidMediaProcessor() }
     single<SpeechRecognizer> { AndroidSpeechRecognizer(androidContext()) }
+    single<OnDeviceModel> { AndroidOnDeviceModel() }
     single<BackgroundTasks> { AndroidBackgroundTasks(androidContext()) }
     single<PasswordManagerPresence> { AndroidPasswordManagerPresence() }
 
