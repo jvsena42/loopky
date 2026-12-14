@@ -908,6 +908,7 @@
     <string name="form_description_too_long">Description must be 500 characters or fewer.</string>
     <string name="form_card_side_required">Add some text or a picture to this side.</string>
     <string name="form_card_text_too_long">Card text must be 2000 characters or fewer.</string>
+    <string name="form_cards_required">Add at least one card with a front and a back.</string>
     <string name="paste_validation_empty">Paste or type your list first.</string>
     <string name="paste_validation_no_cards">No cards found yet. Check the separator, or add a front and back.</string>
     <string name="permission_mic_title">Practise your pronunciation</string>

@@ -859,6 +859,7 @@
     <string name="form_description_too_long">설명은 500자 이하여야 해요.</string>
     <string name="form_card_side_required">이 면에 텍스트나 사진을 추가하세요.</string>
     <string name="form_card_text_too_long">카드 텍스트는 2000자 이하여야 해요.</string>
+    <string name="form_cards_required">앞면과 뒷면이 있는 카드를 하나 이상 추가하세요.</string>
     <string name="paste_validation_empty">먼저 목록을 붙여넣거나 입력하세요.</string>
     <string name="paste_validation_no_cards">아직 카드를 찾지 못했어요. 구분자를 확인하거나 앞면과 뒷면을 추가하세요.</string>
     <string name="permission_mic_title">발음을 연습해 보세요</string>

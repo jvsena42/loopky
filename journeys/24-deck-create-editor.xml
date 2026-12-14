@@ -9,6 +9,11 @@
     screen that never renders the prompt looks like Save did nothing while the deck is already
     written on the homeserver, and tapping Save again writes a second one.
 
+    iOS only: on Android the empty library's create button opens the paste flow (journey 02), so the
+    editor never opens without a deck there.
+
+    An empty deck is never created: a new deck needs one card with both sides, typed into its row.
+
     Requires a signed-in account with **no decks**. Answer the prompt with "Not now" so the run
     posts nothing; "Don't ask again" would turn announcing off for every later journey.
   </description>
@@ -16,7 +21,9 @@
     <action>Launch the Loopky app signed in to an account that owns no decks, and tap the element with resource-id "tab_decks"</action>
     <action>Verify the empty library offers a create action, and tap it</action>
     <action>Verify the deck editor opens with an empty title and a Save control</action>
-    <action>Type "Journey 24 deck" into the title field and tap Save</action>
+    <action>Type "Journey 24 deck" into the title field and tap Save. Verify nothing is saved and "Add at least one card with a front and a back." appears by the cards header (resource-id: deck_editor_cards_error)</action>
+    <action>Tap "Add card", type "hola" into the row's front field (resource-id: deck_editor_new_card_front) and tap Save. Verify the back field says it needs text or a picture, and nothing is saved</action>
+    <action>Type "hello" into the back field (resource-id: deck_editor_new_card_back), verify the error clears, and tap Save</action>
     <action>Verify a "Share this on Pubky?" prompt appears offering Share, "Don't ask again" and "Not now" — all three visible (regression: on iOS the prompt was never rendered and the editor simply stayed put)</action>
     <action>Tap "Not now"</action>
     <action>Verify the editor closes and the new deck's detail screen is shown (regression: the editor stayed on screen with the deck already saved)</action>

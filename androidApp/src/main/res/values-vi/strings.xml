@@ -907,6 +907,7 @@
     <string name="form_description_too_long">Mô tả không được dài quá 500 ký tự.</string>
     <string name="form_card_side_required">Hãy thêm chữ hoặc hình ảnh cho mặt này.</string>
     <string name="form_card_text_too_long">Nội dung thẻ không được dài quá 2000 ký tự.</string>
+    <string name="form_cards_required">Thêm ít nhất một thẻ có mặt trước và mặt sau.</string>
     <string name="paste_validation_empty">Hãy dán hoặc gõ danh sách của bạn trước.</string>
     <string name="paste_validation_no_cards">Chưa tìm thấy thẻ nào. Hãy kiểm tra dấu phân tách, hoặc thêm mặt trước và mặt sau.</string>
     <string name="permission_mic_title">Luyện phát âm</string>

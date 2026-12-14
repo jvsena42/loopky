@@ -902,6 +902,7 @@
     <string name="form_description_too_long">説明は500文字以内にしてください。</string>
     <string name="form_card_side_required">この面にテキストか画像を追加してください。</string>
     <string name="form_card_text_too_long">カードのテキストは2000文字以内にしてください。</string>
+    <string name="form_cards_required">表と裏のあるカードを1枚以上追加してください。</string>
     <string name="paste_validation_empty">先にリストを貼り付けるか入力してください。</string>
     <string name="paste_validation_no_cards">カードがまだ見つかりません。区切り文字を確認するか、表面と裏面を追加してください。</string>
     <string name="permission_mic_title">発音を練習しましょう</string>

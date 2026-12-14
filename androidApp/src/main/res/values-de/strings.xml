@@ -847,6 +847,7 @@
     <string name="form_description_too_long">Die Beschreibung darf höchstens 500 Zeichen lang sein.</string>
     <string name="form_card_side_required">Füge dieser Seite Text oder ein Bild hinzu.</string>
     <string name="form_card_text_too_long">Der Kartentext darf höchstens 2000 Zeichen lang sein.</string>
+    <string name="form_cards_required">Füge mindestens eine Karte mit Vorder- und Rückseite hinzu.</string>
     <string name="paste_validation_empty">Füge zuerst deine Liste ein oder tippe sie.</string>
     <string name="paste_validation_no_cards">Noch keine Karten gefunden. Prüfe das Trennzeichen oder füge eine Vorder- und Rückseite hinzu.</string>
     <string name="permission_mic_title">Übe deine Aussprache</string>

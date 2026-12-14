@@ -265,6 +265,8 @@ enum FormErrorCopy {
             return NSLocalizedString("form_error_card_side_required", comment: "")
         case FormError.cardtexttoolong:
             return NSLocalizedString("form_error_card_text_too_long", comment: "")
+        case FormError.cardsrequired:
+            return NSLocalizedString("form_error_cards_required", comment: "")
         case FormError.languagesrequired:
             return NSLocalizedString("deck_languages_required", comment: "")
         default:
