@@ -68,6 +68,11 @@
     <string name="deck_detail_delete_dialog_message">「%1$s」以及你從中學到的一切都會被刪除。此動作無法復原。</string>
     <string name="deck_detail_delete_confirm">刪除</string>
     <string name="deck_detail_delete_cancel">取消</string>
+    <string name="deck_detail_delete_post_title">要一併刪除貼文嗎？</string>
+    <string name="deck_detail_delete_post_body">卡組已刪除，但你介紹它的貼文仍連結到它。刪除貼文會將其從 Loopky 和 pubky.app 中移除。</string>
+    <string name="deck_detail_delete_post_confirm">刪除貼文</string>
+    <string name="deck_detail_delete_post_keep">保留貼文</string>
+    <string name="deck_detail_delete_post_failed">無法刪除貼文。你可以在「社群」分頁中刪除。</string>
     <string name="deck_detail_in_your_library">已在你的牌組庫中</string>
     <string name="deck_detail_study_modes_label">學習方式</string>
     <string name="deck_detail_study_modes_label_yours">你的學習方式</string>

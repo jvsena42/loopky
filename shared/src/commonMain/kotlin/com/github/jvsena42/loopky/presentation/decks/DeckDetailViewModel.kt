@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.jvsena42.loopky.data.pubky.toErrorReason
 import com.github.jvsena42.loopky.data.repository.CardRepository
+import com.github.jvsena42.loopky.data.repository.CommunityRepository
 import com.github.jvsena42.loopky.data.repository.DeckRepository
 import com.github.jvsena42.loopky.data.repository.DiscoveryRepository
 import com.github.jvsena42.loopky.data.repository.IdentityRepository
@@ -12,6 +13,7 @@ import com.github.jvsena42.loopky.data.repository.SrsRepository
 import com.github.jvsena42.loopky.data.repository.TagRepository
 import com.github.jvsena42.loopky.data.storage.AppPreferences
 import com.github.jvsena42.loopky.domain.model.Card
+import com.github.jvsena42.loopky.domain.model.CommunityPost
 import com.github.jvsena42.loopky.domain.model.Deck
 import com.github.jvsena42.loopky.domain.model.DeckAnnouncement
 import com.github.jvsena42.loopky.domain.model.DeckCounts
@@ -42,6 +44,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.math.roundToInt
@@ -59,6 +62,7 @@ class DeckDetailViewModel(
     private val tagRepository: TagRepository,
     private val discoveryRepository: DiscoveryRepository,
     private val appPreferences: AppPreferences,
+    private val communityRepository: CommunityRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow<DeckDetailUiState>(DeckDetailUiState.Loading)
     val state: StateFlow<DeckDetailUiState> = _state.asStateFlow()
@@ -76,6 +80,8 @@ class DeckDetailViewModel(
      * Null for a follow, which leaves the user on this screen.
      */
     private var pendingCloneDeckId: String? = null
+
+    private var orphanedPosts: List<CommunityPost> = emptyList()
 
     /** The deck as loaded, for the report sheet, which reports the deck itself. */
     private var loadedDeck: Deck? = null
@@ -327,12 +333,56 @@ class DeckDetailViewModel(
         viewModelScope.launch {
             Log.d(TAG, "onConfirmDelete: deckId=$deckId")
             deckRepository.delete(deckId)
-                .onSuccess { _effects.emit(DeckDetailEffect.Deleted) }
+                .onSuccess { offerPostDelete() }
                 .onFailure { err ->
                     Log.e(TAG, "onConfirmDelete: FAILED — ${err::class.simpleName}: ${err.message}", err)
                     _state.update { DeckDetailUiState.Error(err.toErrorReason()) }
                 }
         }
+    }
+
+    /**
+     * Asks about the posts that announced the deck, which now link to nothing. Asked rather than
+     * done: a post can have replies, and it is public on pubky.app too.
+     */
+    private suspend fun offerPostDelete() {
+        val posts = withTimeoutOrNull(POST_LOOKUP_TIMEOUT_MS) {
+            communityRepository.announcementsOf(deckId).getOrNull()
+        }.orEmpty()
+        if (posts.isEmpty()) {
+            _effects.emit(DeckDetailEffect.Deleted)
+            return
+        }
+        orphanedPosts = posts
+        _state.update { s ->
+            (s as? DeckDetailUiState.Content)?.copy(isDeleting = false, offerPostDelete = true) ?: s
+        }
+    }
+
+    fun onConfirmPostDelete() {
+        if (!takePostOffer()) return
+        viewModelScope.launch {
+            _state.update { s -> (s as? DeckDetailUiState.Content)?.copy(isDeleting = true) ?: s }
+            val failed = orphanedPosts.count { communityRepository.delete(it).isFailure }
+            if (failed > 0) _effects.emit(DeckDetailEffect.PostDeleteFailed)
+            _effects.emit(DeckDetailEffect.Deleted)
+        }
+    }
+
+    fun onKeepPost() {
+        if (!takePostOffer()) return
+        viewModelScope.launch { _effects.emit(DeckDetailEffect.Deleted) }
+    }
+
+    /** Claims the offer synchronously: an iOS alert reports one tap twice, as the button and as a dismissal. */
+    private fun takePostOffer(): Boolean {
+        var taken = false
+        _state.update { s ->
+            val content = s as? DeckDetailUiState.Content
+            taken = content?.offerPostDelete == true
+            if (content?.offerPostDelete == true) content.copy(offerPostDelete = false) else s
+        }
+        return taken
     }
 
     /**
@@ -796,6 +846,9 @@ class DeckDetailViewModel(
     companion object {
         private const val TAG = "Loopky/DeckDetailVM"
 
+        /** The deck is already deleted by then, so a slow indexer must not hold the screen. */
+        private const val POST_LOOKUP_TIMEOUT_MS = 5_000L
+
         private const val PERCENT = 100
 
         /** Below this, a real share rounds to zero and has to say "<1%" instead. */
@@ -901,6 +954,8 @@ sealed interface DeckDetailUiState {
         val cardPreviews: List<CardPreviewModel>,
         val showDeleteConfirm: Boolean = false,
         val isDeleting: Boolean = false,
+        /** The deck is deleted, and the user's post announcing it is still up. */
+        val offerPostDelete: Boolean = false,
         /** "Share this on Pubky?" after a follow or a clone, unless the user opted out (#39). */
         val sharePrompt: DeckSharePrompt? = null,
         /** A recoverable failure worth showing without tearing down the loaded deck. */
@@ -974,6 +1029,9 @@ sealed interface DeckDetailEffect {
     data object NavigateStudyPreview : DeckDetailEffect
     data class Share(val title: String, val uri: String) : DeckDetailEffect
     data object Deleted : DeckDetailEffect
+
+    /** The deck is gone but the post about it is not. [Deleted] follows. */
+    data object PostDeleteFailed : DeckDetailEffect
 
     /**
      * A report reached the moderators. [blocked]: confirm and leave the deck; otherwise say the

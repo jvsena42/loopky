@@ -67,6 +67,11 @@
     <string name="deck_detail_delete_dialog_message">Se eliminarán “%1$s” y todo lo que has aprendido con él. No se puede deshacer.</string>
     <string name="deck_detail_delete_confirm">Eliminar</string>
     <string name="deck_detail_delete_cancel">Cancelar</string>
+    <string name="deck_detail_delete_post_title">¿Eliminar también la publicación?</string>
+    <string name="deck_detail_delete_post_body">El mazo ya no existe, pero tu publicación sobre él todavía lo enlaza. Si eliminas la publicación, se quitará de Loopky y de pubky.app.</string>
+    <string name="deck_detail_delete_post_confirm">Eliminar publicación</string>
+    <string name="deck_detail_delete_post_keep">Conservar publicación</string>
+    <string name="deck_detail_delete_post_failed">No se pudo eliminar la publicación. Puedes eliminarla en la pestaña Comunidad.</string>
     <string name="deck_detail_in_your_library">EN TU BIBLIOTECA</string>
     <string name="deck_detail_study_modes_label">MODOS DE ESTUDIO</string>
     <string name="deck_detail_study_modes_label_yours">TUS MODOS DE ESTUDIO</string>

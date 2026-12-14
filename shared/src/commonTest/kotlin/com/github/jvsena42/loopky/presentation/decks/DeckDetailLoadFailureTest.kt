@@ -4,6 +4,7 @@ import com.github.jvsena42.loopky.data.pubky.PubkyError
 import com.github.jvsena42.loopky.domain.model.ErrorReason
 import com.github.jvsena42.loopky.testing.FakeAppPreferences
 import com.github.jvsena42.loopky.testing.FakeCardRepository
+import com.github.jvsena42.loopky.testing.FakeCommunityRepository
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
 import com.github.jvsena42.loopky.testing.FakeDiscoveryRepository
 import com.github.jvsena42.loopky.testing.FakeIdentityRepository
@@ -54,6 +55,7 @@ class DeckDetailLoadFailureTest {
         tagRepository = RecordingTagRepository(),
         discoveryRepository = FakeDiscoveryRepository(),
         appPreferences = FakeAppPreferences(),
+        communityRepository = FakeCommunityRepository(),
     )
 
     @Test

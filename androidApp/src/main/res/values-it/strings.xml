@@ -67,6 +67,11 @@
     <string name="deck_detail_delete_dialog_message">“%1$s” e tutto quello che hai imparato con questo mazzo verranno eliminati. Non si può annullare.</string>
     <string name="deck_detail_delete_confirm">Elimina</string>
     <string name="deck_detail_delete_cancel">Annulla</string>
+    <string name="deck_detail_delete_post_title">Eliminare anche il post?</string>
+    <string name="deck_detail_delete_post_body">Il mazzo è stato eliminato, ma il post che lo annunciava ha ancora il link. Eliminando il post, verrà rimosso da Loopky e da pubky.app.</string>
+    <string name="deck_detail_delete_post_confirm">Elimina post</string>
+    <string name="deck_detail_delete_post_keep">Mantieni post</string>
+    <string name="deck_detail_delete_post_failed">Impossibile eliminare il post. Puoi eliminarlo dalla scheda Community.</string>
     <string name="deck_detail_in_your_library">NELLA TUA LIBRERIA</string>
     <string name="deck_detail_study_modes_label">MODALITÀ DI STUDIO</string>
     <string name="deck_detail_study_modes_label_yours">LE TUE MODALITÀ DI STUDIO</string>

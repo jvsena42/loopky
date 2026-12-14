@@ -73,6 +73,12 @@ class FakeCommunityRepository : CommunityRepository {
         Unit
     }
 
+    /** Keyed by deck id. */
+    val announcements = mutableMapOf<String, Result<List<CommunityPost>>>()
+
+    override suspend fun announcementsOf(deckId: String): Result<List<CommunityPost>> =
+        announcements[deckId] ?: Result.success(emptyList())
+
     override suspend fun addTag(post: CommunityPost, tag: Tag): Result<Unit> {
         tagFailures[tag.value]?.let { return Result.failure(it) }
         return write {

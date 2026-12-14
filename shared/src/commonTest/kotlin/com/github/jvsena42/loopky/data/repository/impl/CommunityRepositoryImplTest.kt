@@ -345,6 +345,23 @@ class CommunityRepositoryImplTest {
         assertTrue(pubky.puts.isEmpty())
     }
 
+    @Test
+    fun `a deck's announcements are the user's own posts that link to it`() = runTest {
+        fun announcing(id: String, deckId: String, author: String = TEST_PUBKY) = post(
+            id,
+            author = author,
+            taggers = listOf(author),
+            extra = listOf("loopky-deck"),
+            content = "I published it\\n\\npubky://$author/pub/loopky/decks/$deckId/manifest.json",
+        )
+        http.respond(
+            "$NEXUS/v0/stream/posts?source=author&author_id=$TEST_PUBKY&tags=loopky-deck&viewer_id=$TEST_PUBKY&limit=50",
+            posts(announcing("a1", "deck1"), announcing("a2", "deck12"), announcing("a3", "deck1")),
+        )
+
+        assertEquals(listOf("a1", "a3"), repo.announcementsOf("deck1").getOrThrow().map { it.id })
+    }
+
     private companion object {
         const val NEXUS = "https://nexus.test"
 
@@ -362,6 +379,7 @@ class CommunityRepositoryImplTest {
             uniqueTags: Int = 1,
             repliedTo: String? = null,
             deleted: Boolean = false,
+            content: String = "text $id",
         ): String {
             val community = if (taggers.isEmpty() && taggersCount == 0) {
                 emptyList()
@@ -369,7 +387,7 @@ class CommunityRepositoryImplTest {
                 listOf(tag("loopky-community", taggers, taggersCount))
             }
             val tags = (community + extra.map { tag(it, listOf(author), 1) }).joinToString(",", "[", "]")
-            return """{"details":{"content":"text $id","id":"$id","indexed_at":$indexedAt,"author":"$author",""" +
+            return """{"details":{"content":"$content","id":"$id","indexed_at":$indexedAt,"author":"$author",""" +
                 """"kind":"short","uri":"pubky://$author/pub/pubky.app/posts/$id","deleted":$deleted},""" +
                 """"counts":{"tags":1,"unique_tags":$uniqueTags,"replies":$replies,"reposts":0},"tags":$tags,""" +
                 """"relationships":{"replied":${repliedTo?.let { "\"$it\"" } ?: "null"}}}"""

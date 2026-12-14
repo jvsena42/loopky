@@ -6,6 +6,7 @@ import com.github.jvsena42.loopky.domain.model.Deck
 import com.github.jvsena42.loopky.domain.model.HiddenReason
 import com.github.jvsena42.loopky.testing.FakeAppPreferences
 import com.github.jvsena42.loopky.testing.FakeCardRepository
+import com.github.jvsena42.loopky.testing.FakeCommunityRepository
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
 import com.github.jvsena42.loopky.testing.FakeDiscoveryRepository
 import com.github.jvsena42.loopky.testing.FakeIdentityRepository
@@ -60,6 +61,7 @@ class DeckDetailBlockedTest {
         tagRepository = RecordingTagRepository(),
         discoveryRepository = discoveryRepo,
         appPreferences = FakeAppPreferences(),
+        communityRepository = FakeCommunityRepository(),
     )
 
     private fun seed() {
@@ -150,6 +152,7 @@ class DeckDetailBlockedTest {
             tagRepository = RecordingTagRepository(),
             discoveryRepository = slowReports,
             appPreferences = FakeAppPreferences(),
+            communityRepository = FakeCommunityRepository(),
         )
         while (vm.state.value !is DeckDetailUiState.Content) {
             mainDispatcher.scheduler.advanceTimeBy(100)

@@ -23,6 +23,8 @@ struct DeckDetailScreen: View {
     @State private var effectSink: FlowEffectSink?
     @State private var shareTarget: ShareLinkTarget?
     @State private var toast: String?
+    @State private var isAskingAboutPost = false
+    @State private var wasAskedAboutPost = false
 
     var body: some View {
         DeckDetailView(
@@ -43,6 +45,22 @@ struct DeckDetailScreen: View {
             Button("deck_detail_delete_confirm", role: .destructive) { viewModel?.onConfirmDelete() }
         } message: {
             Text(deleteMessage)
+        }
+        .alert("deck_detail_delete_post_title", isPresented: $isAskingAboutPost) {
+            Button("deck_detail_delete_post_keep", role: .cancel) { viewModel?.onKeepPost() }
+            Button("deck_detail_delete_post_confirm", role: .destructive) { viewModel?.onConfirmPostDelete() }
+        } message: {
+            Text("deck_detail_delete_post_body")
+        }
+        // A fast delete gets here while the first alert is still animating away, and an alert
+        // raised then is dropped, leaving the screen on a deck that no longer exists.
+        .onChange(of: content?.offerPostDelete ?? false) { _, offered in
+            guard offered else { return }
+            wasAskedAboutPost = true
+            Task { @MainActor in
+                try? await Task.sleep(for: AlertDismissal.settle)
+                isAskingAboutPost = true
+            }
         }
         .sheet(item: $shareTarget) { ShareLinkSheet(target: $0) }
         .sheet(isPresented: reportSheetBinding) {
@@ -251,8 +269,10 @@ struct DeckDetailScreen: View {
             case let share as DeckDetailEffectShare:
                 // Matches Android: "<title> on Loopky" beats a bare pubky:// manifest URL.
                 shareTarget = ShareLinkTarget(deckTitle: share.title, uri: share.uri)
+            case is DeckDetailEffectPostDeleteFailed:
+                flash("deck_detail_delete_post_failed")
             case is DeckDetailEffectDeleted:
-                onDeleted()
+                leaveAfterDelete()
             case is DeckDetailEffectNavigateStudyPreview:
                 onPreview()
             case let cloned as DeckDetailEffectCloned:
@@ -268,6 +288,16 @@ struct DeckDetailScreen: View {
             default:
                 break
             }
+        }
+    }
+
+    private func leaveAfterDelete() {
+        guard wasAskedAboutPost else { onDeleted(); return }
+        Task { @MainActor in
+            try? await Task.sleep(for: AlertDismissal.settle)
+            // Long enough to read that the post is still up.
+            if toast != nil { try? await Task.sleep(for: .seconds(1.5)) }
+            onDeleted()
         }
     }
 
