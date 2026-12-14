@@ -67,6 +67,11 @@
     <string name="deck_detail_delete_dialog_message">“%1$s” e tudo o que você aprendeu com ele serão excluídos. Isso não pode ser desfeito.</string>
     <string name="deck_detail_delete_confirm">Excluir</string>
     <string name="deck_detail_delete_cancel">Cancelar</string>
+    <string name="deck_detail_delete_post_title">Excluir a publicação também?</string>
+    <string name="deck_detail_delete_post_body">O baralho foi excluído, mas você publicou sobre ele e a publicação ainda leva a ele. Excluir a publicação a remove do Loopky e do pubky.app.</string>
+    <string name="deck_detail_delete_post_confirm">Excluir publicação</string>
+    <string name="deck_detail_delete_post_keep">Manter publicação</string>
+    <string name="deck_detail_delete_post_failed">Não foi possível excluir a publicação. Você pode excluí-la na aba Comunidade.</string>
     <string name="deck_detail_in_your_library">NA SUA BIBLIOTECA</string>
     <string name="deck_detail_study_modes_label">MODOS DE ESTUDO</string>
     <string name="deck_detail_study_modes_label_yours">SEUS MODOS DE ESTUDO</string>

@@ -5,6 +5,7 @@ import com.github.jvsena42.loopky.domain.model.StudyFeature
 import com.github.jvsena42.loopky.domain.model.StudyFeatures
 import com.github.jvsena42.loopky.testing.FakeAppPreferences
 import com.github.jvsena42.loopky.testing.FakeCardRepository
+import com.github.jvsena42.loopky.testing.FakeCommunityRepository
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
 import com.github.jvsena42.loopky.testing.FakeDiscoveryRepository
 import com.github.jvsena42.loopky.testing.FakeIdentityRepository
@@ -66,6 +67,7 @@ class DeckDetailStudyOptionsTest {
         tagRepository = RecordingTagRepository(),
         discoveryRepository = FakeDiscoveryRepository(),
         appPreferences = FakeAppPreferences(),
+        communityRepository = FakeCommunityRepository(),
     )
 
     private fun DeckDetailViewModel.content() = assertIs<DeckDetailUiState.Content>(state.value)

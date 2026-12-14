@@ -68,6 +68,11 @@
     <string name="deck_detail_delete_dialog_message">“%1$s” cùng mọi thứ bạn đã học từ bộ thẻ này sẽ bị xóa. Không thể hoàn tác.</string>
     <string name="deck_detail_delete_confirm">Xóa</string>
     <string name="deck_detail_delete_cancel">Hủy</string>
+    <string name="deck_detail_delete_post_title">Xóa cả bài đăng?</string>
+    <string name="deck_detail_delete_post_body">Bộ thẻ đã bị xóa, nhưng bài bạn đăng về nó vẫn còn liên kết. Xóa bài đăng sẽ gỡ bài khỏi Loopky và pubky.app.</string>
+    <string name="deck_detail_delete_post_confirm">Xóa bài đăng</string>
+    <string name="deck_detail_delete_post_keep">Giữ bài đăng</string>
+    <string name="deck_detail_delete_post_failed">Không thể xóa bài đăng. Bạn có thể xóa bài trong tab Cộng đồng.</string>
     <string name="deck_detail_in_your_library">TRONG THƯ VIỆN CỦA BẠN</string>
     <string name="deck_detail_study_modes_label">CHẾ ĐỘ HỌC</string>
     <string name="deck_detail_study_modes_label_yours">CHẾ ĐỘ HỌC CỦA BẠN</string>

@@ -5,6 +5,7 @@ import com.github.jvsena42.loopky.domain.model.PubkyIdentity
 import com.github.jvsena42.loopky.domain.model.ReservedTags
 import com.github.jvsena42.loopky.testing.FakeAppPreferences
 import com.github.jvsena42.loopky.testing.FakeCardRepository
+import com.github.jvsena42.loopky.testing.FakeCommunityRepository
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
 import com.github.jvsena42.loopky.testing.FakeDiscoveryRepository
 import com.github.jvsena42.loopky.testing.FakeIdentityRepository
@@ -72,6 +73,7 @@ class DeckDetailCloneTest {
             tagRepository = tagRepo,
             discoveryRepository = discoveryRepo,
             appPreferences = preferences,
+            communityRepository = FakeCommunityRepository(),
         )
 
     @Test

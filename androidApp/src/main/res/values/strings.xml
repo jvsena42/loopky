@@ -68,6 +68,11 @@
     <string name="deck_detail_delete_dialog_message">“%1$s” and everything you\'ve learned from it will be deleted. This can\'t be undone.</string>
     <string name="deck_detail_delete_confirm">Delete</string>
     <string name="deck_detail_delete_cancel">Cancel</string>
+    <string name="deck_detail_delete_post_title">Delete the post too?</string>
+    <string name="deck_detail_delete_post_body">The deck is gone, but you posted about it and the post still links to it. Deleting the post removes it from Loopky and pubky.app.</string>
+    <string name="deck_detail_delete_post_confirm">Delete post</string>
+    <string name="deck_detail_delete_post_keep">Keep post</string>
+    <string name="deck_detail_delete_post_failed">Couldn’t delete the post. You can delete it from the Community tab.</string>
     <string name="deck_detail_in_your_library">IN YOUR LIBRARY</string>
     <string name="deck_detail_study_modes_label">STUDY MODES</string>
     <string name="deck_detail_study_modes_label_yours">YOUR STUDY MODES</string>

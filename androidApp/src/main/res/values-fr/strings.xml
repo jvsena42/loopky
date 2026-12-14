@@ -67,6 +67,11 @@
     <string name="deck_detail_delete_dialog_message">« %1$s » et tout ce que tu y as appris seront supprimés. C’est irréversible.</string>
     <string name="deck_detail_delete_confirm">Supprimer</string>
     <string name="deck_detail_delete_cancel">Annuler</string>
+    <string name="deck_detail_delete_post_title">Supprimer aussi la publication ?</string>
+    <string name="deck_detail_delete_post_body">Le paquet est supprimé, mais ta publication à son sujet pointe encore vers lui. La supprimer la retire de Loopky et de pubky.app.</string>
+    <string name="deck_detail_delete_post_confirm">Supprimer la publication</string>
+    <string name="deck_detail_delete_post_keep">Garder la publication</string>
+    <string name="deck_detail_delete_post_failed">Impossible de supprimer la publication. Tu peux la supprimer dans l’onglet Communauté.</string>
     <string name="deck_detail_in_your_library">DANS TA BIBLIOTHÈQUE</string>
     <string name="deck_detail_study_modes_label">MODES D\'ÉTUDE</string>
     <string name="deck_detail_study_modes_label_yours">TES MODES D\'ÉTUDE</string>

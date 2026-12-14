@@ -67,6 +67,11 @@
     <string name="deck_detail_delete_dialog_message">„%1$s“ und alles, was du damit gelernt hast, werden gelöscht. Das lässt sich nicht rückgängig machen.</string>
     <string name="deck_detail_delete_confirm">Löschen</string>
     <string name="deck_detail_delete_cancel">Abbrechen</string>
+    <string name="deck_detail_delete_post_title">Auch den Beitrag löschen?</string>
+    <string name="deck_detail_delete_post_body">Der Stapel ist gelöscht, aber dein Beitrag dazu verlinkt ihn noch. Wenn du den Beitrag löschst, wird er aus Loopky und pubky.app entfernt.</string>
+    <string name="deck_detail_delete_post_confirm">Beitrag löschen</string>
+    <string name="deck_detail_delete_post_keep">Beitrag behalten</string>
+    <string name="deck_detail_delete_post_failed">Der Beitrag konnte nicht gelöscht werden. Du kannst ihn im Community-Tab löschen.</string>
     <string name="deck_detail_in_your_library">IN DEINER BIBLIOTHEK</string>
     <string name="deck_detail_study_modes_label">LERNMODI</string>
     <string name="deck_detail_study_modes_label_yours">DEINE LERNMODI</string>

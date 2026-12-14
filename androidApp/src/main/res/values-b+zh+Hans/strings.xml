@@ -68,6 +68,11 @@
     <string name="deck_detail_delete_dialog_message">“%1$s”以及你从中学到的一切都将被删除。此操作无法撤销。</string>
     <string name="deck_detail_delete_confirm">删除</string>
     <string name="deck_detail_delete_cancel">取消</string>
+    <string name="deck_detail_delete_post_title">同时删除帖子吗？</string>
+    <string name="deck_detail_delete_post_body">卡组已删除，但你介绍它的帖子仍链接到它。删除帖子会将其从 Loopky 和 pubky.app 中移除。</string>
+    <string name="deck_detail_delete_post_confirm">删除帖子</string>
+    <string name="deck_detail_delete_post_keep">保留帖子</string>
+    <string name="deck_detail_delete_post_failed">无法删除帖子。你可以在“社区”标签页中删除。</string>
     <string name="deck_detail_in_your_library">已在你的卡组库中</string>
     <string name="deck_detail_study_modes_label">学习方式</string>
     <string name="deck_detail_study_modes_label_yours">你的学习方式</string>

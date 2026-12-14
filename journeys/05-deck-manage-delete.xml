@@ -12,5 +12,7 @@
     <action>Cancel the dialog and verify the deck detail screen is still shown</action>
     <action>Tap the element with resource-id "deck_delete" again, then tap the element with resource-id "deck_delete_confirm"</action>
     <action>Verify the app navigates back and "Animals PT" no longer appears in the Decks list WITHOUT restarting the app (regression: the deleted deck stayed in the grid and tapping it landed on an inescapable "Deck not found" screen)</action>
+    <action>WITH A POST. On a deck you announced (journey 02, answering Post), delete it and verify "Delete the post too?" appears once the deck is gone. Tap "deck_delete_post_keep", verify the app goes back, and that the Community tab still shows the post with a card reading "This deck was deleted" after a pull to refresh</action>
+    <action>Repeat with a second announced deck and tap "deck_delete_post_confirm". Verify the app goes back and the post is gone from the Community tab</action>
   </actions>
 </journey>

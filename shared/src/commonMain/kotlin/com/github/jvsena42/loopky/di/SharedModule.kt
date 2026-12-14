@@ -336,6 +336,7 @@ fun sharedModule(): Module = module {
             tagRepository = get(),
             discoveryRepository = get(),
             appPreferences = get(),
+            communityRepository = get(),
         )
     }
     viewModel { params ->

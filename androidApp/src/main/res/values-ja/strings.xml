@@ -68,6 +68,11 @@
     <string name="deck_detail_delete_dialog_message">「%1$s」とその学習記録がすべて削除されます。この操作は取り消せません。</string>
     <string name="deck_detail_delete_confirm">削除</string>
     <string name="deck_detail_delete_cancel">キャンセル</string>
+    <string name="deck_detail_delete_post_title">投稿も削除しますか？</string>
+    <string name="deck_detail_delete_post_body">デッキは削除されましたが、紹介した投稿にはまだリンクが残っています。投稿を削除すると、Loopky と pubky.app から削除されます。</string>
+    <string name="deck_detail_delete_post_confirm">投稿を削除</string>
+    <string name="deck_detail_delete_post_keep">投稿を残す</string>
+    <string name="deck_detail_delete_post_failed">投稿を削除できませんでした。コミュニティタブから削除できます。</string>
     <string name="deck_detail_in_your_library">ライブラリに追加済み</string>
     <string name="deck_detail_study_modes_label">学習モード</string>
     <string name="deck_detail_study_modes_label_yours">あなたの学習モード</string>

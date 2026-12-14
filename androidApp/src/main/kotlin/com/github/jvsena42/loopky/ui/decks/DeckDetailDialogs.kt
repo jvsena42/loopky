@@ -209,6 +209,43 @@ internal fun RecoverableErrorDialog(reason: ErrorReason, onDismiss: () -> Unit) 
     )
 }
 
+/** Offered once the deck is gone, when the post that announced it is still up. */
+@Composable
+internal fun DeletePostDialog(state: DeckDetailUiState, onConfirm: () -> Unit, onKeep: () -> Unit) {
+    if ((state as? DeckDetailUiState.Content)?.offerPostDelete != true) return
+    val colors = LoopkyTheme.colors
+    AlertDialog(
+        onDismissRequest = onKeep,
+        containerColor = colors.surfaceCard,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+        title = {
+            Text(
+                text = stringResource(R.string.deck_detail_delete_post_title),
+                color = colors.foregroundPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.deck_detail_delete_post_body),
+                color = colors.foregroundSecondary,
+                fontSize = 14.sp,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag("deck_delete_post_confirm")) {
+                Text(stringResource(R.string.deck_detail_delete_post_confirm), color = colors.danger)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onKeep, modifier = Modifier.testTag("deck_delete_post_keep")) {
+                Text(stringResource(R.string.deck_detail_delete_post_keep), color = colors.foregroundMuted)
+            }
+        },
+    )
+}
+
 @Composable
 internal fun DeleteDeckDialog(deckTitle: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val colors = LoopkyTheme.colors
