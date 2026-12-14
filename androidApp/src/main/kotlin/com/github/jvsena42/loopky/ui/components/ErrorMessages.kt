@@ -143,6 +143,7 @@ fun signupErrorMessage(error: SignupError): String = stringResource(
 @Composable
 fun publishErrorMessage(error: PublishError): String = when (error) {
     PublishError.NoDraft -> stringResource(R.string.publish_error_no_draft)
+    PublishError.NoCards -> stringResource(R.string.form_cards_required)
     is PublishError.Publish -> stringResource(R.string.publish_error_publish, errorMessage(error.reason))
     is PublishError.Cancel -> stringResource(R.string.publish_error_cancel, errorMessage(error.reason))
     is PublishError.Undo -> stringResource(R.string.publish_error_undo, errorMessage(error.reason))

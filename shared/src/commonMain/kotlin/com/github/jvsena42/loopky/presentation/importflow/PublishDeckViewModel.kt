@@ -198,6 +198,10 @@ class PublishDeckViewModel(
             _state.update { it.copy(error = PublishError.NoDraft) }
             return
         }
+        if (importRepository.keptRows().isEmpty()) {
+            _state.update { it.copy(error = PublishError.NoCards) }
+            return
+        }
 
         publishJob = viewModelScope.launch {
             // publishedCardCount is reset here so a retry after a failure does not open on the
@@ -775,6 +779,11 @@ sealed interface PublishError {
 
     /** The triage draft is gone, so there is nothing to publish. Not a homeserver failure. */
     data object NoDraft : PublishError {
+        override val reason: ErrorReason? = null
+    }
+
+    /** Every row was discarded or skipped, and an empty deck is never published. */
+    data object NoCards : PublishError {
         override val reason: ErrorReason? = null
     }
 
