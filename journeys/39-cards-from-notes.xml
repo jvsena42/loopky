@@ -1,0 +1,30 @@
+<journey name="Ask your AI on this device: cards from notes, files, photos and a pasted prompt">
+  <description>
+    Ask your AI has a "This device" side on a phone that has its own language model: Gemini Nano on
+    Android, Apple Intelligence on iOS 26 or newer. It gathers text, the model writes cards from it,
+    and they land in the review queue. The prompt for an AI app, pasted there, becomes a deck on the
+    topic it asks for.
+
+    Needs a signed-in session (journey 01 or 20) and, for all but the last step, a phone with a
+    model. Have ready a PDF with real text, a scanned PDF, a .pptx, a photo of a printed page and a
+    photo with no words. On iOS use a simulator whose version is as new as the Mac's, or a device.
+  </description>
+  <actions>
+    <action>Open the Library tab, tap "decks_create_cta", then "create_deck_ask_ai". Verify the switch "ask_ai_source" with "This device" selected, "material_input" empty and "material_create" disabled</action>
+    <action>If the phone has not downloaded its model, verify the notice with "material_download" (Android) or the one saying the device is downloading it (iOS). On Android tap it, verify the percentage rises, and that "material_create" becomes available once there is text</action>
+    <action>Type two or three facts into "material_input", tap "material_create" and verify "material_progress" with "Writing cards: part 1 of 1", then the Review cards screen with one card for most facts</action>
+    <action>Go back and verify the notes are still there. Tap "material_create" again and verify the same number of cards and the same first card</action>
+    <action>Tap "material_add_file" and pick the .pptx, then again for the PDF: verify each file's text is added under what was there, and the slides are in the order they are shown</action>
+    <action>Add the scanned PDF and verify its words are read from the picture of the page</action>
+    <action>Add the photo of a page (Android: "material_add_file"; iOS: "material_photo") and verify its words are added. Add the photo with no words and verify "material_error" says none were found, with the notes untouched</action>
+    <action>Tap "material_take_photo", photograph a page, and verify its words are added. Cancel the camera and verify nothing changes</action>
+    <action>Add a text file of several megabytes and verify the screen stays responsive and says only the first 60,000 characters will be used</action>
+    <action>With long notes tap "material_create", then "material_stop" while it writes, and verify the notes are kept and "material_create" is back</action>
+    <action>Switch to "An AI app", tap "bulk_cli_copy", switch back and paste into "material_input". Verify the notice saying it is the prompt for an AI app and the cards will come from the model's own knowledge. Tap "material_create" and verify the review holds cards on the prompt's request, not on installing Loopky</action>
+    <action>Switch to "An AI app" and back, and verify the notes are kept. Start a long run and verify the switch is disabled until it ends</action>
+    <action>Use notes in German, Japanese or another language the app ships in, and verify the questions are in that language</action>
+    <action>Keep and discard some cards in the review, go on to publish, and verify the deck title suggests the first file's name</action>
+    <action>On a tablet, in both orientations, verify one centred column. Repeat the screen in the dark theme</action>
+    <action>On a phone with no model, verify Ask your AI opens on the prompt for an AI app with no "ask_ai_source" switch</action>
+  </actions>
+</journey>
