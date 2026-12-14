@@ -1,6 +1,8 @@
 package com.github.jvsena42.loopky.presentation.community
 
+import com.github.jvsena42.loopky.data.pubky.toErrorReason
 import com.github.jvsena42.loopky.data.repository.DeckRepository
+import com.github.jvsena42.loopky.domain.model.ErrorReason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +16,10 @@ sealed interface DeckLinkPreview {
 
     data class Ready(val title: String, val coverEmoji: String?, val cardCount: Int) : DeckLinkPreview
 
-    /** Deleted, never published, or unreadable: the card still opens the link, without a title. */
+    /** The homeserver answered that there is no such deck, so the card opens nothing. */
+    data object Deleted : DeckLinkPreview
+
+    /** The read failed, which says nothing about the deck: the card still opens the link, without a title. */
     data object Unavailable : DeckLinkPreview
 }
 
@@ -43,13 +48,26 @@ internal class DeckLinkPreviews(
                 current + (key to DeckLinkPreview.Loading)
             }
         }
-        if (!claimed) return
+        if (claimed) read(authorPubky, deckId)
+    }
+
+    /**
+     * Reads every known deck again, keeping what each card shows until its answer arrives: a deck
+     * can be deleted, or a failed read recover, while the screen stays alive.
+     */
+    fun refresh() {
+        _previews.value.keys.forEach { key -> read(key.substringBefore('/'), key.substringAfter('/')) }
+    }
+
+    private fun read(authorPubky: String, deckId: String) {
         scope.launch {
             val preview = deckRepository.fetchRemote(authorPubky, deckId).fold(
                 onSuccess = { DeckLinkPreview.Ready(it.title, it.coverEmoji, it.cardCount) },
-                onFailure = { DeckLinkPreview.Unavailable },
+                onFailure = {
+                    if (it.toErrorReason() == ErrorReason.NotFound) DeckLinkPreview.Deleted else DeckLinkPreview.Unavailable
+                },
             )
-            _previews.update { it + (key to preview) }
+            _previews.update { it + (deckLinkKey(authorPubky, deckId) to preview) }
         }
     }
 }

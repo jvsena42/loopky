@@ -1091,6 +1091,7 @@
     <string name="community_cancel">Annuler</string>
     <string name="community_tag_count">%1$s · %2$d</string>
     <string name="community_deck_card_untitled">Un paquet Loopky</string>
+    <string name="community_deck_card_deleted">Ce paquet a été supprimé</string>
     <string name="community_deck_card_open">Ouvrir le paquet</string>
     <string name="community_recap_card_title">Rétrospective Loopky %1$s</string>
     <string name="community_recap_card_open">Ouvrir sur loopky.app</string>

@@ -66,6 +66,7 @@ class CommunityThreadViewModel(
 
     fun onRefresh() {
         _state.update { (it as? CommunityThreadUiState.Content)?.copy(isRefreshing = true) ?: it }
+        decks.refresh()
         load()
     }
 

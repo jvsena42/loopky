@@ -977,6 +977,8 @@ tab is hidden for guests, and every write needs a session.
   reply carries its parent, so the parent's reply count drops with it.
 - **Deck links** in a post's text (`loopky.app/deck/?author=…&id=…` or `pubky://…/pub/loopky/decks/…`)
   are drawn as deck cards (`CommunityText`). pubky.app's `embed` is not used.
+  A manifest that answers 404 draws the card as "This deck was deleted", with no tap; any other
+  failure leaves the card opening the link, since it says nothing about the deck.
 - **Answering a request.** "Make this deck" opens the Anki + AI import with the request's URI. It
   travels on the import draft (`ImportRepository.answerRequest`) and nowhere else: a new parse or
   `clear()` drops it, so no other publish can reply to it. When the undo window ends,
