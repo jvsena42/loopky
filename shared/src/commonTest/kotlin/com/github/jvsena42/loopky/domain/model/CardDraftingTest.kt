@@ -1,9 +1,50 @@
 package com.github.jvsena42.loopky.domain.model
 
+import com.github.jvsena42.loopky.platform.Sampling
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class CardDraftingTest {
+
+    private val notes = "The Bastille was stormed in 1789."
+
+    @Test
+    fun aRequestIsDecidedByTheMaterialAlone() {
+        assertEquals(CardDrafting.requestFor(notes, 4096), CardDrafting.requestFor(notes, 4096))
+        assertEquals(Sampling.Greedy, CardDrafting.requestFor(notes, 4096).sampling)
+        assertEquals(
+            CardDrafting.requestFor(notes, 4096, retry = true),
+            CardDrafting.requestFor(notes, 4096, retry = true),
+        )
+        assertNotEquals(CardDrafting.requestFor(notes, 4096), CardDrafting.requestFor(notes, 4096, retry = true))
+    }
+
+    @Test
+    fun aRoomierModelIsAskedTheSameThing() {
+        assertEquals(CardDrafting.requestFor(notes, 4096), CardDrafting.requestFor(notes, 8192))
+        assertEquals(CardDrafting.sectionTokens(4096), CardDrafting.sectionTokens(8192))
+    }
+
+    @Test
+    fun everyRequestLeavesRoomForItsAnswer() {
+        listOf(2048, 4096, 8192).forEach { context ->
+            val densest = "字".repeat(CardDrafting.sectionTokens(context))
+            val request = CardDrafting.requestFor(densest, context)
+            val input = StudyMaterial.estimateTokens(request.instructions + request.prompt)
+
+            assertTrue(input + request.maxOutputTokens <= context, "context $context: $input in")
+        }
+    }
+
+    @Test
+    fun theExampleFollowsTheMaterial() {
+        val request = CardDrafting.requestFor("富士山は日本で最も高い山である。", 4096)
+
+        assertTrue(MaterialLanguage.Japanese.cards in request.instructions)
+        assertTrue("富士山" in request.prompt)
+    }
 
     @Test
     fun readsOneCardPerLine() {

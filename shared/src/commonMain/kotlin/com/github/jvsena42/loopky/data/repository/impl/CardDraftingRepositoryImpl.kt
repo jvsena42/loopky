@@ -28,7 +28,7 @@ internal class CardDraftingRepositoryImpl(private val model: OnDeviceModel) : Ca
 
     override fun draft(material: String): Flow<DraftingEvent> = flow {
         val context = model.contextTokens()
-        val sections = StudyMaterial.sections(material.take(StudyMaterial.MAX_CHARS), sectionTokens(context))
+        val sections = StudyMaterial.sections(material.take(StudyMaterial.MAX_CHARS), CardDrafting.sectionTokens(context))
         var cards = emptyList<GeneratedCard>()
         var skipped = 0
         var failure: OnDeviceModelException? = null
@@ -55,18 +55,12 @@ internal class CardDraftingRepositoryImpl(private val model: OnDeviceModel) : Ca
 
     /** One section, and its halves once if the whole of it did not fit or ran away. */
     private suspend fun writeSection(section: String, context: Int): List<GeneratedCard> =
-        runSuspendCatching { request(section, context, FIRST_TEMPERATURE) }.getOrElse { err ->
+        runSuspendCatching { write(CardDrafting.requestFor(section, context)) }.getOrElse { err ->
             if ((err as? OnDeviceModelException)?.reason != OnDeviceModelError.TooLong) throw err
-            StudyMaterial.halves(section).flatMap { request(it, context, RETRY_TEMPERATURE) }
+            StudyMaterial.halves(section).flatMap { write(CardDrafting.requestFor(it, context, retry = true)) }
         }
 
-    private suspend fun request(section: String, context: Int, temperature: Double): List<GeneratedCard> {
-        val request = ModelRequest(
-            instructions = CardDrafting.instructionsFor(section),
-            prompt = CardDrafting.promptFor(section),
-            maxOutputTokens = context / OUTPUT_SHARE,
-            temperature = temperature,
-        )
+    private suspend fun write(request: ModelRequest): List<GeneratedCard> {
         for (wait in BUSY_WAITS_MS) {
             val attempt = runSuspendCatching { model.write(request) }
             val busy = (attempt.exceptionOrNull() as? OnDeviceModelException)?.reason == OnDeviceModelError.Busy
@@ -76,9 +70,6 @@ internal class CardDraftingRepositoryImpl(private val model: OnDeviceModel) : Ca
         return CardDrafting.parse(model.write(request))
     }
 
-    /** Small even where the context is not: shorter sections leave fewer facts out. */
-    private fun sectionTokens(context: Int): Int = (context / SECTION_SHARE).coerceIn(MIN_SECTION, MAX_SECTION)
-
     private companion object {
         const val TAG = "Loopky/CardDrafting"
 
@@ -86,11 +77,5 @@ internal class CardDraftingRepositoryImpl(private val model: OnDeviceModel) : Ca
         val FATAL = setOf(OnDeviceModelError.QuotaReached, OnDeviceModelError.Unavailable)
 
         val BUSY_WAITS_MS = listOf(1_000L, 3_000L, 8_000L)
-        const val FIRST_TEMPERATURE = 0.2
-        const val RETRY_TEMPERATURE = 0.6
-        const val SECTION_SHARE = 8
-        const val MIN_SECTION = 200
-        const val MAX_SECTION = 600
-        const val OUTPUT_SHARE = 3
     }
 }

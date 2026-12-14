@@ -42,12 +42,26 @@ data class ModelRequest(
     val prompt: String,
     /** Bounds a runaway answer, which otherwise fills the context and fails the whole request. */
     val maxOutputTokens: Int,
-    /** Higher on a retry: the same request at the same temperature repeats the same failure. */
-    val temperature: Double,
+    val sampling: Sampling,
 )
 
 /**
+ * How the model picks each word. Both are repeatable: one request gets one answer, for as long as
+ * the device keeps the same model. There is no unseeded option, so nothing can ask for a guess.
+ */
+sealed interface Sampling {
+    /** Always the likeliest word. */
+    data object Greedy : Sampling
+
+    /** A different answer from [Greedy]'s, and the same one each time for the same [seed]. */
+    data class Seeded(val seed: Int, val temperature: Double) : Sampling
+}
+
+/**
  * The language model the device itself ships: Gemini Nano on Android, Apple Intelligence on iOS.
+ *
+ * Every request stands alone: an implementation must not carry one's conversation into the next, or
+ * the order of requests would change the answers.
  *
  * [status] being [OnDeviceModelStatus.Ready] does not promise that a request succeeds — an iOS
  * simulator older than its Mac reports ready and fails every one.

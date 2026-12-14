@@ -1,5 +1,8 @@
 package com.github.jvsena42.loopky.domain.model
 
+import com.github.jvsena42.loopky.platform.ModelRequest
+import com.github.jvsena42.loopky.platform.Sampling
+
 data class GeneratedCard(val front: String, val back: String)
 
 /**
@@ -13,12 +16,32 @@ data class GeneratedCard(val front: String, val back: String)
  */
 object CardDrafting {
 
-    fun instructionsFor(material: String): String {
+    /**
+     * The first request for a section, or the [retry] of one that ran away.
+     *
+     * A pure function of its arguments, with nothing in it from the device, the clock or the
+     * reader's settings: that is what makes the same notes give the same deck. A retry has to
+     * differ from the greedy request, which would only run away again.
+     */
+    fun requestFor(section: String, contextTokens: Int, retry: Boolean = false): ModelRequest = ModelRequest(
+        instructions = instructionsFor(section),
+        prompt = promptFor(section),
+        maxOutputTokens = (contextTokens / OUTPUT_SHARE).coerceAtMost(MAX_OUTPUT),
+        sampling = if (retry) Sampling.Seeded(RETRY_SEED, RETRY_TEMPERATURE) else Sampling.Greedy,
+    )
+
+    /**
+     * Small even where the context is not: shorter sections leave fewer facts out, and one size
+     * wherever it fits means two phones cut the same notes in the same places.
+     */
+    fun sectionTokens(contextTokens: Int): Int = (contextTokens / SECTION_SHARE).coerceIn(MIN_SECTION, MAX_SECTION)
+
+    internal fun instructionsFor(material: String): String {
         val example = MaterialLanguage.of(material)
         return "$RULES\n\nExample material:\n${example.material}\nExample cards:\n${example.cards}"
     }
 
-    fun promptFor(material: String): String = "Material:\n$material"
+    internal fun promptFor(material: String): String = "Material:\n$material"
 
     private val RULES = """
         You write flashcards from the user's material.
@@ -77,4 +100,11 @@ object CardDrafting {
     private val TABLE_RULE = Regex("""[\s:|-]+""")
     private val SPACES = Regex("""\s+""")
     private const val MIN_LEAK = 4
+    private const val RETRY_SEED = 7
+    private const val RETRY_TEMPERATURE = 0.6
+    private const val SECTION_SHARE = 8
+    private const val MIN_SECTION = 200
+    private const val MAX_SECTION = 512
+    private const val OUTPUT_SHARE = 3
+    private const val MAX_OUTPUT = 1_365
 }
