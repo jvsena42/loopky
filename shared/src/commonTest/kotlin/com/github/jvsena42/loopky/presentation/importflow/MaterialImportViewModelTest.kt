@@ -1,0 +1,149 @@
+package com.github.jvsena42.loopky.presentation.importflow
+
+import com.github.jvsena42.loopky.data.repository.impl.CardDraftingRepositoryImpl
+import com.github.jvsena42.loopky.data.repository.impl.ImportRepositoryImpl
+import com.github.jvsena42.loopky.domain.model.StudyMaterial
+import com.github.jvsena42.loopky.platform.OnDeviceModelError
+import com.github.jvsena42.loopky.platform.OnDeviceModelStatus
+import com.github.jvsena42.loopky.testing.FakeOnDeviceModel
+import com.github.jvsena42.loopky.testing.modelFailure
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MaterialImportViewModelTest {
+
+    private val model = FakeOnDeviceModel()
+    private val importRepo = ImportRepositoryImpl()
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel() = MaterialImportViewModel(CardDraftingRepositoryImpl(model), importRepo)
+
+    private suspend fun MaterialImportViewModel.settled() = state.first { !it.isBusy }
+
+    @Test
+    fun draftedCardsWaitInTheReviewQueue() = runTest {
+        val viewModel = viewModel()
+        viewModel.onTextChanged("photosynthesis")
+        viewModel.onCreateCards()
+        viewModel.settled()
+
+        assertEquals(listOf("Q photosynthesis?", "A"), importRepo.currentDraft()?.rows?.single()?.fields)
+    }
+
+    @Test
+    fun partOfTheMaterialFailingIsSaidBeforeTheReview() = runTest {
+        model.answer = {
+            if (model.requests.size > 1) modelFailure(OnDeviceModelError.Refused)
+            "Q | A"
+        }
+        val viewModel = viewModel()
+        viewModel.onTextChanged("word ".repeat(1000))
+        viewModel.onCreateCards()
+        val state = viewModel.settled()
+
+        assertTrue(assertNotNull(state.skipped).skippedSections > 0)
+        assertEquals(1, state.skipped.cards)
+    }
+
+    @Test
+    fun aRefusalSaysSoAndKeepsTheMaterial() = runTest {
+        model.answer = { modelFailure(OnDeviceModelError.Refused) }
+        val viewModel = viewModel()
+        viewModel.onTextChanged("text")
+        viewModel.onCreateCards()
+        val state = viewModel.settled()
+
+        assertEquals(MaterialImportError.Refused, state.error)
+        assertEquals("text", state.text)
+    }
+
+    @Test
+    fun anAnswerWithNoCardsIsAnError() = runTest {
+        model.answer = { "I cannot help with that." }
+        val viewModel = viewModel()
+        viewModel.onTextChanged("text")
+        viewModel.onCreateCards()
+
+        assertEquals(MaterialImportError.NoCards, viewModel.settled().error)
+    }
+
+    @Test
+    fun stoppingDiscardsTheRunAndKeepsTheText() = runTest {
+        model.answer = { CompletableDeferred<String>().await() }
+        val viewModel = viewModel()
+        viewModel.onTextChanged("text")
+        viewModel.onCreateCards()
+        assertTrue(viewModel.state.value.isBusy)
+
+        viewModel.onStop()
+
+        assertFalse(viewModel.state.value.isBusy)
+        assertNull(viewModel.state.value.error)
+        assertEquals("text", viewModel.state.value.text)
+        assertNull(importRepo.currentDraft())
+    }
+
+    @Test
+    fun theModelHasToBeFetchedFirst() = runTest {
+        model.status = OnDeviceModelStatus.Downloadable
+        val viewModel = viewModel()
+        viewModel.onTextChanged("text")
+        assertTrue(viewModel.state.value.needsDownload)
+        assertFalse(viewModel.state.value.canCreate)
+
+        model.status = OnDeviceModelStatus.Ready
+        viewModel.onDownloadModel()
+
+        assertTrue(viewModel.settled().canCreate)
+    }
+
+    @Test
+    fun aFailedDownloadCanBeTriedAgain() = runTest {
+        model.status = OnDeviceModelStatus.Downloadable
+        model.downloads = flow { error("no space") }
+        val viewModel = viewModel()
+        viewModel.onDownloadModel()
+        val state = viewModel.settled()
+
+        assertEquals(MaterialImportError.DownloadFailed, state.error)
+        assertTrue(state.needsDownload)
+    }
+
+    @Test
+    fun onlyTheBeginningOfOverlongMaterialIsReadAndTheScreenKnows() = runTest {
+        val viewModel = viewModel()
+        viewModel.onTextChanged("a".repeat(StudyMaterial.MAX_CHARS + 1))
+
+        assertTrue(viewModel.state.value.isOverLimit)
+    }
+
+    @Test
+    fun theEntryIsHiddenWithoutAModel() = runTest {
+        model.status = OnDeviceModelStatus.Unavailable
+        assertFalse(CreateDeckViewModel(CardDraftingRepositoryImpl(model)).state.value.canDraftOnDevice)
+
+        model.status = OnDeviceModelStatus.Downloadable
+        assertTrue(CreateDeckViewModel(CardDraftingRepositoryImpl(model)).state.value.canDraftOnDevice)
+    }
+}
