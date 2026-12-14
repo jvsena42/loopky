@@ -979,7 +979,7 @@
     <string name="bulk_error_too_large_title">ファイルが大きすぎます</string>
     <string name="bulk_error_too_large_message">Loopky がインポートできるのは %1$d MB までのファイルです。これは AnkiWeb のどのデッキよりも大きいので、Anki のエクスポートではない可能性があります。</string>
     <string name="bulk_error_not_text_title">テキストファイルではありません</string>
-    <string name="bulk_error_not_text_message">Anki の .apkg か、プレーンテキストでエクスポートしたデッキを選んでください。写真や PDF はカードにできません。</string>
+    <string name="bulk_error_not_text_message">Anki の .apkg か、プレーンテキストでエクスポートしたデッキを選んでください。</string>
     <string name="bulk_error_unsupported_apkg_title">この .apkg は開けません</string>
     <string name="bulk_error_unsupported_apkg_message">新しい Anki のデッキは、Loopky がまだ読み込めない形式を使っています。Anki でデッキを「プレーンテキストのノート」としてエクスポートしてください。</string>
     <string name="bulk_error_legacy_stub_title">このデッキには新しい Anki が必要です</string>

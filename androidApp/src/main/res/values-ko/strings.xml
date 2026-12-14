@@ -936,7 +936,7 @@
     <string name="bulk_error_too_large_title">파일이 너무 커요</string>
     <string name="bulk_error_too_large_message">Loopky는 최대 %1$d MB 파일까지 가져올 수 있어요. AnkiWeb의 어떤 덱보다도 크니 Anki 내보내기 파일이 아닐 가능성이 커요.</string>
     <string name="bulk_error_not_text_title">텍스트 파일이 아니에요</string>
-    <string name="bulk_error_not_text_message">Anki .apkg 파일이나 일반 텍스트로 내보낸 덱을 고르세요. 사진과 PDF는 카드로 만들 수 없어요.</string>
+    <string name="bulk_error_not_text_message">Anki .apkg 파일이나 일반 텍스트로 내보낸 덱을 고르세요.</string>
     <string name="bulk_error_unsupported_apkg_title">Loopky가 이 .apkg를 열 수 없어요</string>
     <string name="bulk_error_unsupported_apkg_message">최신 Anki 덱은 Loopky가 아직 읽지 못하는 형식을 사용해요. Anki에서 덱을 “일반 텍스트로 된 노트”로 내보내세요.</string>
     <string name="bulk_error_legacy_stub_title">이 덱은 최신 Anki가 필요해요</string>
