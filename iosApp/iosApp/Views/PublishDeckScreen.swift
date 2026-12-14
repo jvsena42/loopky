@@ -148,6 +148,8 @@ struct PublishDeckScreen: View {
         switch error {
         case is PublishErrorNoDraft:
             return NSLocalizedString("publish_error_no_draft", comment: "")
+        case is PublishErrorNoCards:
+            return NSLocalizedString("form_error_cards_required", comment: "")
         case let publish as PublishErrorPublish:
             return ErrorCopy.message(for: publish.reason)
         case let cancel as PublishErrorCancel:
