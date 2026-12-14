@@ -123,47 +123,54 @@ struct CommunityPostCard: View {
 
     private func deckCard(_ link: DeckLinkRef) -> some View {
         let preview = deckPreviews[link.key]
-        let ready = preview as? DeckLinkPreviewReady
-        let isDeleted = preview is DeckLinkPreviewDeleted
-        return Button { actions.onDeck(link.authorPubky, link.deckId) } label: {
-            HStack(spacing: 12) {
-                Text(verbatim: ready?.coverEmoji ?? "📚")
-                    .font(.system(size: 24))
-                    .frame(width: 44, height: 44)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(LoopkyColor.accentPrimarySoft))
-                VStack(alignment: .leading, spacing: 2) {
-                    if let ready {
-                        Text(verbatim: ready.title)
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(LoopkyColor.foregroundPrimary)
-                            .lineLimit(1)
-                        Text(verbatim: String.localizedStringWithFormat(
-                            NSLocalizedString("card_count", comment: ""), Int(ready.cardCount)
-                        ))
-                        .font(.system(size: 13))
-                        .foregroundStyle(LoopkyColor.foregroundMuted)
-                    } else if isDeleted {
-                        Text("community_deck_card_deleted")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(LoopkyColor.foregroundMuted)
-                    } else {
-                        Text("community_deck_card_untitled")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(LoopkyColor.foregroundPrimary)
-                        Text("community_deck_card_open")
-                            .font(.system(size: 13))
-                            .foregroundStyle(LoopkyColor.foregroundMuted)
-                    }
-                }
-                Spacer(minLength: 0)
+        return Group {
+            // Not a disabled button, which would dim the line saying why it does nothing.
+            if preview is DeckLinkPreviewDeleted {
+                deckCardLabel(preview)
+            } else {
+                Button { actions.onDeck(link.authorPubky, link.deckId) } label: { deckCardLabel(preview) }
+                    .buttonStyle(.plain)
             }
-            .padding(10)
-            .background(RoundedRectangle(cornerRadius: 16).fill(LoopkyColor.surfacePrimary))
         }
-        .buttonStyle(.plain)
-        .disabled(isDeleted)
         .accessibilityIdentifier("community_deck_card")
         .task(id: link.key) { actions.onDeckShown(link.authorPubky, link.deckId) }
+    }
+
+    private func deckCardLabel(_ preview: (any DeckLinkPreview)?) -> some View {
+        let ready = preview as? DeckLinkPreviewReady
+        return HStack(spacing: 12) {
+            Text(verbatim: ready?.coverEmoji ?? "📚")
+                .font(.system(size: 24))
+                .frame(width: 44, height: 44)
+                .background(RoundedRectangle(cornerRadius: 12).fill(LoopkyColor.accentPrimarySoft))
+            VStack(alignment: .leading, spacing: 2) {
+                if let ready {
+                    Text(verbatim: ready.title)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(LoopkyColor.foregroundPrimary)
+                        .lineLimit(1)
+                    Text(verbatim: String.localizedStringWithFormat(
+                        NSLocalizedString("card_count", comment: ""), Int(ready.cardCount)
+                    ))
+                    .font(.system(size: 13))
+                    .foregroundStyle(LoopkyColor.foregroundMuted)
+                } else if preview is DeckLinkPreviewDeleted {
+                    Text("community_deck_card_deleted")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(LoopkyColor.foregroundMuted)
+                } else {
+                    Text("community_deck_card_untitled")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(LoopkyColor.foregroundPrimary)
+                    Text("community_deck_card_open")
+                        .font(.system(size: 13))
+                        .foregroundStyle(LoopkyColor.foregroundMuted)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 16).fill(LoopkyColor.surfacePrimary))
     }
 
     private var recapLinks: [RecapLinkPreview] {
