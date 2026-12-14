@@ -124,6 +124,7 @@ struct CommunityPostCard: View {
     private func deckCard(_ link: DeckLinkRef) -> some View {
         let preview = deckPreviews[link.key]
         let ready = preview as? DeckLinkPreviewReady
+        let isDeleted = preview is DeckLinkPreviewDeleted
         return Button { actions.onDeck(link.authorPubky, link.deckId) } label: {
             HStack(spacing: 12) {
                 Text(verbatim: ready?.coverEmoji ?? "📚")
@@ -141,6 +142,10 @@ struct CommunityPostCard: View {
                         ))
                         .font(.system(size: 13))
                         .foregroundStyle(LoopkyColor.foregroundMuted)
+                    } else if isDeleted {
+                        Text("community_deck_card_deleted")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(LoopkyColor.foregroundMuted)
                     } else {
                         Text("community_deck_card_untitled")
                             .font(.system(size: 15, weight: .bold))
@@ -156,6 +161,7 @@ struct CommunityPostCard: View {
             .background(RoundedRectangle(cornerRadius: 16).fill(LoopkyColor.surfacePrimary))
         }
         .buttonStyle(.plain)
+        .disabled(isDeleted)
         .accessibilityIdentifier("community_deck_card")
         .task(id: link.key) { actions.onDeckShown(link.authorPubky, link.deckId) }
     }

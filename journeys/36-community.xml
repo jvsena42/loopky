@@ -23,7 +23,7 @@
     <action>On the second account, tap "community_make_deck_{id}": verify the Anki + AI import opens. Paste or pick cards, publish, and wait out the undo window. Verify "request_reply_preview" shows "I made a deck for your request:" and the deck's link, and that Done/Undo are hidden. Tap "request_reply_confirm" and verify a reply under the request on both accounts, followed by the usual announce prompt</action>
     <action>Start "Make this deck" again, then go back and import a different file the ordinary way. Verify that publish offers no reply (the request does not outlive its import)</action>
     <action>Open the request's thread and tap "community_answer_with_deck": pick a deck from "community_pick_deck_{id}", verify the reply preview, confirm, and verify the reply shows</action>
-    <action>Link a deck in a post ("https://loopky.app/deck/?author=…&amp;id=…") and verify it draws a "community_deck_card" with the deck's title and card count; tapping it opens the deck</action>
+    <action>Link a deck in a post ("https://loopky.app/deck/?author=…&amp;id=…") and verify it draws a "community_deck_card" with the deck's title and card count; tapping it opens the deck. Delete that deck, pull the feed to refresh, and verify the card reads "This deck was deleted" and no longer opens anything</action>
     <action>Expanded width (Pixel_9 with "wm size 2560x1600" + "wm density 320", or an iPad in landscape): verify the nav rail lists Community between Discover and Profile with the same "tab_community" tag, and the feed and thread sit at a reading width. Medium width (1600x2560): verify the tab bar's five tabs fit</action>
   </actions>
 </journey>

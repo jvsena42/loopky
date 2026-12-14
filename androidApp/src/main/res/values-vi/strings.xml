@@ -1166,6 +1166,7 @@
     <string name="community_cancel">Hủy</string>
     <string name="community_tag_count">%1$s · %2$d</string>
     <string name="community_deck_card_untitled">Một bộ thẻ Loopky</string>
+    <string name="community_deck_card_deleted">Bộ thẻ này đã bị xóa</string>
     <string name="community_deck_card_open">Mở bộ thẻ</string>
     <string name="community_recap_card_title">Tổng kết Loopky %1$s</string>
     <string name="community_recap_card_open">Mở trên loopky.app</string>
