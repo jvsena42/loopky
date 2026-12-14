@@ -7,67 +7,67 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loopky nutzt die Kamera, um einen QR-Code mit dem pubky einer Person zu lesen, damit du sie ohne Tippen findest."
+            "value": "Loopky nutzt die Kamera, um einen QR-Code mit dem pubky einer Person zu lesen, damit du sie ohne Tippen findest. Sie fotografiert auch deine Notizen, um daraus Karten zu machen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loopky uses the camera to read a QR code holding someone's pubky, so you can find them without typing it."
+            "value": "Loopky uses the camera to read a QR code holding someone's pubky, so you can find them without typing it. It also photographs your notes, to make cards from them."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loopky usa la cámara para leer un código QR con el pubky de alguien, para que puedas encontrar a esa persona sin escribirlo."
+            "value": "Loopky usa la cámara para leer un código QR con el pubky de alguien, para que puedas encontrar a esa persona sin escribirlo. También fotografía tus apuntes, para crear tarjetas con ellos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loopky utilise l’appareil photo pour lire un code QR contenant le pubky de quelqu’un, pour que tu le trouves sans avoir à le saisir."
+            "value": "Loopky utilise l’appareil photo pour lire un code QR contenant le pubky de quelqu’un, pour que tu le trouves sans avoir à le saisir. Il photographie aussi tes notes, pour en faire des cartes."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loopky usa la fotocamera per leggere un codice QR con il pubky di qualcuno, così puoi trovare quella persona senza doverlo digitare."
+            "value": "Loopky usa la fotocamera per leggere un codice QR con il pubky di qualcuno, così puoi trovare quella persona senza doverlo digitare. Fotografa anche i tuoi appunti, per ricavarne delle carte."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loopky は、相手の pubky が入った QR コードを読み取るためにカメラを使います。入力しなくても相手を見つけられます。"
+            "value": "Loopky は、相手の pubky が入った QR コードを読み取るためにカメラを使います。入力しなくても相手を見つけられます。また、ノートを撮影してカードを作るためにも使います。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loopky는 카메라로 다른 사람의 pubky가 담긴 QR 코드를 읽어, 직접 입력하지 않고도 그 사람을 찾을 수 있게 해요."
+            "value": "Loopky는 카메라로 다른 사람의 pubky가 담긴 QR 코드를 읽어, 직접 입력하지 않고도 그 사람을 찾을 수 있게 해요. 노트를 촬영해 카드를 만드는 데도 사용해요."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Loopky usa a câmera para ler um código QR com o pubky de alguém, para você encontrar essa pessoa sem digitar nada."
+            "value": "O Loopky usa a câmera para ler um código QR com o pubky de alguém, para você encontrar essa pessoa sem digitar nada. Também fotografa suas anotações, para criar cartões com elas."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loopky dùng camera để đọc mã QR chứa pubky của một người, để bạn tìm họ mà không cần gõ."
+            "value": "Loopky dùng camera để đọc mã QR chứa pubky của một người, để bạn tìm họ mà không cần gõ. Loopky cũng chụp ghi chú của bạn để tạo thẻ từ đó."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loopky 使用相机读取包含他人 pubky 的二维码，这样你无需手动输入就能找到对方。"
+            "value": "Loopky 使用相机读取包含他人 pubky 的二维码，这样你无需手动输入就能找到对方。它还会拍摄你的笔记，用来制作卡片。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loopky 會使用相機讀取含有他人 pubky 的 QR 碼，讓你不必手動輸入就能找到對方。"
+            "value": "Loopky 會使用相機讀取含有他人 pubky 的 QR 碼，讓你不必手動輸入就能找到對方。它也會拍攝你的筆記，用來製作卡片。"
           }
         }
       }

@@ -278,7 +278,10 @@ struct RootView: View {
                 onContinue: { deckPath.append(.importTriage) }
             )
         case .importAskAi:
-            AskAiScreen(onBack: { popDeck() })
+            AskAiScreen(
+                onBack: { popDeck() },
+                onReview: { deckPath.append(.importTriage) }
+            )
         case .makeDeck(let request):
             BulkImportScreen(
                 answering: request,
