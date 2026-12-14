@@ -923,7 +923,7 @@
     <string name="bulk_error_too_large_title">Il file è troppo grande</string>
     <string name="bulk_error_too_large_message">Loopky può importare file fino a %1$d MB. È più grande di qualsiasi mazzo su AnkiWeb, quindi probabilmente non è un\'esportazione di Anki.</string>
     <string name="bulk_error_not_text_title">Non è un file di testo</string>
-    <string name="bulk_error_not_text_message">Scegli un .apkg di Anki, oppure un mazzo esportato come testo semplice. Foto e PDF non possono diventare carte.</string>
+    <string name="bulk_error_not_text_message">Scegli un .apkg di Anki, oppure un mazzo esportato come testo semplice.</string>
     <string name="bulk_error_unsupported_apkg_title">Loopky non riesce ad aprire questo .apkg</string>
     <string name="bulk_error_unsupported_apkg_message">I mazzi Anki più recenti usano un formato che Loopky non legge ancora. In Anki, esporta invece il mazzo come “Note in testo semplice”.</string>
     <string name="bulk_error_legacy_stub_title">Questo mazzo richiede un Anki più recente</string>

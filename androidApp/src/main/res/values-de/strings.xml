@@ -923,7 +923,7 @@
     <string name="bulk_error_too_large_title">Die Datei ist zu groß</string>
     <string name="bulk_error_too_large_message">Loopky kann Dateien bis %1$d MB importieren. Das ist größer als jeder Stapel auf AnkiWeb, also ist das wahrscheinlich kein Anki-Export.</string>
     <string name="bulk_error_not_text_title">Das ist keine Textdatei</string>
-    <string name="bulk_error_not_text_message">Wähle eine Anki-.apkg oder einen als reinen Text exportierten Stapel. Aus Fotos und PDFs werden keine Karten.</string>
+    <string name="bulk_error_not_text_message">Wähle eine Anki-.apkg oder einen als reinen Text exportierten Stapel.</string>
     <string name="bulk_error_unsupported_apkg_title">Loopky kann diese .apkg nicht öffnen</string>
     <string name="bulk_error_unsupported_apkg_message">Neuere Anki-Stapel nutzen ein Format, das Loopky noch nicht liest. Exportiere den Stapel in Anki stattdessen als „Notizen als reiner Text“.</string>
     <string name="bulk_error_legacy_stub_title">Dieser Stapel braucht ein neueres Anki</string>

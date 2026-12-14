@@ -923,7 +923,7 @@
     <string name="bulk_error_too_large_title">Esse arquivo é grande demais</string>
     <string name="bulk_error_too_large_message">O Loopky importa arquivos de até %1$d MB. Isso é maior que qualquer baralho no AnkiWeb, então provavelmente não é uma exportação do Anki.</string>
     <string name="bulk_error_not_text_title">Isso não é um arquivo de texto</string>
-    <string name="bulk_error_not_text_message">Escolha um .apkg do Anki, ou um baralho exportado como texto puro. Fotos e PDFs não viram cartas.</string>
+    <string name="bulk_error_not_text_message">Escolha um .apkg do Anki, ou um baralho exportado como texto puro.</string>
     <string name="bulk_error_unsupported_apkg_title">O Loopky não abre este .apkg</string>
     <string name="bulk_error_unsupported_apkg_message">Baralhos mais novos do Anki usam um formato que o Loopky ainda não lê. No Anki, exporte o baralho como “Notas em texto puro”.</string>
     <string name="bulk_error_legacy_stub_title">Este baralho precisa de um Anki mais novo</string>

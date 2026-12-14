@@ -923,7 +923,7 @@
     <string name="bulk_error_too_large_title">Ce fichier est trop volumineux</string>
     <string name="bulk_error_too_large_message">Loopky peut importer des fichiers jusqu’à %1$d Mo. C’est plus que n’importe quel paquet sur AnkiWeb, donc ce n’est probablement pas un export Anki.</string>
     <string name="bulk_error_not_text_title">Ce n’est pas un fichier texte</string>
-    <string name="bulk_error_not_text_message">Choisis un .apkg Anki, ou un paquet exporté en texte brut. Les photos et les PDF ne peuvent pas devenir des cartes.</string>
+    <string name="bulk_error_not_text_message">Choisis un .apkg Anki, ou un paquet exporté en texte brut.</string>
     <string name="bulk_error_unsupported_apkg_title">Loopky ne peut pas ouvrir ce .apkg</string>
     <string name="bulk_error_unsupported_apkg_message">Les paquets Anki récents utilisent un format que Loopky ne lit pas encore. Dans Anki, exporte plutôt le paquet en « Notes en texte brut ».</string>
     <string name="bulk_error_legacy_stub_title">Ce paquet nécessite un Anki plus récent</string>
