@@ -147,6 +147,9 @@ kotlin {
             // `RustlsInit` is the other half and is not enough on its own: it hands the crate the
             // JVM and Context, and the class it then looks up has to be on the classpath.
             implementation(libs.rustls.platform.verifier)
+            // Gemini Nano, for drafting cards on the device. Android only: the CLI and the MCP
+            // server must never bind a model.
+            implementation(libs.mlkit.genai.prompt)
         }
     }
 }
