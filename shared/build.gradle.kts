@@ -21,8 +21,8 @@ kotlin {
             jvmTarget.set(JvmTarget.JVM_11)
         }
         // Host tests are opt-in under this plugin, and forgetting the opt-in is silent: AGP only
-        // warns when a `src/androidHostTest` directory exists, and there isn't one — `commonTest`
-        // is what runs here. Without this the ~1,373-test Android run simply disappears.
+        // warns when a `src/androidHostTest` directory exists, and most tests are in `commonTest`, which
+        // runs here too. Without this the ~1,373-test Android run simply disappears.
         //
         // `isReturnDefaultValues` because commonTest exercises shared classes that log through
         // android.util.Log, which throws "not mocked" on a host JVM otherwise.

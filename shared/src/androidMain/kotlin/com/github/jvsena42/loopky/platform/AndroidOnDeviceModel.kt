@@ -22,12 +22,7 @@ class AndroidOnDeviceModel : OnDeviceModel {
      * The only answer worth trusting: on a device without AICore, [download] still reports success
      * and [contextTokens] still returns a number.
      */
-    override suspend fun status(): OnDeviceModelStatus = when (model.checkStatus()) {
-        FeatureStatus.AVAILABLE -> OnDeviceModelStatus.Ready
-        FeatureStatus.DOWNLOADABLE -> OnDeviceModelStatus.Downloadable
-        FeatureStatus.DOWNLOADING -> OnDeviceModelStatus.Downloading
-        else -> OnDeviceModelStatus.Unavailable
-    }
+    override suspend fun status(): OnDeviceModelStatus = nanoStatus(model.checkStatus())
 
     override fun download(): Flow<Int> = flow {
         var total = 0L
@@ -60,8 +55,12 @@ class AndroidOnDeviceModel : OnDeviceModel {
     }
 
     private fun GenerateContentRequest.Builder.configure(request: ModelRequest) {
-        temperature = request.temperature.toFloat()
+        val settings = request.sampling.toNanoSettings()
+        temperature = settings.temperature
+        topK = settings.topK
+        seed = settings.seed
         maxOutputTokens = request.maxOutputTokens
+        candidateCount = 1
     }
 
     private suspend fun <T> mapped(block: suspend () -> T): T = try {
@@ -70,27 +69,46 @@ class AndroidOnDeviceModel : OnDeviceModel {
         throw e.toModelException()
     }
 
-    private fun GenAiException.toModelException() = OnDeviceModelException(
-        reason = when (errorCode) {
-            ErrorCode.BUSY -> OnDeviceModelError.Busy
-            ErrorCode.PER_APP_BATTERY_USE_QUOTA_EXCEEDED -> OnDeviceModelError.QuotaReached
-            ErrorCode.REQUEST_TOO_LARGE -> OnDeviceModelError.TooLong
-            ErrorCode.REQUEST_PROCESSING_ERROR,
-            ErrorCode.RESPONSE_PROCESSING_ERROR,
-            ErrorCode.RESPONSE_GENERATION_ERROR,
-            -> OnDeviceModelError.Refused
-            ErrorCode.NOT_AVAILABLE,
-            ErrorCode.NOT_SUPPORTED,
-            ErrorCode.NEEDS_SYSTEM_UPDATE,
-            ErrorCode.AICORE_INCOMPATIBLE,
-            ErrorCode.FEATURE_NOT_FOUND,
-            -> OnDeviceModelError.Unavailable
-            else -> OnDeviceModelError.Unknown
-        },
-        cause = this,
-    )
+    private fun GenAiException.toModelException() = OnDeviceModelException(nanoErrorReason(errorCode), this)
 
     private companion object {
         const val PERCENT = 100
     }
 }
+
+internal data class NanoSettings(val temperature: Float, val topK: Int, val seed: Int)
+
+/**
+ * ML Kit has no greedy mode by name. One candidate word to choose from is the same thing, and the
+ * seed is pinned as well so nothing is left to a default that a new version could change.
+ */
+internal fun Sampling.toNanoSettings(): NanoSettings = when (this) {
+    Sampling.Greedy -> NanoSettings(temperature = 0f, topK = 1, seed = 0)
+    is Sampling.Seeded -> NanoSettings(temperature = temperature.toFloat(), topK = SEEDED_TOP_K, seed = seed)
+}
+
+internal fun nanoErrorReason(@ErrorCode code: Int): OnDeviceModelError = when (code) {
+    ErrorCode.BUSY -> OnDeviceModelError.Busy
+    ErrorCode.PER_APP_BATTERY_USE_QUOTA_EXCEEDED -> OnDeviceModelError.QuotaReached
+    ErrorCode.REQUEST_TOO_LARGE -> OnDeviceModelError.TooLong
+    ErrorCode.REQUEST_PROCESSING_ERROR,
+    ErrorCode.RESPONSE_PROCESSING_ERROR,
+    ErrorCode.RESPONSE_GENERATION_ERROR,
+    -> OnDeviceModelError.Refused
+    ErrorCode.NOT_AVAILABLE,
+    ErrorCode.NOT_SUPPORTED,
+    ErrorCode.NEEDS_SYSTEM_UPDATE,
+    ErrorCode.AICORE_INCOMPATIBLE,
+    ErrorCode.FEATURE_NOT_FOUND,
+    -> OnDeviceModelError.Unavailable
+    else -> OnDeviceModelError.Unknown
+}
+
+internal fun nanoStatus(@FeatureStatus status: Int): OnDeviceModelStatus = when (status) {
+    FeatureStatus.AVAILABLE -> OnDeviceModelStatus.Ready
+    FeatureStatus.DOWNLOADABLE -> OnDeviceModelStatus.Downloadable
+    FeatureStatus.DOWNLOADING -> OnDeviceModelStatus.Downloading
+    else -> OnDeviceModelStatus.Unavailable
+}
+
+private const val SEEDED_TOP_K = 40
