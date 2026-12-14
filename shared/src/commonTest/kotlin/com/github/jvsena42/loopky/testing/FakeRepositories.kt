@@ -389,6 +389,9 @@ class FakeDeckRepository : DeckRepository {
     var listOwnedError: Throwable? = null
     var publishError: Throwable? = null
 
+    /** The deck id of every [publish], failed ones included. */
+    val publishAttempts = mutableListOf<String>()
+
     /** When set, [publish] blocks on it, so a test can act while the upload is still in flight. */
     var publishGate: CompletableDeferred<Unit>? = null
 
@@ -396,8 +399,11 @@ class FakeDeckRepository : DeckRepository {
 
     override suspend fun getLocal(id: String): Deck? = decks[id] ?: followedDecks[id] ?: unfollowedDecks[id]
 
+    /** When set, [fetchRemote] fails with it. */
+    var fetchRemoteError: Throwable? = null
+
     override suspend fun fetchRemote(authorPubky: String, deckId: String): Result<Deck> =
-        getLocal(deckId)?.let { Result.success(it) }
+        fetchRemoteError?.let { Result.failure(it) } ?: getLocal(deckId)?.let { Result.success(it) }
             ?: Result.failure(IllegalStateException("deck $deckId not found"))
 
     override suspend fun publish(deck: Deck, cards: List<Card>): Result<Deck> =
@@ -410,6 +416,7 @@ class FakeDeckRepository : DeckRepository {
         cards: List<Card>,
         onProgress: (PublishProgress) -> Unit,
     ): Result<Deck> {
+        publishAttempts += deck.id
         publishError?.let { return Result.failure(it) }
         // Held open so a test can catch a publish mid-flight, the way cancelling a real upload
         // does. The real publish() is a runSuspendCatching, so cancellation propagates rather than

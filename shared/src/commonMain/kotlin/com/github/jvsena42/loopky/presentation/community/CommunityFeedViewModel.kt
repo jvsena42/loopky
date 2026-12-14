@@ -100,6 +100,7 @@ class CommunityFeedViewModel(
 
     fun onRefresh() {
         _state.update { it.copy(isRefreshing = true) }
+        decks.refresh()
         load(reset = true)
     }
 

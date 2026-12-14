@@ -139,6 +139,7 @@ fun DeckDetailRoute(
                     chooserTitle = R.string.share_deck_chooser_title,
                 )
                 DeckDetailEffect.Deleted -> currentBack()
+                DeckDetailEffect.PostDeleteFailed -> context.toast(R.string.deck_detail_delete_post_failed)
                 is DeckDetailEffect.Reported -> context.announceReport(effect.blocked, currentBack)
                 is DeckDetailEffect.Cloned -> currentOpenClone(effect.deckId)
                 DeckDetailEffect.Shared -> context.toast(R.string.share_prompt_posted)
@@ -187,6 +188,8 @@ fun DeckDetailRoute(
         )
     }
 
+    DeletePostDialog(state, onConfirm = viewModel::onConfirmPostDelete, onKeep = viewModel::onKeepPost)
+
     // Raised by a follow or a clone, over the loaded deck. A clone's navigation waits on it: the
     // screen would otherwise move to the copy and take the unanswered offer with it (#39).
     (state as? DeckDetailUiState.Content)?.sharePrompt?.let { prompt ->
@@ -198,16 +201,15 @@ fun DeckDetailRoute(
         )
     }
 
-    (state as? DeckDetailUiState.Content)?.reportingDeck?.let { deck ->
-        ReportSheetHost(
-            accountPubky = deck.authorPubky,
-            deck = deck,
-            onDismiss = viewModel::onReportDismiss,
-            onSent = viewModel::onReportSent,
-        )
-    }
+    DeckReportSheet(state, onDismiss = viewModel::onReportDismiss, onSent = viewModel::onReportSent)
 
     ShareLinkSheetHost(target = shareTarget, onDismiss = { shareTarget = null })
+}
+
+@Composable
+private fun DeckReportSheet(state: DeckDetailUiState, onDismiss: () -> Unit, onSent: (Boolean) -> Unit) {
+    val deck = (state as? DeckDetailUiState.Content)?.reportingDeck ?: return
+    ReportSheetHost(accountPubky = deck.authorPubky, deck = deck, onDismiss = onDismiss, onSent = onSent)
 }
 
 @Composable

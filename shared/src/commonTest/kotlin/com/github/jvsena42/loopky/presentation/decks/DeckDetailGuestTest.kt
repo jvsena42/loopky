@@ -3,6 +3,7 @@ package com.github.jvsena42.loopky.presentation.decks
 import com.github.jvsena42.loopky.presentation.auth.SignInReason
 import com.github.jvsena42.loopky.testing.FakeAppPreferences
 import com.github.jvsena42.loopky.testing.FakeCardRepository
+import com.github.jvsena42.loopky.testing.FakeCommunityRepository
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
 import com.github.jvsena42.loopky.testing.FakeDiscoveryRepository
 import com.github.jvsena42.loopky.testing.FakeIdentityRepository
@@ -69,6 +70,7 @@ class DeckDetailGuestTest {
         tagRepository = RecordingTagRepository(),
         discoveryRepository = discoveryRepo,
         appPreferences = FakeAppPreferences(),
+        communityRepository = FakeCommunityRepository(),
     )
 
     private fun seed(cards: Int = 2) {

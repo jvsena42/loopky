@@ -7,6 +7,8 @@ struct EditorCardData: Identifiable {
     let back: String
     let hasImage: Bool
     let hasAudio: Bool
+    var frontError: String?
+    var backError: String?
 }
 
 /// Pure layout — state comes from the shared `DeckEditorViewModel` via `DeckEditorScreen`.
@@ -33,6 +35,7 @@ struct DeckEditorView: View {
     var isSaving: Bool = false
     var titleError: String?
     var descriptionError: String?
+    var cardsError: String?
     var error: String?
     /// Offered beside `error` only when signing in again could clear it — see `offersSignIn`.
     var onSignInAgain: (() -> Void)?
@@ -43,6 +46,9 @@ struct DeckEditorView: View {
     var onRemoveTag: (String) -> Void = { _ in }
     var onAddCard: () -> Void = {}
     var onCardTap: (String) -> Void = { _ in }
+    var onNewCardFrontChanged: (String, String) -> Void = { _, _ in }
+    var onNewCardBackChanged: (String, String) -> Void = { _, _ in }
+    var onRemoveNewCard: (String) -> Void = { _ in }
     /// `(from, to)` indices into the loaded prefix — the deck's own order, persisted immediately.
     var onMoveCard: (Int, Int) -> Void = { _, _ in }
     var onLoadMoreCards: () -> Void = {}
@@ -219,9 +225,27 @@ struct DeckEditorView: View {
                     .font(.system(size: 16, weight: .heavy))
                     .foregroundColor(LoopkyColor.foregroundPrimary)
 
+                if let cardsError {
+                    FieldErrorText(message: cardsError)
+                        .accessibilityIdentifier("deck_editor_cards_error")
+                }
+
+                // A deck that does not exist yet has no card editor to open, so its cards are
+                // typed into their rows.
+                if isNew {
+                    ForEach(cards) { card in
+                        NewCardRow(
+                            card: card,
+                            onFrontChanged: { onNewCardFrontChanged(card.id, $0) },
+                            onBackChanged: { onNewCardBackChanged(card.id, $0) },
+                            onRemove: { onRemoveNewCard(card.id) }
+                        )
+                    }
+                }
+
                 // Card list. The handle on each row is a real drag target now — it has been a
                 // glyph promising a gesture that did nothing since the screen was written.
-                ReorderableVStack(items: cards, onMove: onMoveCard) { card in
+                ReorderableVStack(items: isNew ? [] : cards, onMove: onMoveCard) { card in
                     Button(action: { onCardTap(card.id) }) {
                         HStack(spacing: 12) {
                             Image(systemName: "line.3.horizontal")
@@ -316,6 +340,53 @@ struct DeckEditorView: View {
 
     private func binding(_ value: String, _ onChange: @escaping (String) -> Void) -> Binding<String> {
         Binding(get: { value }, set: { onChange($0) })
+    }
+}
+
+/// One card of a deck that has not been saved yet.
+private struct NewCardRow: View {
+    let card: EditorCardData
+    let onFrontChanged: (String) -> Void
+    let onBackChanged: (String) -> Void
+    let onRemove: () -> Void
+
+    /// Owned here while typing: text that round-trips through the ViewModel drops characters.
+    @State private var front = ""
+    @State private var back = ""
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                TextField("deck_editor_card_front_placeholder", text: $front, axis: .vertical)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(LoopkyColor.foregroundPrimary)
+                    .accessibilityIdentifier("deck_editor_new_card_front")
+                if let error = card.frontError { FieldErrorText(message: error) }
+                Divider()
+                TextField("deck_editor_card_back_placeholder", text: $back, axis: .vertical)
+                    .font(.system(size: 14))
+                    .foregroundColor(LoopkyColor.foregroundSecondary)
+                    .accessibilityIdentifier("deck_editor_new_card_back")
+                if let error = card.backError { FieldErrorText(message: error) }
+            }
+            Button(action: onRemove) {
+                Image(systemName: "trash")
+                    .font(.system(size: 14))
+                    .foregroundColor(LoopkyColor.foregroundMuted)
+                    .frame(width: 32, height: 32)
+            }
+            .accessibilityLabel(Text("edit_card_delete"))
+            .accessibilityIdentifier("deck_editor_new_card_remove")
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 14).fill(LoopkyColor.surfaceCard))
+        .shadow(color: LoopkyColor.shadowElevationLow, radius: 8, x: 0, y: 2)
+        .onAppear {
+            front = card.front
+            back = card.back
+        }
+        .onChange(of: front) { _, text in onFrontChanged(text) }
+        .onChange(of: back) { _, text in onBackChanged(text) }
     }
 }
 

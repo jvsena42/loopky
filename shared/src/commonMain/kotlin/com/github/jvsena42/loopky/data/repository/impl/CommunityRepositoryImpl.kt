@@ -7,6 +7,8 @@ import com.github.jvsena42.loopky.data.pubky.AccountStamp
 import com.github.jvsena42.loopky.data.pubky.CommunityFeedRecord
 import com.github.jvsena42.loopky.data.pubky.FeedDto
 import com.github.jvsena42.loopky.data.pubky.PubkyClient
+import com.github.jvsena42.loopky.data.pubky.PubkyLink
+import com.github.jvsena42.loopky.data.pubky.PubkyLinks
 import com.github.jvsena42.loopky.data.pubky.SessionProvider
 import com.github.jvsena42.loopky.data.pubky.SessionRevalidator
 import com.github.jvsena42.loopky.data.pubky.SocialEpochs
@@ -223,6 +225,28 @@ class CommunityRepositoryImpl(
         Unit
     }.onFailure { Log.w(TAG, "delete: FAILED — ${it.message}", it) }
 
+    override suspend fun announcementsOf(deckId: String): Result<List<CommunityPost>> = runSuspendCatching {
+        val owner = session.requireSession().identity.pubky
+        val found = mutableListOf<NexusPostDto>()
+        var start: Long? = null
+        repeat(MAX_REFILL_READS) {
+            val raw = nexus.streamPosts(
+                NexusPostStream.Author(owner),
+                tags = listOf(ReservedTags.DECK.value),
+                viewerId = owner,
+                start = start,
+                limit = NexusClient.MAX_POST_STREAM_LIMIT,
+            ).getOrThrow()
+            found += raw.filter { !it.details.deleted && it.details.content.linksDeck(owner, deckId) }
+            if (raw.size < NexusClient.MAX_POST_STREAM_LIMIT) return@runSuspendCatching found.toAnnouncements()
+            start = raw.last().details.indexed_at - 1
+        }
+        found.toAnnouncements()
+    }.onFailure { Log.w(TAG, "announcementsOf: FAILED — ${it.message}", it) }
+
+    private suspend fun List<NexusPostDto>.toAnnouncements(): List<CommunityPost> =
+        toPosts().filter { it.kind == CommunityPostKind.DeckAnnouncement }
+
     override suspend fun addTag(post: CommunityPost, tag: Tag): Result<Unit> = tagRepository.putTag(post.uri, tag)
 
     override suspend fun removeTag(post: CommunityPost, tag: Tag): Result<Unit> = tagRepository.removeTag(post.uri, tag)
@@ -336,6 +360,11 @@ private val REQUEST_LABELS = DeckRequests.TAGS.map { it.value }.toSet()
 
 /** Labels shown as chips: a reserved one or a request's is said by the post's badge instead. */
 private fun isTopicLabel(label: String): Boolean = !ReservedTags.isReserved(label) && label !in REQUEST_LABELS
+
+private fun String.linksDeck(author: String, deckId: String): Boolean =
+    split(WHITESPACE).any { PubkyLinks.parse(it) == PubkyLink.Deck(author, deckId) }
+
+private val WHITESPACE = Regex("\\s+")
 
 private fun NexusPostDto.hasLabel(label: String): Boolean = tags.any { it.label == label }
 

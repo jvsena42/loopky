@@ -7,6 +7,7 @@ import com.github.jvsena42.loopky.domain.model.DraftCardImage
 import com.github.jvsena42.loopky.domain.model.ErrorReason
 import com.github.jvsena42.loopky.domain.model.FormError
 import com.github.jvsena42.loopky.domain.model.Tag
+import com.github.jvsena42.loopky.domain.model.TriageDecision
 import com.github.jvsena42.loopky.testing.FakeAppPreferences
 import com.github.jvsena42.loopky.testing.FakeCommunityRepository
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
@@ -166,6 +167,20 @@ class PublishDeckViewModelTest {
         runCurrent()
 
         assertEquals(PublishError.NoDraft, vm.state.value.error)
+        assertTrue(deckRepo.published.isEmpty())
+    }
+
+    @Test
+    fun anImportWithEveryRowDiscardedIsNotPublished() = runTest {
+        importRepo.draft = testDraft("hola" to "hello")
+        importRepo.setDecision(0, TriageDecision.Discard)
+        val vm = viewModel()
+        vm.onTitleChanged("Spanish")
+
+        vm.onPublishClick()
+        runCurrent()
+
+        assertEquals(PublishError.NoCards, vm.state.value.error)
         assertTrue(deckRepo.published.isEmpty())
     }
 

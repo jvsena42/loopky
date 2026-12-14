@@ -7,6 +7,7 @@ import com.github.jvsena42.loopky.domain.model.SrsState
 import com.github.jvsena42.loopky.domain.model.StudySettings
 import com.github.jvsena42.loopky.testing.FakeAppPreferences
 import com.github.jvsena42.loopky.testing.FakeCardRepository
+import com.github.jvsena42.loopky.testing.FakeCommunityRepository
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
 import com.github.jvsena42.loopky.testing.FakeDiscoveryRepository
 import com.github.jvsena42.loopky.testing.FakeIdentityRepository
@@ -74,6 +75,7 @@ class DeckDetailViewModelTest {
             tagRepository = tagRepo,
             discoveryRepository = discoveryRepo,
             appPreferences = preferences,
+            communityRepository = FakeCommunityRepository(),
         )
 
     @Test

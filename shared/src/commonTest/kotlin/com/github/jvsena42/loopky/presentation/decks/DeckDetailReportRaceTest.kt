@@ -8,6 +8,7 @@ import com.github.jvsena42.loopky.presentation.report.ReportEffect
 import com.github.jvsena42.loopky.presentation.report.ReportViewModel
 import com.github.jvsena42.loopky.testing.FakeAppPreferences
 import com.github.jvsena42.loopky.testing.FakeCardRepository
+import com.github.jvsena42.loopky.testing.FakeCommunityRepository
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
 import com.github.jvsena42.loopky.testing.FakeDiscoveryRepository
 import com.github.jvsena42.loopky.testing.FakeIdentityRepository
@@ -87,6 +88,7 @@ class DeckDetailReportRaceTest {
                 tagRepository = RecordingTagRepository(),
                 discoveryRepository = discoveryRepo,
                 appPreferences = FakeAppPreferences(),
+                communityRepository = FakeCommunityRepository(),
             )
             val effects = mutableListOf<DeckDetailEffect>()
             backgroundScope.launch { vm.effects.collect { effects += it } }

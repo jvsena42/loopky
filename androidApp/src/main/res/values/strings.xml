@@ -68,6 +68,11 @@
     <string name="deck_detail_delete_dialog_message">“%1$s” and everything you\'ve learned from it will be deleted. This can\'t be undone.</string>
     <string name="deck_detail_delete_confirm">Delete</string>
     <string name="deck_detail_delete_cancel">Cancel</string>
+    <string name="deck_detail_delete_post_title">Delete the post too?</string>
+    <string name="deck_detail_delete_post_body">The deck is gone, but you posted about it and the post still links to it. Deleting the post removes it from Loopky and pubky.app.</string>
+    <string name="deck_detail_delete_post_confirm">Delete post</string>
+    <string name="deck_detail_delete_post_keep">Keep post</string>
+    <string name="deck_detail_delete_post_failed">Couldn’t delete the post. You can delete it from the Community tab.</string>
     <string name="deck_detail_in_your_library">IN YOUR LIBRARY</string>
     <string name="deck_detail_study_modes_label">STUDY MODES</string>
     <string name="deck_detail_study_modes_label_yours">YOUR STUDY MODES</string>
@@ -908,6 +913,7 @@
     <string name="form_description_too_long">Description must be 500 characters or fewer.</string>
     <string name="form_card_side_required">Add some text or a picture to this side.</string>
     <string name="form_card_text_too_long">Card text must be 2000 characters or fewer.</string>
+    <string name="form_cards_required">Add at least one card with a front and a back.</string>
     <string name="paste_validation_empty">Paste or type your list first.</string>
     <string name="paste_validation_no_cards">No cards found yet. Check the separator, or add a front and back.</string>
     <string name="permission_mic_title">Practise your pronunciation</string>
@@ -1171,6 +1177,7 @@
     <string name="community_cancel">Cancel</string>
     <string name="community_tag_count">%1$s · %2$d</string>
     <string name="community_deck_card_untitled">A Loopky deck</string>
+    <string name="community_deck_card_deleted">This deck was deleted</string>
     <string name="community_deck_card_open">Open deck</string>
     <string name="community_recap_card_title">%1$s Loopky Recap</string>
     <string name="community_recap_card_open">Open on loopky.app</string>
