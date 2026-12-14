@@ -1,6 +1,6 @@
 # Journeys
 
-33 numbered `*.xml` scripts, driven by hand on a device: `android-cli` on Android, `xcodebuildmcp`
+34 numbered `*.xml` scripts, driven by hand on a device: `android-cli` on Android, `xcodebuildmcp`
 on iOS. The CLI has none — it has no screen — and its equivalent is the `cli-linux` and `cli-binary`
 jobs in `.github/workflows/ci.yml`.
 
@@ -71,6 +71,8 @@ found. Results up to 2026-10-06 were kept in `RESULTS.md`, which is in this dire
 - **The saved-password "Sign In" sheet ignores synthetic input.** `snapshot-ui` does not list it,
   and AXe's coordinate `tap` and `touch` report success and do nothing. "Use Password" needs a
   hand on the Simulator window. The "Save Password" alert before it is an ordinary alert and taps.
+- **Apple's model answers in a simulator only when its iOS is as new as the Mac's.** An iOS 26.5
+  simulator on macOS 27 reports the model as available and fails every request; iOS 27.2 works.
 - **A translation is checked with `-AppleLanguages "(ja)"`** as a launch argument.
 
 ## Not run on a device yet
@@ -160,6 +162,12 @@ a line when you close it.
   driven: the three-row sheet in Kids mode, the dark theme, Android's Home empty state (the test
   account owns a deck), the keyboard over the request field, and the edited request surviving a
   rotation.
+- **39 — a phone with its own model, and everything in system UI.** Android ran on an emulator with
+  no Gemini Nano: the flow was driven with a temporary model bridged from a Mac, so **Gemini Nano
+  itself, its download, its quota and its errors have never run**. iOS ran on the iOS 27.2 simulator
+  with Apple's real model, and the files reached the reader through a temporary launch argument,
+  because the pickers are out of reach. Not driven: the document scanner, the two iOS pickers, a
+  phone still downloading its model, and VoiceOver and TalkBack.
 - **CLI:** `card edit` clearing an image and `card check-images`, against staging (#453, #454); a
   write behind a refusing proxy from the macOS binary; a host without AVX2; a
   **failed** remote revoke on `signOut`, which tells the user "Signed out" while the token is live.

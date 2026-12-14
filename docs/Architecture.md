@@ -276,6 +276,47 @@ Bulk file import (`BulkImportViewModel`) rejoins this flow at the publish step, 
 
 ---
 
+### 6.1 Cards from your own material, written on the device (#668)
+
+`MaterialImportViewModel` turns notes, a PDF, a `.pptx` or a photographed page into cards with the
+model the phone ships: Gemini Nano (ML Kit GenAI) on Android, Foundation Models on iOS 26+. It is a
+new source for the same spine, not a new one: material → text → `StudyMaterial.sections` →
+`OnDeviceModel.write` → `CardDrafting.parse` → `ImportRepository.parseBulkNotes` → triage → publish.
+
+- **Getting the text out is platform code; everything after is shared.** The screens read the file
+  (`MaterialReader` on each platform) and hand plain text over. Only `.pptx` is parsed in Kotlin
+  (`SlideText`), because neither platform reads one.
+- **The same notes give the same cards.** `Sampling` has a greedy mode and a seeded one and no
+  unseeded one; `CardDrafting.requestFor` is a pure function of the section; sections are the same
+  size on every phone whose context allows it; each request gets a fresh session. On Apple's model,
+  temperature 0.2 gave up to three different answers in five runs; greedy and seeded gave one, also
+  across processes. The guarantee ends where the model changes: an OS or model update, or another
+  phone, can answer differently.
+- **The answer is `front | back` lines, not structured output.** Guided generation ran for about a
+  minute on Japanese before failing; lines take one to three seconds. `CardDrafting.parse` is what
+  makes that safe.
+- **The worked example in the prompt is in the material's language** (`MaterialLanguage`). With an
+  English example the model wrote English questions about Korean and German notes. It is also why a
+  change of language starts a new section.
+- **A runaway section is retried once, in halves, with a fixed seed.** Repeating a greedy request
+  would repeat the failure. A section that fails again is skipped and the screen says how many were.
+- **The cards always go through triage**, unlike a bulk file: a small model pairs facts wrongly, and
+  a published deck is public.
+- **It is one side of Ask your AI**, beside the prompt for an AI app, behind a switch shown only
+  when the model is available, which is most phones not. `status()` is the only answer to trust;
+  there is no list of devices to check. The screen owns the ViewModel, so switching sides keeps the
+  notes, and the switch is disabled while a run is going.
+- **That prompt, pasted as notes, is drafted as the request inside it** (`AgentPrompt.requestIn`,
+  `CardDrafting.topicRequestFor`), since sitting one switch away it gets pasted there. As notes it
+  would give cards about installing the CLI. A topic is written from the model's own knowledge,
+  which is weaker than writing from notes: on Apple's model a request came back as about fifteen
+  cards whatever number it asked for, and one card in five was wrong or vague. The screen says to
+  check each card, and triage is where they are caught.
+- **The text never leaves the phone, but ML Kit reports usage metrics to Google** about its own
+  calls. Play's Data Safety form has to say so.
+
+`NSCameraUsageDescription` names this use too. Audio is not supported.
+
 ## 7. Pubky integration
 
 **Decision:** Loopky consumes the UniFFI-generated bindings shipped by `pubky-core-ffi-fork` directly. No handwritten FFI, no cinterop. The fork's `build_android.sh` and `build_ios.sh` produce the artifacts we check in; we don't call them from Gradle (yet).
