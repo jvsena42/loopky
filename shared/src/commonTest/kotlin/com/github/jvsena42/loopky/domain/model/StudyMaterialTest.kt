@@ -58,6 +58,16 @@ class StudyMaterialTest {
     }
 
     @Test
+    fun aChangeOfLanguageStartsASectionAndAHeadingDoesNot() {
+        val english = "The French Revolution began in 1789 with the storming of the Bastille. It was led by the Third Estate."
+        val french = "La photosynthèse est le processus par lequel les plantes transforment la lumière dans les chloroplastes."
+
+        val sections = StudyMaterial.sections("$english\n\nOxygen\n\n$english\n\n$french", maxTokens = 500)
+
+        assertEquals(listOf("$english\n\nOxygen\n\n$english", french), sections)
+    }
+
+    @Test
     fun blankMaterialHasNoSections() {
         assertEquals(emptyList(), StudyMaterial.sections(" \n\n ", maxTokens = 100))
     }

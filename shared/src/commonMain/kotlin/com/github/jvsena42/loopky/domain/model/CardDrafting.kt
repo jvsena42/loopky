@@ -24,7 +24,7 @@ object CardDrafting {
         You write flashcards from the user's material.
         - Write in the same language as the material.
         - Cover every fact, one fact per card.
-        - The front is a short question. The back is its answer, one to five words.
+        - The front is a question that ends with a question mark. The back is its answer, one to five words.
         - For a word list, the front is the word and the back is its translation.
         - Never repeat a front. Never put the answer in the front. Never copy a sentence as the front.
         - Use only facts in the material.

@@ -7,12 +7,27 @@ object StudyMaterial {
     const val MAX_CHARS = 60_000
 
     fun sections(text: String, maxTokens: Int): List<String> {
-        val pieces = text.replace("\r\n", "\n").replace('\r', '\n')
-            .split(PARAGRAPH_BREAK)
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .flatMap { fit(it, maxTokens) }
-        return join(pieces, maxTokens)
+        val paragraphs = unixLines(text).split(PARAGRAPH_BREAK).map { it.trim() }.filter { it.isNotEmpty() }
+        return byLanguage(paragraphs).flatMap { run -> join(run.flatMap { fit(it, maxTokens) }, maxTokens) }
+    }
+
+    fun unixLines(text: String): String = text.replace("\r\n", "\n").replace('\r', '\n')
+
+    /**
+     * Runs of paragraphs in one language. A section in two gets its questions in either, since the
+     * model follows the one example it is shown. A heading is too short to tell, so it stays put.
+     */
+    private fun byLanguage(paragraphs: List<String>): List<List<String>> {
+        val runs = mutableListOf<MutableList<String>>()
+        var current: MaterialLanguage? = null
+        paragraphs.forEach { paragraph ->
+            val language = MaterialLanguage.of(paragraph).takeIf { estimateTokens(paragraph) >= MIN_TELLING_TOKENS }
+            val changed = language != null && current != null && language != current
+            if (runs.isEmpty() || changed) runs += mutableListOf<String>()
+            runs.last() += paragraph
+            current = language ?: current
+        }
+        return runs
     }
 
     /** Two halves of one section, for a retry. One element when there is nothing left to split. */
@@ -72,5 +87,6 @@ object StudyMaterial {
     private const val FIRST_DENSE_SCRIPT = 0x1E00
     private const val LIGHT_CHARS_PER_TOKEN = 3
     private const val MIN_SPLIT_TOKENS = 60
+    private const val MIN_TELLING_TOKENS = 25
     private const val HALF_WITH_ROOM = 0.7
 }
