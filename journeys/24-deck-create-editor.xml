@@ -24,7 +24,7 @@
     <action>Type "Journey 24 deck" into the title field and tap Save. Verify nothing is saved and "Add at least one card with a front and a back." appears by the cards header (resource-id: deck_editor_cards_error)</action>
     <action>Tap "Add card", type "hola" into the row's front field (resource-id: deck_editor_new_card_front) and tap Save. Verify the back field says it needs text or a picture, and nothing is saved</action>
     <action>Type "hello" into the back field (resource-id: deck_editor_new_card_back), verify the error clears, and tap Save</action>
-    <action>Verify a "Share this on Pubky?" prompt appears offering Share, "Don't ask again" and "Not now" — all three visible (regression: on iOS the prompt was never rendered and the editor simply stayed put)</action>
+    <action>Verify a "Post about this deck?" prompt appears offering Post, "Don't ask again" and "Not now" — all three visible (regression: on iOS the prompt was never rendered and the editor simply stayed put)</action>
     <action>Tap "Not now"</action>
     <action>Verify the editor closes and the new deck's detail screen is shown (regression: the editor stayed on screen with the deck already saved)</action>
     <action>Go back to the Decks tab and verify "Journey 24 deck" appears exactly ONCE (a second tap on Save while stuck used to create a duplicate)</action>
