@@ -42,6 +42,16 @@ class MaterialImportViewModelTest {
     private suspend fun MaterialImportViewModel.settled() = state.first { !it.isBusy }
 
     @Test
+    fun aHugeFileIsCutBeforeItReachesTheTextField() = runTest {
+        val viewModel = viewModel()
+        viewModel.onReadStarted()
+        viewModel.onTextRead("a".repeat(StudyMaterial.MAX_CHARS * 3), fileName = "huge.txt")
+
+        assertEquals(StudyMaterial.MAX_CHARS + 1, viewModel.state.value.text.length)
+        assertTrue(viewModel.state.value.isOverLimit)
+    }
+
+    @Test
     fun draftedCardsWaitInTheReviewQueue() = runTest {
         val viewModel = viewModel()
         viewModel.onTextChanged("photosynthesis")

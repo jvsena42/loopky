@@ -74,8 +74,9 @@ class MaterialImportViewModel(
         if (!_state.value.isReading) return
         if (text.isBlank()) return onReadFailed(MaterialImportError.NoText)
         _state.update {
-            val joined = listOf(it.text.trim(), StudyMaterial.unixLines(text).trim()).filter(String::isNotEmpty).joinToString("\n\n")
-            it.copy(text = joined, isReading = false, sourceName = it.sourceName ?: fileName)
+            val added = StudyMaterial.unixLines(text.take(KEPT_CHARS)).trim()
+            val joined = listOf(it.text.trim(), added).filter(String::isNotEmpty).joinToString("\n\n")
+            it.copy(text = joined.take(KEPT_CHARS), isReading = false, sourceName = it.sourceName ?: fileName)
         }
     }
 
@@ -159,6 +160,9 @@ class MaterialImportViewModel(
 
     private companion object {
         const val TAG = "Loopky/MaterialImportVM"
+
+        /** A text field given a 20 MB file runs out of memory. One past the cap, so the screen still says so. */
+        const val KEPT_CHARS = StudyMaterial.MAX_CHARS + 1
     }
 }
 
