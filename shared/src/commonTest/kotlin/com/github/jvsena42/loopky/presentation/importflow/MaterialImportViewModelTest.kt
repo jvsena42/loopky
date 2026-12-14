@@ -105,6 +105,43 @@ class MaterialImportViewModelTest {
     }
 
     @Test
+    fun readFilesAddUpAndTheFirstNamesTheDeck() = runTest {
+        val viewModel = viewModel()
+        viewModel.onReadStarted()
+        assertFalse(viewModel.state.value.canCreate)
+        viewModel.onTextRead("chapter one", fileName = "cell_biology.pdf")
+        viewModel.onReadStarted()
+        viewModel.onTextRead("chapter two", fileName = "more.pdf")
+        assertEquals("chapter one\n\nchapter two", viewModel.state.value.text)
+
+        viewModel.onCreateCards()
+        viewModel.settled()
+
+        assertEquals("cell biology", importRepo.currentDraft()?.suggestedTitle)
+    }
+
+    @Test
+    fun aStoppedReadIsNotAddedWhenItFinishes() = runTest {
+        val viewModel = viewModel()
+        viewModel.onReadStarted()
+        viewModel.onStop()
+        viewModel.onTextRead("late", fileName = null)
+
+        assertEquals("", viewModel.state.value.text)
+    }
+
+    @Test
+    fun aPictureWithNoWordsSaysSo() = runTest {
+        val viewModel = viewModel()
+        viewModel.onTextChanged("kept")
+        viewModel.onReadStarted()
+        viewModel.onTextRead(" \n", fileName = "beach.jpg")
+
+        assertEquals(MaterialImportError.NoText, viewModel.state.value.error)
+        assertEquals("kept", viewModel.state.value.text)
+    }
+
+    @Test
     fun theModelHasToBeFetchedFirst() = runTest {
         model.status = OnDeviceModelStatus.Downloadable
         val viewModel = viewModel()
