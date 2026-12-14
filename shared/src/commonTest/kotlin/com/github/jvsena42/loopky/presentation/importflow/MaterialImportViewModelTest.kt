@@ -109,10 +109,10 @@ class MaterialImportViewModelTest {
         val viewModel = viewModel()
         viewModel.onReadStarted()
         assertFalse(viewModel.state.value.canCreate)
-        viewModel.onTextRead("chapter one", fileName = "cell_biology.pdf")
+        viewModel.onTextRead("chapter\r\none", fileName = "cell_biology.pdf")
         viewModel.onReadStarted()
         viewModel.onTextRead("chapter two", fileName = "more.pdf")
-        assertEquals("chapter one\n\nchapter two", viewModel.state.value.text)
+        assertEquals("chapter\none\n\nchapter two", viewModel.state.value.text)
 
         viewModel.onCreateCards()
         viewModel.settled()

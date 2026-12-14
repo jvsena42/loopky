@@ -74,7 +74,7 @@ class MaterialImportViewModel(
         if (!_state.value.isReading) return
         if (text.isBlank()) return onReadFailed(MaterialImportError.NoText)
         _state.update {
-            val joined = listOf(it.text.trim(), text.trim()).filter(String::isNotEmpty).joinToString("\n\n")
+            val joined = listOf(it.text.trim(), StudyMaterial.unixLines(text).trim()).filter(String::isNotEmpty).joinToString("\n\n")
             it.copy(text = joined, isReading = false, sourceName = it.sourceName ?: fileName)
         }
     }
