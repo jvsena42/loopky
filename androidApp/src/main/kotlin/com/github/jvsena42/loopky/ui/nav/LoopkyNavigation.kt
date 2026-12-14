@@ -287,7 +287,12 @@ internal fun LoopkyNavHost(
                 onNewCard = { dId -> navController.navigateTo(Routes.newCard(dId)) },
                 onSaved = { savedDeckId ->
                     navController.popBackStack()
-                    navController.navigateTo(Routes.deckDetail(savedDeckId))
+                    // Replaces the deck screen the editor was opened from: it still shows the deck
+                    // as it was, and Back would go through it.
+                    val openedFromDetail = navController.currentDestination?.route == Routes.DECK_DETAIL
+                    navController.navigateTo(Routes.deckDetail(savedDeckId)) {
+                        if (openedFromDetail) popUpTo(Routes.DECK_DETAIL) { inclusive = true }
+                    }
                 },
                 onOpenSettings = { navController.navigateTo(Routes.settings(Routes.SETTINGS_FOCUS_UNSPLASH)) },
                 onSignedOut = {
