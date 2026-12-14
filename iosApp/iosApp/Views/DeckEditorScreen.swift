@@ -35,7 +35,9 @@ struct DeckEditorScreen: View {
                     front: $0.frontText,
                     back: $0.backText,
                     hasImage: $0.hasImage,
-                    hasAudio: $0.hasAudio
+                    hasAudio: $0.hasAudio,
+                    frontError: FormErrorCopy.message(for: $0.frontError),
+                    backError: FormErrorCopy.message(for: $0.backError)
                 )
             },
             totalCards: Int(uiState?.totalCards ?? 0),
@@ -44,6 +46,7 @@ struct DeckEditorScreen: View {
             isSaving: uiState?.isSaving ?? false,
             titleError: FormErrorCopy.message(for: uiState?.titleError),
             descriptionError: FormErrorCopy.message(for: uiState?.descriptionError),
+            cardsError: FormErrorCopy.message(for: uiState?.cardsError),
             error: DeckEditorErrorCopy.message(for: uiState?.error),
             onSignInAgain: (uiState?.error?.reason.offersSignIn ?? false)
                 ? { viewModel?.onSignInAgainClick() }
@@ -54,6 +57,9 @@ struct DeckEditorScreen: View {
             onRemoveTag: { viewModel?.onRemoveTag(tag: $0) },
             onAddCard: { viewModel?.onAddCard() },
             onCardTap: { viewModel?.onCardClick(cardId: $0) },
+            onNewCardFrontChanged: { viewModel?.onNewCardFrontChanged(cardId: $0, text: $1) },
+            onNewCardBackChanged: { viewModel?.onNewCardBackChanged(cardId: $0, text: $1) },
+            onRemoveNewCard: { viewModel?.onRemoveNewCard(cardId: $0) },
             onMoveCard: { from, to in viewModel?.onMoveCard(from: Int32(from), to: Int32(to)) },
             onLoadMoreCards: { viewModel?.onLoadMoreCards() },
             onClose: { viewModel?.onCloseClick() },

@@ -67,6 +67,11 @@
     <string name="deck_detail_delete_dialog_message">“%1$s” e tudo o que você aprendeu com ele serão excluídos. Isso não pode ser desfeito.</string>
     <string name="deck_detail_delete_confirm">Excluir</string>
     <string name="deck_detail_delete_cancel">Cancelar</string>
+    <string name="deck_detail_delete_post_title">Excluir a publicação também?</string>
+    <string name="deck_detail_delete_post_body">O baralho foi excluído, mas você publicou sobre ele e a publicação ainda leva a ele. Excluir a publicação a remove do Loopky e do pubky.app.</string>
+    <string name="deck_detail_delete_post_confirm">Excluir publicação</string>
+    <string name="deck_detail_delete_post_keep">Manter publicação</string>
+    <string name="deck_detail_delete_post_failed">Não foi possível excluir a publicação. Você pode excluí-la na aba Comunidade.</string>
     <string name="deck_detail_in_your_library">NA SUA BIBLIOTECA</string>
     <string name="deck_detail_study_modes_label">MODOS DE ESTUDO</string>
     <string name="deck_detail_study_modes_label_yours">SEUS MODOS DE ESTUDO</string>
@@ -847,6 +852,7 @@
     <string name="form_description_too_long">A descrição deve ter no máximo 500 caracteres.</string>
     <string name="form_card_side_required">Adicione algum texto ou uma imagem a este lado.</string>
     <string name="form_card_text_too_long">O texto da carta deve ter no máximo 2000 caracteres.</string>
+    <string name="form_cards_required">Adicione pelo menos uma carta com frente e verso.</string>
     <string name="paste_validation_empty">Cole ou digite sua lista primeiro.</string>
     <string name="paste_validation_no_cards">Nenhuma carta encontrada ainda. Confira o separador, ou adicione uma frente e um verso.</string>
     <string name="permission_mic_title">Pratique sua pronúncia</string>
@@ -1090,6 +1096,7 @@
     <string name="community_cancel">Cancelar</string>
     <string name="community_tag_count">%1$s · %2$d</string>
     <string name="community_deck_card_untitled">Um baralho do Loopky</string>
+    <string name="community_deck_card_deleted">Este baralho foi excluído</string>
     <string name="community_deck_card_open">Abrir baralho</string>
     <string name="community_recap_card_title">Retrospectiva Loopky %1$s</string>
     <string name="community_recap_card_open">Abrir no loopky.app</string>

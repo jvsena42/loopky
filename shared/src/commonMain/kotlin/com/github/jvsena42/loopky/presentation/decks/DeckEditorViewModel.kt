@@ -103,6 +103,12 @@ class DeckEditorViewModel(
     /** The id the last successful save wrote — the destination once the share prompt resolves. */
     private var savedDeckId: String? = null
 
+    /**
+     * A new deck keeps one id for the whole life of the screen: a retry after a failed save writes
+     * over the records the failed one left, where a fresh id would publish a second deck.
+     */
+    private val targetDeckId: String = deckId ?: generateId()
+
     init {
         if (deckId != null) loadExisting()
     }
@@ -319,10 +325,34 @@ class DeckEditorViewModel(
                 hasImage = false,
                 hasAudio = false,
             )
-            _state.update { s -> s.copy(cards = s.cards + newCard, totalCards = s.totalCards + 1) }
+            _state.update { s ->
+                s.copy(cards = s.cards + newCard, totalCards = s.totalCards + 1, cardsError = null)
+            }
             return
         }
         viewModelScope.launch { _effects.emit(DeckEditorEffect.NavigateNewCard(currentDeckId)) }
+    }
+
+    /** Typed straight into the row of a deck that does not exist yet; a saved card has its own editor. */
+    fun onNewCardFrontChanged(cardId: String, text: String) =
+        updateNewCard(cardId) { it.copy(frontText = text, frontError = cardTextErrorFor(text)) }
+
+    fun onNewCardBackChanged(cardId: String, text: String) =
+        updateNewCard(cardId) { it.copy(backText = text, backError = cardTextErrorFor(text)) }
+
+    fun onRemoveNewCard(cardId: String) {
+        if (deckId != null) return
+        _state.update { s ->
+            val left = s.cards.filterNot { it.id == cardId }
+            s.copy(cards = left, totalCards = left.size)
+        }
+    }
+
+    private fun updateNewCard(cardId: String, change: (EditableCardModel) -> EditableCardModel) {
+        if (deckId != null) return
+        _state.update { s ->
+            s.copy(cards = s.cards.map { if (it.id == cardId) change(it) else it }, cardsError = null)
+        }
     }
 
     /**
@@ -458,31 +488,32 @@ class DeckEditorViewModel(
      * save body stays about saving.
      */
     private fun validateForSave(s: DeckEditorUiState): Boolean {
-        if (s.title.isBlank()) {
-            _state.update { it.copy(titleError = FormError.TitleRequired) }
-            return false
-        }
-        val titleError = titleErrorFor(s.title)
+        val titleError = if (s.title.isBlank()) FormError.TitleRequired else titleErrorFor(s.title)
         val descriptionError = descriptionErrorFor(s.description)
         // Saving listen/speak without the pair leaves the deck's audio wrong on every device but
         // this one, so it is refused rather than defaulted from the device locale.
         val languagesError =
             if (s.speechLanguagesMissing) FormError.LanguagesRequired else null
-        if (titleError != null || descriptionError != null || languagesError != null) {
-            _state.update {
-                it.copy(
-                    titleError = titleError,
-                    descriptionError = descriptionError,
-                    languagesError = languagesError,
-                )
-            }
-            return false
+        // An existing deck's cards are already on the homeserver, and only a page of them is here.
+        val cards = if (deckId == null) s.cards.map { it.checked() } else s.cards
+        val cardsError = if (deckId == null && cards.all { it.isBlank }) FormError.CardsRequired else null
+        _state.update {
+            it.copy(
+                cards = cards,
+                titleError = titleError,
+                descriptionError = descriptionError,
+                languagesError = languagesError,
+                cardsError = cardsError,
+            )
         }
-        return true
+        val formErrors = listOfNotNull(titleError, descriptionError, languagesError, cardsError)
+        return formErrors.isEmpty() && cards.none { it.frontError != null || it.backError != null }
     }
 
     fun onSaveClick() {
         if (saveJob?.isActive == true) return
+        // The share prompt keeps this screen up after a create, so Save is still there to tap.
+        if (deckId == null && savedDeckId != null) return
         val s = _state.value
         if (!validateForSave(s)) return
         saveJob = viewModelScope.launch {
@@ -502,7 +533,7 @@ class DeckEditorViewModel(
             }
 
             val now = epochMillis()
-            val actualDeckId = deckId ?: generateId()
+            val actualDeckId = targetDeckId
             // Re-read rather than trusting the snapshot this screen opened with: a card written
             // from the card editor has moved the chunk table, and writing the old one back would
             // orphan the chunk it patched.
@@ -657,6 +688,17 @@ private fun descriptionErrorFor(text: String): FormError? =
         null
     }
 
+private fun cardTextErrorFor(text: String): FormError? =
+    if (text.length > DeckLimits.CARD_TEXT_MAX_LENGTH) FormError.CardTextTooLong else null
+
+/** A card with one side filled in is a mistake to point at; one with neither is an unused row. */
+private fun EditableCardModel.checked(): EditableCardModel = copy(
+    frontError = cardTextErrorFor(frontText)
+        ?: FormError.CardSideRequired.takeIf { frontText.isBlank() && !isBlank },
+    backError = cardTextErrorFor(backText)
+        ?: FormError.CardSideRequired.takeIf { backText.isBlank() && !isBlank },
+)
+
 private fun Card.toEditable(): EditableCardModel = EditableCardModel(
     id = id,
     frontText = front.text ?: "",
@@ -774,6 +816,8 @@ data class DeckEditorUiState(
     val languagesError: FormError? = null,
     val titleError: FormError? = null,
     val descriptionError: FormError? = null,
+    /** A new deck was saved with no card in it. */
+    val cardsError: FormError? = null,
     /** What failed and why, never the FFI's own words — see [DeckEditorError]. */
     val error: DeckEditorError? = null,
     /** Set after a save that created the deck, unless the user has opted out of being asked (#39). */
@@ -797,7 +841,12 @@ data class EditableCardModel(
     val backText: String,
     val hasImage: Boolean,
     val hasAudio: Boolean,
-)
+    /** Set only on a new deck's rows, which are typed into on the editor itself. */
+    val frontError: FormError? = null,
+    val backError: FormError? = null,
+) {
+    val isBlank: Boolean get() = frontText.isBlank() && backText.isBlank()
+}
 
 /**
  * What failed in the editor, and why.

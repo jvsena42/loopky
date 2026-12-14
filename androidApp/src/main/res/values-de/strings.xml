@@ -67,6 +67,11 @@
     <string name="deck_detail_delete_dialog_message">„%1$s“ und alles, was du damit gelernt hast, werden gelöscht. Das lässt sich nicht rückgängig machen.</string>
     <string name="deck_detail_delete_confirm">Löschen</string>
     <string name="deck_detail_delete_cancel">Abbrechen</string>
+    <string name="deck_detail_delete_post_title">Auch den Beitrag löschen?</string>
+    <string name="deck_detail_delete_post_body">Der Stapel ist gelöscht, aber dein Beitrag dazu verlinkt ihn noch. Wenn du den Beitrag löschst, wird er aus Loopky und pubky.app entfernt.</string>
+    <string name="deck_detail_delete_post_confirm">Beitrag löschen</string>
+    <string name="deck_detail_delete_post_keep">Beitrag behalten</string>
+    <string name="deck_detail_delete_post_failed">Der Beitrag konnte nicht gelöscht werden. Du kannst ihn im Community-Tab löschen.</string>
     <string name="deck_detail_in_your_library">IN DEINER BIBLIOTHEK</string>
     <string name="deck_detail_study_modes_label">LERNMODI</string>
     <string name="deck_detail_study_modes_label_yours">DEINE LERNMODI</string>
@@ -847,6 +852,7 @@
     <string name="form_description_too_long">Die Beschreibung darf höchstens 500 Zeichen lang sein.</string>
     <string name="form_card_side_required">Füge dieser Seite Text oder ein Bild hinzu.</string>
     <string name="form_card_text_too_long">Der Kartentext darf höchstens 2000 Zeichen lang sein.</string>
+    <string name="form_cards_required">Füge mindestens eine Karte mit Vorder- und Rückseite hinzu.</string>
     <string name="paste_validation_empty">Füge zuerst deine Liste ein oder tippe sie.</string>
     <string name="paste_validation_no_cards">Noch keine Karten gefunden. Prüfe das Trennzeichen oder füge eine Vorder- und Rückseite hinzu.</string>
     <string name="permission_mic_title">Übe deine Aussprache</string>
@@ -1090,6 +1096,7 @@
     <string name="community_cancel">Abbrechen</string>
     <string name="community_tag_count">%1$s · %2$d</string>
     <string name="community_deck_card_untitled">Ein Loopky-Deck</string>
+    <string name="community_deck_card_deleted">Dieses Deck wurde gelöscht</string>
     <string name="community_deck_card_open">Deck öffnen</string>
     <string name="community_recap_card_title">Loopky-Rückblick %1$s</string>
     <string name="community_recap_card_open">Auf loopky.app öffnen</string>

@@ -966,7 +966,9 @@ tab is hidden for guests, and every write needs a session.
 - **Writes.** `SocialPosts` writes a short post in whichever layout the account is on (§7.7, #616):
   `posts/{id}` in v0, `posts/{id}/{editId}.json` in v1, where an edit is a new version above the
   head and a delete removes every version. An announcement is never edited: the edit writes a plain
-  short post and would drop its deck embed. A new post's community label is written with
+  short post and would drop its deck embed. Deleting a deck looks up the author's own announcements of
+  it in the indexer (`announcementsOf`) and asks whether to delete them too, since they link to
+  nothing from then on; a lookup that fails or takes over five seconds asks nothing. A new post's community label is written with
   `putReservedTag`; if it fails the post is deleted again, as a deck request is. Topics (at most
   five, folded by `TagLabels`) are best-effort. A reply is never labelled. Text is capped at
   2,000 characters and refuses a sign-in link.
@@ -977,6 +979,8 @@ tab is hidden for guests, and every write needs a session.
   reply carries its parent, so the parent's reply count drops with it.
 - **Deck links** in a post's text (`loopky.app/deck/?author=…&id=…` or `pubky://…/pub/loopky/decks/…`)
   are drawn as deck cards (`CommunityText`). pubky.app's `embed` is not used.
+  A manifest that answers 404 draws the card as "This deck was deleted", with no tap; any other
+  failure leaves the card opening the link, since it says nothing about the deck.
 - **Answering a request.** "Make this deck" opens the Anki + AI import with the request's URI. It
   travels on the import draft (`ImportRepository.answerRequest`) and nowhere else: a new parse or
   `clear()` drops it, so no other publish can reply to it. When the undo window ends,

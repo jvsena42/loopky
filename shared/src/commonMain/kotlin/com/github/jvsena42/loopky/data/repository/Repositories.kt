@@ -1332,6 +1332,12 @@ interface CommunityRepository {
 
     suspend fun delete(post: CommunityPost): Result<Unit>
 
+    /**
+     * The user's own posts announcing their deck [deckId], for a deck that was just deleted: each
+     * still links to it. From the indexer, so a post made seconds ago may be missing.
+     */
+    suspend fun announcementsOf(deckId: String): Result<List<CommunityPost>>
+
     /** An ordinary label on anyone's post; a reserved one is refused, as [TagRepository.putTag] refuses it. */
     suspend fun addTag(post: CommunityPost, tag: Tag): Result<Unit>
 

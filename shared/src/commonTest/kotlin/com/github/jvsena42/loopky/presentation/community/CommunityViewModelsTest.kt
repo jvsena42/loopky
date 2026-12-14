@@ -1,6 +1,7 @@
 package com.github.jvsena42.loopky.presentation.community
 
 import com.github.jvsena42.loopky.data.homegate.PubkyEnvironment
+import com.github.jvsena42.loopky.data.pubky.PubkyError
 import com.github.jvsena42.loopky.data.storage.TopicScreen
 import com.github.jvsena42.loopky.domain.model.CommunityFilter
 import com.github.jvsena42.loopky.domain.model.CommunityPage
@@ -446,7 +447,32 @@ class CommunityViewModelsTest {
 
         val previews = vm.deckPreviews.value
         assertEquals(DeckLinkPreview.Ready("Hiragana", null, 0), previews[deckLinkKey("alice", "d1")])
-        assertEquals(DeckLinkPreview.Unavailable, previews[deckLinkKey("alice", "missing")])
+        assertEquals(DeckLinkPreview.Deleted, previews[deckLinkKey("alice", "missing")])
+    }
+
+    @Test
+    fun `a read that failed does not call the deck deleted`() = runTest(main) {
+        decks.fetchRemoteError = PubkyError("HTTP transport error: timed out")
+        val vm = feed()
+
+        vm.onDeckLinkShown("alice", "d1")
+        advanceUntilIdle()
+
+        assertEquals(DeckLinkPreview.Unavailable, vm.deckPreviews.value[deckLinkKey("alice", "d1")])
+    }
+
+    @Test
+    fun `pulling to refresh reads the linked decks again`() = runTest(main) {
+        decks.decks["d1"] = testDeck("d1", authorPubky = "alice", title = "Hiragana")
+        val vm = feed()
+        vm.onDeckLinkShown("alice", "d1")
+        advanceUntilIdle()
+
+        decks.decks.remove("d1")
+        vm.onRefresh()
+        advanceUntilIdle()
+
+        assertEquals(DeckLinkPreview.Deleted, vm.deckPreviews.value[deckLinkKey("alice", "d1")])
     }
 
     // ── review fixes ────────────────────────────────────────────────────

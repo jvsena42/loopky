@@ -68,6 +68,11 @@
     <string name="deck_detail_delete_dialog_message">“%1$s” 덱과 지금까지의 학습 기록이 모두 삭제돼요. 되돌릴 수 없어요.</string>
     <string name="deck_detail_delete_confirm">삭제</string>
     <string name="deck_detail_delete_cancel">취소</string>
+    <string name="deck_detail_delete_post_title">게시물도 삭제할까요?</string>
+    <string name="deck_detail_delete_post_body">덱은 삭제됐지만 덱을 소개한 게시물에 아직 링크가 남아 있어요. 게시물을 삭제하면 Loopky와 pubky.app에서 사라져요.</string>
+    <string name="deck_detail_delete_post_confirm">게시물 삭제</string>
+    <string name="deck_detail_delete_post_keep">게시물 유지</string>
+    <string name="deck_detail_delete_post_failed">게시물을 삭제하지 못했어요. 커뮤니티 탭에서 삭제할 수 있어요.</string>
     <string name="deck_detail_in_your_library">내 보관함에 있음</string>
     <string name="deck_detail_study_modes_label">학습 모드</string>
     <string name="deck_detail_study_modes_label_yours">나의 학습 모드</string>
@@ -859,6 +864,7 @@
     <string name="form_description_too_long">설명은 500자 이하여야 해요.</string>
     <string name="form_card_side_required">이 면에 텍스트나 사진을 추가하세요.</string>
     <string name="form_card_text_too_long">카드 텍스트는 2000자 이하여야 해요.</string>
+    <string name="form_cards_required">앞면과 뒷면이 있는 카드를 하나 이상 추가하세요.</string>
     <string name="paste_validation_empty">먼저 목록을 붙여넣거나 입력하세요.</string>
     <string name="paste_validation_no_cards">아직 카드를 찾지 못했어요. 구분자를 확인하거나 앞면과 뒷면을 추가하세요.</string>
     <string name="permission_mic_title">발음을 연습해 보세요</string>
@@ -1102,6 +1108,7 @@
     <string name="community_cancel">취소</string>
     <string name="community_tag_count">%1$s · %2$d</string>
     <string name="community_deck_card_untitled">Loopky 덱</string>
+    <string name="community_deck_card_deleted">삭제된 덱입니다</string>
     <string name="community_deck_card_open">덱 열기</string>
     <string name="community_recap_card_title">Loopky %1$s년 리캡</string>
     <string name="community_recap_card_open">loopky.app에서 열기</string>

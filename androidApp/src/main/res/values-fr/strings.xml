@@ -67,6 +67,11 @@
     <string name="deck_detail_delete_dialog_message">« %1$s » et tout ce que tu y as appris seront supprimés. C’est irréversible.</string>
     <string name="deck_detail_delete_confirm">Supprimer</string>
     <string name="deck_detail_delete_cancel">Annuler</string>
+    <string name="deck_detail_delete_post_title">Supprimer aussi la publication ?</string>
+    <string name="deck_detail_delete_post_body">Le paquet est supprimé, mais ta publication à son sujet pointe encore vers lui. La supprimer la retire de Loopky et de pubky.app.</string>
+    <string name="deck_detail_delete_post_confirm">Supprimer la publication</string>
+    <string name="deck_detail_delete_post_keep">Garder la publication</string>
+    <string name="deck_detail_delete_post_failed">Impossible de supprimer la publication. Tu peux la supprimer dans l’onglet Communauté.</string>
     <string name="deck_detail_in_your_library">DANS TA BIBLIOTHÈQUE</string>
     <string name="deck_detail_study_modes_label">MODES D\'ÉTUDE</string>
     <string name="deck_detail_study_modes_label_yours">TES MODES D\'ÉTUDE</string>
@@ -847,6 +852,7 @@
     <string name="form_description_too_long">La description doit faire 500 caractères maximum.</string>
     <string name="form_card_side_required">Ajoute du texte ou une image sur cette face.</string>
     <string name="form_card_text_too_long">Le texte de la carte doit faire 2000 caractères maximum.</string>
+    <string name="form_cards_required">Ajoute au moins une carte avec un recto et un verso.</string>
     <string name="paste_validation_empty">Colle ou écris d’abord ta liste.</string>
     <string name="paste_validation_no_cards">Aucune carte trouvée pour l’instant. Vérifie le séparateur, ou ajoute un recto et un verso.</string>
     <string name="permission_mic_title">Entraîne ta prononciation</string>
@@ -1090,6 +1096,7 @@
     <string name="community_cancel">Annuler</string>
     <string name="community_tag_count">%1$s · %2$d</string>
     <string name="community_deck_card_untitled">Un paquet Loopky</string>
+    <string name="community_deck_card_deleted">Ce paquet a été supprimé</string>
     <string name="community_deck_card_open">Ouvrir le paquet</string>
     <string name="community_recap_card_title">Rétrospective Loopky %1$s</string>
     <string name="community_recap_card_open">Ouvrir sur loopky.app</string>

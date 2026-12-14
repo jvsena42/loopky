@@ -67,6 +67,11 @@
     <string name="deck_detail_delete_dialog_message">Se eliminarán “%1$s” y todo lo que has aprendido con él. No se puede deshacer.</string>
     <string name="deck_detail_delete_confirm">Eliminar</string>
     <string name="deck_detail_delete_cancel">Cancelar</string>
+    <string name="deck_detail_delete_post_title">¿Eliminar también la publicación?</string>
+    <string name="deck_detail_delete_post_body">El mazo ya no existe, pero tu publicación sobre él todavía lo enlaza. Si eliminas la publicación, se quitará de Loopky y de pubky.app.</string>
+    <string name="deck_detail_delete_post_confirm">Eliminar publicación</string>
+    <string name="deck_detail_delete_post_keep">Conservar publicación</string>
+    <string name="deck_detail_delete_post_failed">No se pudo eliminar la publicación. Puedes eliminarla en la pestaña Comunidad.</string>
     <string name="deck_detail_in_your_library">EN TU BIBLIOTECA</string>
     <string name="deck_detail_study_modes_label">MODOS DE ESTUDIO</string>
     <string name="deck_detail_study_modes_label_yours">TUS MODOS DE ESTUDIO</string>
@@ -847,6 +852,7 @@
     <string name="form_description_too_long">La descripción debe tener 500 caracteres o menos.</string>
     <string name="form_card_side_required">Añade algo de texto o una imagen a este lado.</string>
     <string name="form_card_text_too_long">El texto de la tarjeta debe tener 2000 caracteres o menos.</string>
+    <string name="form_cards_required">Añade al menos una tarjeta con anverso y reverso.</string>
     <string name="paste_validation_empty">Primero pega o escribe tu lista.</string>
     <string name="paste_validation_no_cards">Aún no se encontraron tarjetas. Revisa el separador, o añade un anverso y un reverso.</string>
     <string name="permission_mic_title">Practica tu pronunciación</string>
@@ -1090,6 +1096,7 @@
     <string name="community_cancel">Cancelar</string>
     <string name="community_tag_count">%1$s · %2$d</string>
     <string name="community_deck_card_untitled">Un mazo de Loopky</string>
+    <string name="community_deck_card_deleted">Este mazo se eliminó</string>
     <string name="community_deck_card_open">Abrir mazo</string>
     <string name="community_recap_card_title">Resumen de Loopky %1$s</string>
     <string name="community_recap_card_open">Abrir en loopky.app</string>

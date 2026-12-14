@@ -271,7 +271,7 @@ private fun DeckLinkCard(preview: DeckLinkPreview, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(shape)
             .background(colors.surfacePrimary)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = preview != DeckLinkPreview.Deleted, role = Role.Button, onClick = onClick)
             .testTag("community_deck_card")
             .padding(12.dp),
     ) {
@@ -288,19 +288,25 @@ private fun DeckLinkCard(preview: DeckLinkPreview, onClick: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = ready?.title ?: stringResource(R.string.community_deck_card_untitled),
-                color = colors.foregroundPrimary,
+                text = when (preview) {
+                    is DeckLinkPreview.Ready -> preview.title
+                    DeckLinkPreview.Deleted -> stringResource(R.string.community_deck_card_deleted)
+                    else -> stringResource(R.string.community_deck_card_untitled)
+                },
+                color = if (preview == DeckLinkPreview.Deleted) colors.foregroundMuted else colors.foregroundPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = ready?.let { pluralStringResource(R.plurals.card_count, it.cardCount, it.cardCount) }
-                    ?: stringResource(R.string.community_deck_card_open),
-                color = colors.foregroundMuted,
-                fontSize = 12.sp,
-            )
+            if (preview != DeckLinkPreview.Deleted) {
+                Text(
+                    text = ready?.let { pluralStringResource(R.plurals.card_count, it.cardCount, it.cardCount) }
+                        ?: stringResource(R.string.community_deck_card_open),
+                    color = colors.foregroundMuted,
+                    fontSize = 12.sp,
+                )
+            }
         }
     }
 }
