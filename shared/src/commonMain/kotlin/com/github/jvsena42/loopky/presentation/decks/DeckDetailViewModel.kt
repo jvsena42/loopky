@@ -125,16 +125,18 @@ class DeckDetailViewModel(
                 ?: runSuspendCatching { identityRepository.loadPersistedSession() }.getOrNull()
 
             var deck = deckRepository.getLocal(deckId)
+            var failure: DeckDetailUiState.Error? = null
             if (deck == null && authorPubky != null) {
                 Log.d(TAG, "load: cache miss, fetching remote author=$authorPubky")
                 deck = deckRepository.fetchRemote(authorPubky, deckId)
                     .onFailure { err ->
                         Log.e(TAG, "load: remote fetch FAILED — ${err::class.simpleName}: ${err.message}", err)
+                        failure = manifestFailure(err)
                     }
                     .getOrNull()
             }
             if (deck == null) {
-                _state.update { DeckDetailUiState.Error(ErrorReason.NotFound, canRetry = false) }
+                _state.update { failure ?: DeckDetailUiState.Error(ErrorReason.NotFound, canRetry = false) }
                 return@launch
             }
             // Must be a fetch, not a cache read: nothing has loaded this deck's cards yet on a
@@ -183,6 +185,14 @@ class DeckDetailViewModel(
                 }
         }
     }
+
+    private fun manifestFailure(err: Throwable): DeckDetailUiState.Error =
+        when (val reason = err.toErrorReason()) {
+            ErrorReason.NotFound -> DeckDetailUiState.Error(reason, canRetry = false)
+            // The missing record is the author's, and that reason's copy is about the reader's account.
+            ErrorReason.NoHomeserverAccount -> DeckDetailUiState.Error(ErrorReason.HomeserverLookupFailed)
+            else -> DeckDetailUiState.Error(reason)
+        }
 
     fun onBackClick() {
         viewModelScope.launch { _effects.emit(DeckDetailEffect.NavigateBack) }

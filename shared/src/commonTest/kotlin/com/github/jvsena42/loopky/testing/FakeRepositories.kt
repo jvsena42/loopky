@@ -396,8 +396,11 @@ class FakeDeckRepository : DeckRepository {
 
     override suspend fun getLocal(id: String): Deck? = decks[id] ?: followedDecks[id] ?: unfollowedDecks[id]
 
+    /** When set, [fetchRemote] fails with it. */
+    var fetchRemoteError: Throwable? = null
+
     override suspend fun fetchRemote(authorPubky: String, deckId: String): Result<Deck> =
-        getLocal(deckId)?.let { Result.success(it) }
+        fetchRemoteError?.let { Result.failure(it) } ?: getLocal(deckId)?.let { Result.success(it) }
             ?: Result.failure(IllegalStateException("deck $deckId not found"))
 
     override suspend fun publish(deck: Deck, cards: List<Card>): Result<Deck> =
