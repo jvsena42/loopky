@@ -30,7 +30,7 @@ import com.github.jvsena42.loopky.ui.decks.DeckDetailRoute
 import com.github.jvsena42.loopky.ui.decks.DeckEditorRoute
 import com.github.jvsena42.loopky.ui.decks.EditCardRoute
 import com.github.jvsena42.loopky.ui.identity.UnregisteredKeyRoute
-import com.github.jvsena42.loopky.ui.importflow.AskAiScreen
+import com.github.jvsena42.loopky.ui.importflow.AskAiRoute
 import com.github.jvsena42.loopky.ui.importflow.BulkImportRoute
 import com.github.jvsena42.loopky.ui.importflow.PasteRoute
 import com.github.jvsena42.loopky.ui.importflow.PublishDeckRoute
@@ -309,7 +309,10 @@ internal fun LoopkyNavHost(
             )
         }
         composable(Routes.IMPORT_ASK_AI) {
-            AskAiScreen(onBack = { navController.popBackStack() })
+            AskAiRoute(
+                onBack = { navController.popBackStack() },
+                onReview = { navController.navigateTo(Routes.IMPORT_TRIAGE) },
+            )
         }
         composable(
             route = Routes.IMPORT_BULK_ROUTE,
