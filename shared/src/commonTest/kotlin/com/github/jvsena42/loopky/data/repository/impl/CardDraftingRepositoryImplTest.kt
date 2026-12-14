@@ -1,8 +1,10 @@
 package com.github.jvsena42.loopky.data.repository.impl
 
 import com.github.jvsena42.loopky.data.repository.DraftingEvent
+import com.github.jvsena42.loopky.platform.ModelRequest
 import com.github.jvsena42.loopky.platform.OnDeviceModelError
 import com.github.jvsena42.loopky.platform.OnDeviceModelException
+import com.github.jvsena42.loopky.platform.Sampling
 import com.github.jvsena42.loopky.testing.FakeOnDeviceModel
 import com.github.jvsena42.loopky.testing.modelFailure
 import kotlinx.coroutines.flow.last
@@ -48,7 +50,7 @@ class CardDraftingRepositoryImplTest {
     }
 
     @Test
-    fun aRunawaySectionIsRetriedInHalvesAtAHigherTemperature() = runTest {
+    fun aRunawaySectionIsRetriedInHalvesWithAFixedSeed() = runTest {
         var first = true
         model.answer = {
             if (first) { first = false; modelFailure(OnDeviceModelError.TooLong) }
@@ -57,7 +59,34 @@ class CardDraftingRepositoryImplTest {
 
         assertEquals(0, drafted().skippedSections)
         assertTrue(model.requests[1].prompt.length < model.requests[0].prompt.length)
-        assertTrue(model.requests[1].temperature > model.requests[0].temperature)
+        assertEquals(Sampling.Greedy, model.requests[0].sampling)
+        val retry = assertIs<Sampling.Seeded>(model.requests[1].sampling)
+        assertEquals(retry, model.requests[2].sampling)
+    }
+
+    @Test
+    fun theSameMaterialGivesTheSameRequestsAndTheSameCards() = runTest {
+        suspend fun run(): Pair<List<ModelRequest>, DraftingEvent.Done> {
+            val fresh = FakeOnDeviceModel()
+            var calls = 0
+            fresh.answer = { request ->
+                if (++calls == 2) modelFailure(OnDeviceModelError.TooLong)
+                "Q ${request.hashCode()}? | A"
+            }
+            val done = CardDraftingRepositoryImpl(fresh).draft(material).last()
+            return fresh.requests.toList() to assertIs<DraftingEvent.Done>(done)
+        }
+
+        assertEquals(run(), run())
+    }
+
+    @Test
+    fun aBusyModelIsAskedTheSameThingAgain() = runTest {
+        var refusals = 1
+        model.answer = { if (refusals-- > 0) modelFailure(OnDeviceModelError.Busy) else "Q? | A" }
+        drafted()
+
+        assertEquals(model.requests[0], model.requests[1])
     }
 
     @Test
