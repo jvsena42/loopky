@@ -36,7 +36,11 @@ final class AppleOnDeviceModel: RawOnDeviceModel {
             do {
                 let session = LanguageModelSession(instructions: request.instructions)
                 let answer = try await session.respond(to: request.prompt, options: options)
-                onText(answer.content)
+                if await Self.isCutOff(answer.content, limit: Int(request.maxOutputTokens)) {
+                    onError(.toolong)
+                } else {
+                    onText(answer.content)
+                }
             } catch {
                 print("[Loopky] on-device model: \(error)")
                 onError(Self.reason(error))
@@ -55,6 +59,15 @@ final class AppleOnDeviceModel: RawOnDeviceModel {
             temperature: seeded.temperature,
             maximumResponseTokens: limit
         )
+    }
+
+    /// The model stops at the limit without saying so, which is how a runaway answer looks here.
+    /// Before 26.4 there is no way to count, and the half-written last line is the reader's to discard.
+    @available(iOS 26, *)
+    private static func isCutOff(_ answer: String, limit: Int) async -> Bool {
+        guard #available(iOS 26.4, *) else { return false }
+        let used = try? await SystemLanguageModel.default.tokenCount(for: answer)
+        return used.map { $0 >= limit } ?? false
     }
 
     @available(iOS 26, *)
