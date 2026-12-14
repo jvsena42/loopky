@@ -31,6 +31,7 @@ class AndroidOnDeviceModelTest {
     @Test
     fun theErrorsThatDecideWhatHappensNextAreToldApart() {
         assertEquals(OnDeviceModelError.Busy, nanoErrorReason(ErrorCode.BUSY))
+        assertEquals(OnDeviceModelError.Busy, nanoErrorReason(ErrorCode.BACKGROUND_USE_BLOCKED))
         assertEquals(OnDeviceModelError.QuotaReached, nanoErrorReason(ErrorCode.PER_APP_BATTERY_USE_QUOTA_EXCEEDED))
         assertEquals(OnDeviceModelError.TooLong, nanoErrorReason(ErrorCode.REQUEST_TOO_LARGE))
         assertEquals(OnDeviceModelError.Unavailable, nanoErrorReason(ErrorCode.FEATURE_NOT_FOUND))

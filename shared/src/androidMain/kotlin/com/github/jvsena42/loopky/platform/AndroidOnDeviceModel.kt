@@ -88,7 +88,8 @@ internal fun Sampling.toNanoSettings(): NanoSettings = when (this) {
 }
 
 internal fun nanoErrorReason(@ErrorCode code: Int): OnDeviceModelError = when (code) {
-    ErrorCode.BUSY -> OnDeviceModelError.Busy
+    // Nano answers only the app on screen. Waiting covers a glance at another app.
+    ErrorCode.BUSY, ErrorCode.BACKGROUND_USE_BLOCKED -> OnDeviceModelError.Busy
     ErrorCode.PER_APP_BATTERY_USE_QUOTA_EXCEEDED -> OnDeviceModelError.QuotaReached
     ErrorCode.REQUEST_TOO_LARGE -> OnDeviceModelError.TooLong
     ErrorCode.REQUEST_PROCESSING_ERROR,
