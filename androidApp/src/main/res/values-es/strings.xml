@@ -847,6 +847,7 @@
     <string name="form_description_too_long">La descripción debe tener 500 caracteres o menos.</string>
     <string name="form_card_side_required">Añade algo de texto o una imagen a este lado.</string>
     <string name="form_card_text_too_long">El texto de la tarjeta debe tener 2000 caracteres o menos.</string>
+    <string name="form_cards_required">Añade al menos una tarjeta con anverso y reverso.</string>
     <string name="paste_validation_empty">Primero pega o escribe tu lista.</string>
     <string name="paste_validation_no_cards">Aún no se encontraron tarjetas. Revisa el separador, o añade un anverso y un reverso.</string>
     <string name="permission_mic_title">Practica tu pronunciación</string>

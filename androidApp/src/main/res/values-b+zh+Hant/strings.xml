@@ -907,6 +907,7 @@
     <string name="form_description_too_long">說明不得超過 500 個字元。</string>
     <string name="form_card_side_required">請在這一面加上文字或圖片。</string>
     <string name="form_card_text_too_long">卡片文字不得超過 2000 個字元。</string>
+    <string name="form_cards_required">請至少新增一張正反面都有內容的卡片。</string>
     <string name="paste_validation_empty">請先貼上或輸入你的清單。</string>
     <string name="paste_validation_no_cards">還沒找到卡片。請檢查分隔符號，或加上正面和背面。</string>
     <string name="permission_mic_title">練習你的發音</string>

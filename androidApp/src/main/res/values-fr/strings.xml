@@ -847,6 +847,7 @@
     <string name="form_description_too_long">La description doit faire 500 caractères maximum.</string>
     <string name="form_card_side_required">Ajoute du texte ou une image sur cette face.</string>
     <string name="form_card_text_too_long">Le texte de la carte doit faire 2000 caractères maximum.</string>
+    <string name="form_cards_required">Ajoute au moins une carte avec un recto et un verso.</string>
     <string name="paste_validation_empty">Colle ou écris d’abord ta liste.</string>
     <string name="paste_validation_no_cards">Aucune carte trouvée pour l’instant. Vérifie le séparateur, ou ajoute un recto et un verso.</string>
     <string name="permission_mic_title">Entraîne ta prononciation</string>

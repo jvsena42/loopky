@@ -17,6 +17,9 @@ enum class FormError {
     CardSideRequired,
     CardTextTooLong,
 
+    /** A new deck needs at least one card with both sides filled in. */
+    CardsRequired,
+
     /**
      * Listen or Speak is on but the deck has not said what language each side is in. Required
      * rather than defaulted: the OS engines fall back to the *reader's* locale, so a guess here

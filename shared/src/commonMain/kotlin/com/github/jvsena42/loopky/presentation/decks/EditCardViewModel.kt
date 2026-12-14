@@ -8,6 +8,7 @@ import com.github.jvsena42.loopky.data.repository.MediaRepository
 import com.github.jvsena42.loopky.domain.model.Card
 import com.github.jvsena42.loopky.domain.model.CardSide
 import com.github.jvsena42.loopky.domain.model.Deck
+import com.github.jvsena42.loopky.domain.model.DeckLimits
 import com.github.jvsena42.loopky.domain.model.FormError
 import com.github.jvsena42.loopky.domain.model.MediaRef
 import com.github.jvsena42.loopky.domain.model.remoteImageRef
@@ -235,7 +236,7 @@ class EditCardViewModel(
     }
 
     private fun cardTextErrorFor(text: String): FormError? =
-        if (text.length > CARD_TEXT_MAX_LENGTH) FormError.CardTextTooLong else null
+        if (text.length > DeckLimits.CARD_TEXT_MAX_LENGTH) FormError.CardTextTooLong else null
 
     /** A side is what the user can see: its own words, or its own picture. One of the two. */
     private fun sideRequiredErrorFor(text: String, hasImage: Boolean): FormError? =
@@ -243,7 +244,6 @@ class EditCardViewModel(
 
     companion object {
         private const val TAG = "Loopky/EditCardVM"
-        private const val CARD_TEXT_MAX_LENGTH = 2000
     }
 }
 

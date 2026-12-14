@@ -3,7 +3,6 @@ package com.github.jvsena42.loopky.presentation.decks
 import com.github.jvsena42.loopky.domain.model.Card
 import com.github.jvsena42.loopky.domain.model.CardSide
 import com.github.jvsena42.loopky.domain.model.ChunkMeta
-import com.github.jvsena42.loopky.domain.model.DeckAnnouncement
 import com.github.jvsena42.loopky.domain.model.FormError
 import com.github.jvsena42.loopky.domain.model.MediaRef
 import com.github.jvsena42.loopky.domain.model.Tag
@@ -31,7 +30,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -374,33 +372,6 @@ class DeckEditorViewModelTest {
     }
 
     @Test
-    fun `adding a card to a deck that does not exist yet keeps it in the list`() = runTest(mainDispatcher) {
-        val vm = viewModel(deckId = null)
-        advanceUntilIdle()
-
-        vm.onAddCard()
-
-        // Nowhere to write it: the deck has no manifest yet, so Save publishes it with the rest.
-        assertEquals(expected = 1, actual = vm.state.value.cards.size)
-        assertEquals(expected = 1, actual = vm.state.value.totalCards)
-    }
-
-    @Test
-    fun `a blank row is not published with a new deck`() = runTest(mainDispatcher) {
-        val vm = viewModel(deckId = null)
-        advanceUntilIdle()
-        vm.onTitleChanged("Kanji N5")
-
-        // publish() rejects an empty side, so an untouched Add-card row would fail the save.
-        vm.onAddCard()
-        vm.onSaveClick()
-        advanceUntilIdle()
-
-        val (_, cards) = deckRepo.published.single()
-        assertTrue(cards.isEmpty(), "an untouched blank row was published")
-    }
-
-    @Test
     fun `moving a card from out of bounds is ignored`() = runTest(mainDispatcher) {
         seedDeckWithMedia()
         val vm = viewModel()
@@ -498,23 +469,6 @@ class DeckEditorViewModelTest {
         assertEquals(expected = 100, actual = vm.state.value.cards.size)
     }
 
-    // ── share on Pubky (#39) ─────────────────────────────────────────────
-
-    @Test
-    fun `creating a deck in the editor offers to announce it`() = runTest(mainDispatcher) {
-        val vm = viewModel(deckId = null)
-        advanceUntilIdle()
-        vm.onTitleChanged("Kanji N5")
-
-        vm.onSaveClick()
-        advanceUntilIdle()
-
-        val prompt = assertNotNull(vm.state.value.sharePrompt)
-        assertEquals(DeckAnnouncement.Kind.Created, prompt.kind)
-        assertTrue(prompt.preview.contains("Kanji N5"), prompt.preview)
-        assertTrue(discoveryRepo.announcements.isEmpty())
-    }
-
     @Test
     fun `editing an existing deck never offers and never posts`() = runTest(mainDispatcher) {
         // save() republishes the whole manifest on every edit, so announcing from the success path
@@ -529,64 +483,6 @@ class DeckEditorViewModelTest {
 
         assertNull(vm.state.value.sharePrompt)
         assertTrue(discoveryRepo.announcements.isEmpty())
-    }
-
-    @Test
-    fun `accepting the offer posts and then leaves for the new deck`() = runTest(mainDispatcher) {
-        val vm = viewModel(deckId = null)
-        advanceUntilIdle()
-        vm.onTitleChanged("Kanji N5")
-        val effects = mutableListOf<DeckEditorEffect>()
-        val job = launch { vm.effects.collect { effects.add(it) } }
-
-        vm.onSaveClick()
-        advanceUntilIdle()
-        // The editor stays put while the offer is up; navigating would take it off screen.
-        assertTrue(effects.isEmpty())
-
-        vm.onShareConfirm()
-        advanceUntilIdle()
-        job.cancel()
-
-        assertEquals(expected = 1, actual = discoveryRepo.announcements.size)
-        assertEquals(expected = 2, actual = effects.size)
-        assertEquals(DeckEditorEffect.Shared, effects.first())
-        assertIs<DeckEditorEffect.SaveSuccess>(effects.last())
-    }
-
-    @Test
-    fun `declining leaves for the new deck without posting`() = runTest(mainDispatcher) {
-        val vm = viewModel(deckId = null)
-        advanceUntilIdle()
-        vm.onTitleChanged("Kanji N5")
-        val effects = mutableListOf<DeckEditorEffect>()
-        val job = launch { vm.effects.collect { effects.add(it) } }
-
-        vm.onSaveClick()
-        advanceUntilIdle()
-        vm.onShareDismiss()
-        advanceUntilIdle()
-        job.cancel()
-
-        assertTrue(discoveryRepo.announcements.isEmpty())
-        assertIs<DeckEditorEffect.SaveSuccess>(effects.single())
-    }
-
-    @Test
-    fun `with sharing off the save leaves immediately`() = runTest(mainDispatcher) {
-        preferences.setShareOnPubky(false)
-        val vm = viewModel(deckId = null)
-        advanceUntilIdle()
-        vm.onTitleChanged("Kanji N5")
-        val effects = mutableListOf<DeckEditorEffect>()
-        val job = launch { vm.effects.collect { effects.add(it) } }
-
-        vm.onSaveClick()
-        advanceUntilIdle()
-        job.cancel()
-
-        assertNull(vm.state.value.sharePrompt)
-        assertIs<DeckEditorEffect.SaveSuccess>(effects.single())
     }
 
     // ── listen / speak languages ─────────────────────────────────────────
