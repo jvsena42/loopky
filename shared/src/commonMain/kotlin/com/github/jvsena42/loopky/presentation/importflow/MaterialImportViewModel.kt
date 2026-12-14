@@ -54,7 +54,34 @@ class MaterialImportViewModel(
     }
 
     fun onTextChanged(text: String) {
-        _state.update { it.copy(text = text, error = null, skipped = null) }
+        _state.update {
+            it.copy(text = text, error = null, skipped = null, sourceName = it.sourceName.takeIf { text.isNotBlank() })
+        }
+    }
+
+    /** A platform picker handed over a file or a photo, and is getting the words out of it. */
+    fun onReadStarted() {
+        if (_state.value.isBusy) return
+        _state.update { it.copy(isReading = true, error = null, skipped = null) }
+    }
+
+    /**
+     * Adds to what is there, so several photos of one chapter make one deck. [fileName] is null
+     * for a photo just taken, which has no name worth a deck title.
+     */
+    fun onTextRead(text: String, fileName: String?) {
+        // A stopped read still finishes on the platform's side. Its text is no longer wanted.
+        if (!_state.value.isReading) return
+        if (text.isBlank()) return onReadFailed(MaterialImportError.NoText)
+        _state.update {
+            val joined = listOf(it.text.trim(), text.trim()).filter(String::isNotEmpty).joinToString("\n\n")
+            it.copy(text = joined, isReading = false, sourceName = it.sourceName ?: fileName)
+        }
+    }
+
+    fun onReadFailed(reason: MaterialImportError) {
+        if (!_state.value.isReading) return
+        _state.update { it.copy(isReading = false, error = reason) }
     }
 
     fun onDownloadModel() {
@@ -100,7 +127,10 @@ class MaterialImportViewModel(
             _state.update { it.copy(progress = null, error = MaterialImportError.NoCards) }
             return
         }
-        importRepository.parseBulkNotes(notes = done.cards.map { BulkNote(front = it.front, back = it.back) }).getOrThrow()
+        importRepository.parseBulkNotes(
+            notes = done.cards.map { BulkNote(front = it.front, back = it.back) },
+            suggestedTitle = _state.value.sourceName?.let(::titleFromFileName),
+        ).getOrThrow()
         if (done.skippedSections == 0) {
             _state.update { it.copy(progress = null) }
             _effects.emit(MaterialImportEffect.NavigateReview)
@@ -118,7 +148,7 @@ class MaterialImportViewModel(
 
     fun onStop() {
         work?.cancel()
-        _state.update { it.copy(progress = null, downloadPercent = null) }
+        _state.update { it.copy(progress = null, downloadPercent = null, isReading = false) }
     }
 
     fun onCancelClick() {
@@ -146,11 +176,14 @@ data class MaterialImportUiState(
     /** Null until the first check answers. */
     val modelStatus: OnDeviceModelStatus? = null,
     val downloadPercent: Int? = null,
+    val isReading: Boolean = false,
+    /** The first file read, which names the deck. */
+    val sourceName: String? = null,
     val progress: DraftingProgress? = null,
     val skipped: SkippedMaterial? = null,
     val error: MaterialImportError? = null,
 ) {
-    val isBusy: Boolean get() = progress != null || downloadPercent != null
+    val isBusy: Boolean get() = progress != null || downloadPercent != null || isReading
     val needsDownload: Boolean get() = modelStatus == OnDeviceModelStatus.Downloadable && downloadPercent == null
     val isSystemDownloading: Boolean get() = modelStatus == OnDeviceModelStatus.Downloading && downloadPercent == null
     val isModelUnavailable: Boolean get() = modelStatus == OnDeviceModelStatus.Unavailable
@@ -167,6 +200,11 @@ data class DraftingProgress(val section: Int = 0, val sections: Int = 0, val car
 data class SkippedMaterial(val cards: Int, val skippedSections: Int, val sections: Int)
 
 enum class MaterialImportError {
+    Unreadable,
+    TooLarge,
+
+    /** The file opened and held no words: a picture of a landscape, or a silent recording. */
+    NoText,
     ModelUnavailable,
     DownloadFailed,
     LanguageUnsupported,
