@@ -16,7 +16,7 @@ It is inspired by Anki's "Import File" pattern but rebuilt for touch: no file pi
 
 **Who it's for:** Every Loopky user. Language learners pasting vocab lists, students pasting glossaries, hobbyists pasting their own notes. No technical literacy required.
 
-**Why this rather than a file picker:** it's instant, offline, free, private, and covers the single most common import shape — two columns of text the user already has somewhere. File import (`.txt`, `.csv`, `.apkg`) has since shipped alongside it and reuses this parser; AI and OCR (§14) would too.
+**Why this rather than a file picker:** it's instant, offline, free, private, and covers the single most common import shape — two columns of text the user already has somewhere. File import (`.txt`, `.csv`, `.apkg`) has since shipped alongside it and reuses this parser, and so do cards the phone's own model writes from notes or a photographed page (§14).
 
 ---
 
@@ -33,18 +33,17 @@ It is inspired by Anki's "Import File" pattern but rebuilt for touch: no file pi
 
 Explicitly deferred:
 
-- AI-generated cards (paste article → cards)
-- OCR / photo-of-page import
 - Audio recording during import
 - Image-folder bulk import
 - Drag-and-drop (desktop only — Loopky is mobile in v1)
 - Re-import / sync with an external source
 - Private decks of any kind (see §11)
 
-**Shipped since, having started here as non-goals.** All four reuse this spec's parser and commit
+**Shipped since, having started here as non-goals.** All of them reuse this spec's parser and commit
 flow rather than a second pipeline, which is why they were cheap enough to bring forward:
 
 - File import from device storage — `.txt` / `.csv` (§14)
+- AI-written cards from notes, PDFs, slides and photographed pages, on phones that have a model (§14)
 - `.apkg` Anki file import, via the bulk summary screen instead of triage (§5.4, §14)
 - Cloze deletion syntax (`{{c1::…}}`), expanded into cards at parse time
 - Per-column field selection, on the bulk path only (§5.3)
@@ -265,8 +264,8 @@ Genuinely open:
 
 These reuse this spec's *parse → preview → commit* spine — not necessarily its swipe queue (see the note at the end):
 
-- **AI "Paste anything"** — user pastes an article or transcript, Claude/Gemini extracts Q/A pairs, the result feeds straight into the same triage queue. No new commit UI needed.
-- **OCR photo import** — textbook page → Vision / ML Kit text → same triage queue.
+- ~~**AI "Paste anything"**~~ and ~~**OCR photo import**~~ — **shipped, on the device.** Notes, a PDF, a `.pptx` or a photo become text, and the phone's own model writes the cards into the same triage queue, from the "This device" side of Ask your AI. A pasted prompt for an AI app is drafted as the topic it asks for. Only on phones that have a model. Architecture.md §6.1.
+- **Audio** — a recorded lecture → on-device transcription → the same path. Not started.
 - **URL import** — paste a YouTube or article URL, fetch + AI-extract, same triage queue.
 - ~~**Anki `.txt` import**~~ — **shipped.** Anki's "Notes in Plain Text" export is tab-separated, which the existing parser already handles (§6 rule 3), so it needed no new dependencies. Routes through the bulk summary screen, not triage.
 - ~~**`.apkg` import (after that)**~~ — **shipped, and cheaper than estimated.** The estimate assumed three new dependencies (a KMP zip reader, a SQLite driver, zstd). Android has `java.util.zip` and `android.database.sqlite` in the platform, so it needed none of them. The collection's `notes` table is unpacked to tab-separated text and fed through the same parser and summary screen as the `.txt` path — no second pipeline. Not handled, and reported rather than failed on: `collection.anki21b` (zstd, Anki 2.1.50+) and iOS, which has no platform zip or SQLite exposed to Kotlin/Native. Both point at the plain-text export.

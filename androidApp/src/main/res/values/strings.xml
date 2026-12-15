@@ -985,7 +985,7 @@
     <string name="bulk_error_too_large_title">That file is too big</string>
     <string name="bulk_error_too_large_message">Loopky can import files up to %1$d MB. That\'s larger than any deck on AnkiWeb, so this is likely not an Anki export.</string>
     <string name="bulk_error_not_text_title">That\'s not a text file</string>
-    <string name="bulk_error_not_text_message">Pick an Anki .apkg, or a deck exported as plain text. Photos and PDFs can\'t become cards.</string>
+    <string name="bulk_error_not_text_message">Pick an Anki .apkg, or a deck exported as plain text.</string>
     <string name="bulk_error_unsupported_apkg_title">Loopky can\'t open this .apkg</string>
     <string name="bulk_error_unsupported_apkg_message">Newer Anki decks use a format Loopky doesn\'t read yet. In Anki, export the deck as “Notes in Plain Text” instead.</string>
     <string name="bulk_error_legacy_stub_title">This deck needs a newer Anki</string>

@@ -984,7 +984,7 @@
     <string name="bulk_error_too_large_title">這個檔案太大了</string>
     <string name="bulk_error_too_large_message">Loopky 可以匯入最大 %1$d MB 的檔案。這比 AnkiWeb 上任何牌組都大，所以這很可能不是 Anki 匯出檔。</string>
     <string name="bulk_error_not_text_title">這不是文字檔</string>
-    <string name="bulk_error_not_text_message">請選擇 Anki .apkg，或以純文字匯出的牌組。照片和 PDF 無法變成卡片。</string>
+    <string name="bulk_error_not_text_message">請選擇 Anki .apkg，或以純文字匯出的牌組。</string>
     <string name="bulk_error_unsupported_apkg_title">Loopky 無法開啟這個 .apkg</string>
     <string name="bulk_error_unsupported_apkg_message">較新的 Anki 牌組使用 Loopky 還無法讀取的格式。請在 Anki 中改將牌組匯出為「純文字筆記」（Notes in Plain Text）。</string>
     <string name="bulk_error_legacy_stub_title">這個牌組需要較新版的 Anki</string>

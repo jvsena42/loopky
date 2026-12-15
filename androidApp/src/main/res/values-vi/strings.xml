@@ -984,7 +984,7 @@
     <string name="bulk_error_too_large_title">Tệp đó quá lớn</string>
     <string name="bulk_error_too_large_message">Loopky có thể nhập tệp tối đa %1$d MB. Tệp này lớn hơn mọi bộ thẻ trên AnkiWeb, nên có lẽ đây không phải tệp xuất từ Anki.</string>
     <string name="bulk_error_not_text_title">Đó không phải tệp văn bản</string>
-    <string name="bulk_error_not_text_message">Hãy chọn một tệp .apkg của Anki, hoặc bộ thẻ xuất ra dạng văn bản thuần. Ảnh và PDF không thể trở thành thẻ.</string>
+    <string name="bulk_error_not_text_message">Hãy chọn một tệp .apkg của Anki, hoặc bộ thẻ xuất ra dạng văn bản thuần.</string>
     <string name="bulk_error_unsupported_apkg_title">Loopky không mở được tệp .apkg này</string>
     <string name="bulk_error_unsupported_apkg_message">Các bộ thẻ Anki mới hơn dùng định dạng mà Loopky chưa đọc được. Trong Anki, hãy xuất bộ thẻ dưới dạng “Notes in Plain Text”.</string>
     <string name="bulk_error_legacy_stub_title">Bộ thẻ này cần Anki mới hơn</string>

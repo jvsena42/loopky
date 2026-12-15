@@ -46,12 +46,15 @@ import com.github.jvsena42.loopky.domain.model.frontBackOf
 import com.github.jvsena42.loopky.platform.BackgroundTasks
 import com.github.jvsena42.loopky.platform.IosBackgroundTasks
 import com.github.jvsena42.loopky.platform.IosMediaProcessor
+import com.github.jvsena42.loopky.platform.IosOnDeviceModel
 import com.github.jvsena42.loopky.platform.IosPasswordManagerPresence
 import com.github.jvsena42.loopky.platform.IosPubkyRingPresence
 import com.github.jvsena42.loopky.platform.IosSpeaker
 import com.github.jvsena42.loopky.platform.MediaProcessor
+import com.github.jvsena42.loopky.platform.OnDeviceModel
 import com.github.jvsena42.loopky.platform.PasswordManagerPresence
 import com.github.jvsena42.loopky.platform.PubkyRingPresence
+import com.github.jvsena42.loopky.platform.RawOnDeviceModel
 import com.github.jvsena42.loopky.platform.Speaker
 import com.github.jvsena42.loopky.presentation.backup.BackupFileViewModel
 import com.github.jvsena42.loopky.presentation.backup.BackupPhraseViewModel
@@ -77,6 +80,7 @@ import com.github.jvsena42.loopky.presentation.discover.TagBrowseViewModel
 import com.github.jvsena42.loopky.presentation.home.HomeViewModel
 import com.github.jvsena42.loopky.presentation.identity.UnregisteredKeyViewModel
 import com.github.jvsena42.loopky.presentation.importflow.BulkImportViewModel
+import com.github.jvsena42.loopky.presentation.importflow.MaterialImportViewModel
 import com.github.jvsena42.loopky.presentation.importflow.PasteImportViewModel
 import com.github.jvsena42.loopky.presentation.importflow.PublishDeckViewModel
 import com.github.jvsena42.loopky.presentation.importflow.TriageViewModel
@@ -116,6 +120,8 @@ import com.github.jvsena42.loopky.presentation.community.deckLinkKey as sharedDe
  * the shared [PubkyClient] contract by [IosPubkyClientAdapter] on the Kotlin side, because
  * `kotlin.Result` and suspend functions cannot be implemented from Swift.
  *
+ * [rawOnDeviceModel] is Apple's language model, behind the same kind of pass-through.
+ *
  * [unsplashFallbackKey] is the build-time Unsplash key — a fallback behind whatever the user
  * saves in Settings, and never shown to them. Blank is fine; web image search then reports that a
  * key is needed instead of failing silently.
@@ -129,6 +135,7 @@ import com.github.jvsena42.loopky.presentation.community.deckLinkKey as sharedDe
  */
 fun doInitKoin(
     rawPubkyClient: RawPubkyClient,
+    rawOnDeviceModel: RawOnDeviceModel,
     unsplashFallbackKey: String,
     pubkyEnvironmentName: String,
 ) {
@@ -136,7 +143,7 @@ fun doInitKoin(
     startKoin {
         modules(
             sharedModule(),
-            iosPlatformModule(rawPubkyClient, unsplashFallbackKey, environment),
+            iosPlatformModule(rawPubkyClient, rawOnDeviceModel, unsplashFallbackKey, environment),
         )
     }
     // BGTaskScheduler rejects a handler registered after the app has finished launching, so this
@@ -146,10 +153,12 @@ fun doInitKoin(
 
 private fun iosPlatformModule(
     rawPubkyClient: RawPubkyClient,
+    rawOnDeviceModel: RawOnDeviceModel,
     unsplashFallbackKey: String,
     pubkyEnvironment: PubkyEnvironment,
 ): Module = module {
     single<PubkyClient> { IosPubkyClientAdapter(rawPubkyClient) }
+    single<OnDeviceModel> { IosOnDeviceModel(rawOnDeviceModel) }
     single<HttpFetcher> { IosHttpFetcher() }
     single { NexusClient(http = get(), baseUrl = pubkyEnvironment.nexusBaseUrl, compatibility = get()) }
     single { pubkyEnvironment }
@@ -258,6 +267,8 @@ object IosDependencies {
 
     /** The Anki + AI import started from a Community deck request, which the published deck answers. */
     fun bulkImportViewModelAnswering(request: String): BulkImportViewModel = koin.get { parametersOf(request) }
+
+    fun materialImportViewModel(): MaterialImportViewModel = koin.get()
 
     fun triageViewModel(): TriageViewModel = koin.get()
 
