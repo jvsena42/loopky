@@ -6,6 +6,7 @@ import com.github.jvsena42.loopky.data.anki.BulkNote
 import com.github.jvsena42.loopky.data.repository.CardDraftingRepository
 import com.github.jvsena42.loopky.data.repository.DraftingEvent
 import com.github.jvsena42.loopky.data.repository.ImportRepository
+import com.github.jvsena42.loopky.domain.model.AgentPrompt
 import com.github.jvsena42.loopky.domain.model.StudyMaterial
 import com.github.jvsena42.loopky.platform.OnDeviceModelError
 import com.github.jvsena42.loopky.platform.OnDeviceModelException
@@ -105,7 +106,8 @@ class MaterialImportViewModel(
         if (!current.canCreate) return
         _state.update { it.copy(progress = DraftingProgress(), error = null, skipped = null) }
         work = viewModelScope.launch {
-            runSuspendCatching { cardDrafting.draft(current.text.trim()).collect(::onDrafting) }
+            val events = current.agentRequest?.let(cardDrafting::draftTopic) ?: cardDrafting.draft(current.text.trim())
+            runSuspendCatching { events.collect(::onDrafting) }
                 .onFailure { err ->
                     Log.e(TAG, "draft: FAILED — ${err.message}", err)
                     val reason = (err as? OnDeviceModelException)?.reason ?: OnDeviceModelError.Unknown
@@ -191,7 +193,16 @@ data class MaterialImportUiState(
     val needsDownload: Boolean get() = modelStatus == OnDeviceModelStatus.Downloadable && downloadPercent == null
     val isSystemDownloading: Boolean get() = modelStatus == OnDeviceModelStatus.Downloading && downloadPercent == null
     val isModelUnavailable: Boolean get() = modelStatus == OnDeviceModelStatus.Unavailable
-    val canCreate: Boolean get() = modelStatus == OnDeviceModelStatus.Ready && text.isNotBlank() && !isBusy
+    val canCreate: Boolean
+        get() = modelStatus == OnDeviceModelStatus.Ready && text.isNotBlank() && !isBusy &&
+            (!isAgentPrompt || agentRequest != null)
+
+    /**
+     * The prompt for an AI app, which sits beside this screen, pasted as if it were notes. As notes
+     * it would give cards about installing the CLI, so the request inside it is drafted instead.
+     */
+    val isAgentPrompt: Boolean get() = AgentPrompt.isIn(text)
+    val agentRequest: String? get() = if (isAgentPrompt) AgentPrompt.requestIn(text) else null
 
     /** Past the cap only the beginning is read, which the screen says rather than hides. */
     val isOverLimit: Boolean get() = text.length > StudyMaterial.MAX_CHARS

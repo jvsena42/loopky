@@ -105,4 +105,14 @@ class CardDraftingTest {
 
         assertEquals(cards, CardDrafting.keep(cards))
     }
+
+    @Test
+    fun aTopicIsAskedForInItsOwnLanguageAndTheSameWayEachTime() {
+        val request = CardDrafting.topicRequestFor("Os planetas do sistema solar", 4096)
+
+        assertEquals(request, CardDrafting.topicRequestFor("Os planetas do sistema solar", 4096))
+        assertEquals(Sampling.Greedy, request.sampling)
+        assertTrue("Qual é a altura do monte Quênia?" in request.instructions)
+        assertTrue("Request:\nOs planetas do sistema solar" == request.prompt)
+    }
 }

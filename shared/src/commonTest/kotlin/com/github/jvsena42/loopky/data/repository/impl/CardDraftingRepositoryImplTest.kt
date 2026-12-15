@@ -50,6 +50,21 @@ class CardDraftingRepositoryImplTest {
     }
 
     @Test
+    fun aTopicIsOneRequestRetriedOnceWithAFixedSeed() = runTest {
+        var first = true
+        model.answer = {
+            if (first) { first = false; modelFailure(OnDeviceModelError.TooLong) }
+            "Who wrote Dom Casmurro? | Machado de Assis"
+        }
+
+        val done = assertIs<DraftingEvent.Done>(repository.draftTopic("Brazilian novels").last())
+
+        assertEquals(listOf("Who wrote Dom Casmurro?"), done.cards.map { it.front })
+        assertEquals(model.requests[0].prompt, model.requests[1].prompt)
+        assertIs<Sampling.Seeded>(model.requests[1].sampling)
+    }
+
+    @Test
     fun aRunawaySectionIsRetriedInHalvesWithAFixedSeed() = runTest {
         var first = true
         model.answer = {

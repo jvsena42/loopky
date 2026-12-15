@@ -1751,6 +1751,9 @@ interface CardDraftingRepository {
      * throws [OnDeviceModelException] only when no section produced a card.
      */
     fun draft(material: String): Flow<DraftingEvent>
+
+    /** Drafts cards on the topic in [request], from what the model knows, in one section. */
+    fun draftTopic(request: String): Flow<DraftingEvent>
 }
 
 sealed interface DraftingEvent {

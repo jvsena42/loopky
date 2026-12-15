@@ -2,6 +2,7 @@ package com.github.jvsena42.loopky.presentation.importflow
 
 import com.github.jvsena42.loopky.data.repository.impl.CardDraftingRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.ImportRepositoryImpl
+import com.github.jvsena42.loopky.domain.model.AgentPrompt
 import com.github.jvsena42.loopky.domain.model.StudyMaterial
 import com.github.jvsena42.loopky.platform.OnDeviceModelError
 import com.github.jvsena42.loopky.platform.OnDeviceModelStatus
@@ -186,11 +187,26 @@ class MaterialImportViewModelTest {
     }
 
     @Test
-    fun theEntryIsHiddenWithoutAModel() = runTest {
-        model.status = OnDeviceModelStatus.Unavailable
-        assertFalse(CreateDeckViewModel(CardDraftingRepositoryImpl(model)).state.value.canDraftOnDevice)
+    fun aPastedAgentPromptIsDraftedAsItsRequest() = runTest {
+        model.status = OnDeviceModelStatus.Ready
+        val viewModel = viewModel()
+        viewModel.onTextChanged(AgentPrompt.build("Spanish verbs, 20 cards"))
 
-        model.status = OnDeviceModelStatus.Downloadable
-        assertTrue(CreateDeckViewModel(CardDraftingRepositoryImpl(model)).state.value.canDraftOnDevice)
+        assertEquals("Spanish verbs, 20 cards", viewModel.state.value.agentRequest)
+        viewModel.onCreateCards()
+
+        assertEquals("Request:\nSpanish verbs, 20 cards", model.requests.single().prompt)
+    }
+
+    @Test
+    fun aPastedPromptWithNoRequestCannotBeDrafted() = runTest {
+        model.status = OnDeviceModelStatus.Ready
+        val viewModel = viewModel()
+        viewModel.onTextChanged(AgentPrompt.build(""))
+
+        assertTrue(viewModel.state.value.isAgentPrompt)
+        assertFalse(viewModel.state.value.canCreate)
+        viewModel.onCreateCards()
+        assertTrue(model.requests.isEmpty())
     }
 }

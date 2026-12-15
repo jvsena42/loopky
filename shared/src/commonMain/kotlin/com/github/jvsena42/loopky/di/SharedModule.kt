@@ -71,7 +71,6 @@ import com.github.jvsena42.loopky.presentation.discover.TagBrowseViewModel
 import com.github.jvsena42.loopky.presentation.home.HomeViewModel
 import com.github.jvsena42.loopky.presentation.identity.UnregisteredKeyViewModel
 import com.github.jvsena42.loopky.presentation.importflow.BulkImportViewModel
-import com.github.jvsena42.loopky.presentation.importflow.CreateDeckViewModel
 import com.github.jvsena42.loopky.presentation.importflow.MaterialImportViewModel
 import com.github.jvsena42.loopky.presentation.importflow.PasteImportViewModel
 import com.github.jvsena42.loopky.presentation.importflow.PublishDeckViewModel
@@ -382,7 +381,6 @@ fun sharedModule(): Module = module {
         )
     }
     viewModel { PasteImportViewModel(importRepository = get()) }
-    viewModel { CreateDeckViewModel(cardDrafting = get()) }
     viewModel { MaterialImportViewModel(cardDrafting = get(), importRepository = get()) }
     viewModel {
         CommunityFeedViewModel(
