@@ -21,8 +21,8 @@ kotlin {
             jvmTarget.set(JvmTarget.JVM_11)
         }
         // Host tests are opt-in under this plugin, and forgetting the opt-in is silent: AGP only
-        // warns when a `src/androidHostTest` directory exists, and there isn't one — `commonTest`
-        // is what runs here. Without this the ~1,373-test Android run simply disappears.
+        // warns when a `src/androidHostTest` directory exists, and most tests are in `commonTest`, which
+        // runs here too. Without this the ~1,373-test Android run simply disappears.
         //
         // `isReturnDefaultValues` because commonTest exercises shared classes that log through
         // android.util.Log, which throws "not mocked" on a host JVM otherwise.
@@ -147,6 +147,9 @@ kotlin {
             // `RustlsInit` is the other half and is not enough on its own: it hands the crate the
             // JVM and Context, and the class it then looks up has to be on the classpath.
             implementation(libs.rustls.platform.verifier)
+            // Gemini Nano, for drafting cards on the device. Android only: the CLI and the MCP
+            // server must never bind a model.
+            implementation(libs.mlkit.genai.prompt)
         }
     }
 }
