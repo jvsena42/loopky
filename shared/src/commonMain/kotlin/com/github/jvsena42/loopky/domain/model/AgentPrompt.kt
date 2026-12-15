@@ -14,8 +14,23 @@ object AgentPrompt {
 
     fun build(request: String): String {
         val ask = request.trim()
-        val what = if (ask.isEmpty()) PLACEHOLDER_REQUEST else "What I want:\n$ask"
+        val what = if (ask.isEmpty()) PLACEHOLDER_REQUEST else "$REQUEST_LABEL$ask"
         return "Build me a Loopky flashcard deck with the Loopky CLI.\n\n$what\n\n$SETUP"
+    }
+
+    /**
+     * Whether [text] holds this prompt, pasted where study notes were wanted. One fixed line is
+     * enough, since a reader may copy only part of it.
+     */
+    fun isIn(text: String): Boolean = MARKERS.any { it in text }
+
+    /** The reader's own request inside a pasted prompt, or null when it holds none. */
+    fun requestIn(text: String): String? {
+        val start = text.indexOf(REQUEST_LABEL, ignoreCase = true).takeIf { it >= 0 } ?: return null
+        val rest = text.substring(start + REQUEST_LABEL.length)
+        // Case-blind: a phone's autocorrect capitalises the skill's name in a prompt edited by hand.
+        val end = rest.indexOf(SETUP_START, ignoreCase = true).takeIf { it >= 0 } ?: rest.length
+        return rest.substring(0, end).trim().ifEmpty { null }
     }
 
     /** Where [app] opens, with the prompt already typed in when it takes one ([AgentApp.prefillsPrompt]). */
@@ -38,6 +53,14 @@ object AgentPrompt {
         ),
     )
 
+    private val MARKERS = listOf(
+        "Build me a Loopky flashcard deck with the Loopky CLI",
+        "plugins/loopky/skills/loopky/SKILL.md",
+        "/plugin install loopky@loopky",
+    )
+
+    private const val REQUEST_LABEL = "What I want:\n"
+    private const val SETUP_START = "Use the loopky skill"
     private const val PLACEHOLDER_REQUEST = "Topic: <WHAT I WANT TO LEARN>\nCards: <HOW MANY>"
 
     private val SETUP = """

@@ -53,6 +53,17 @@ internal class CardDraftingRepositoryImpl(private val model: OnDeviceModel) : Ca
         emit(DraftingEvent.Done(cards, sections.size, skipped))
     }
 
+    override fun draftTopic(request: String): Flow<DraftingEvent> = flow {
+        val context = model.contextTokens()
+        emit(DraftingEvent.Progress(1, 1, 0))
+        // A runaway answer is asked again differently; there is no smaller half of a request.
+        val cards = runSuspendCatching { write(CardDrafting.topicRequestFor(request, context)) }.getOrElse { err ->
+            if ((err as? OnDeviceModelException)?.reason != OnDeviceModelError.TooLong) throw err
+            write(CardDrafting.topicRequestFor(request, context, retry = true))
+        }
+        emit(DraftingEvent.Done(CardDrafting.keep(cards), sections = 1, skippedSections = 0))
+    }
+
     /** One section, and its halves once if the whole of it did not fit or ran away. */
     private suspend fun writeSection(section: String, context: Int): List<GeneratedCard> =
         runSuspendCatching { write(CardDrafting.requestFor(section, context)) }.getOrElse { err ->

@@ -31,6 +31,17 @@ object CardDrafting {
     )
 
     /**
+     * Cards on a topic the reader asked for, from what the model knows: the request in an AI app's
+     * prompt pasted here. Every card still goes through the review, where a wrong fact is caught.
+     */
+    fun topicRequestFor(request: String, contextTokens: Int, retry: Boolean = false): ModelRequest = ModelRequest(
+        instructions = "$TOPIC_RULES\n\n$FORMAT\n\nExample cards:\n${MaterialLanguage.of(request).cards}",
+        prompt = "Request:\n$request",
+        maxOutputTokens = (contextTokens / OUTPUT_SHARE).coerceAtMost(MAX_OUTPUT),
+        sampling = if (retry) Sampling.Seeded(RETRY_SEED, RETRY_TEMPERATURE) else Sampling.Greedy,
+    )
+
+    /**
      * Small even where the context is not: shorter sections leave fewer facts out, and one size
      * wherever it fits means two phones cut the same notes in the same places.
      */
@@ -51,10 +62,25 @@ object CardDrafting {
         - For a word list, the front is the word and the back is its translation.
         - Never repeat a front. Never put the answer in the front. Never copy a sentence as the front.
         - Use only facts in the material.
+    """.trimIndent() + "\n\n" + FORMAT
 
-        Write one card per line as: front | back
-        Write nothing else: no numbering, no headings.
+    /**
+     * Thirty cards fit the smallest answer a model is given here. Apple's model wrote about fifteen
+     * whatever number was asked for, and one card in five was wrong or vague: the review is where
+     * those are caught, and the screen says so.
+     */
+    private val TOPIC_RULES = """
+        You write flashcards on the topic the user asks for, from what you know.
+        - Write in the same language as the request.
+        - Write as many cards as the request asks for, and never more than 30. With no number, write 15.
+        - Every card is about a different fact. For a word list, every card is a different word.
+        - Write only facts you are sure of. Fewer cards are better than a wrong one.
+        - The front is a question that ends with a question mark. The back is its answer, one to five words.
+        - For a word list, the front is the word and the back is its translation.
+        - Never repeat a front. Never put the answer in the front.
     """.trimIndent()
+
+    private const val FORMAT = "Write one card per line as: front | back\nWrite nothing else: no numbering, no headings."
 
     /** The cards in a plain-text answer. A line that is not a card is dropped. */
     fun parse(answer: String): List<GeneratedCard> = answer.lines().mapNotNull { line ->
