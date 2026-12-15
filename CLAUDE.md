@@ -17,7 +17,7 @@ A fresh session has none of this in context, so establish it before the first ed
   iOS is the XcodeBuildMCP CLI / `xcodebuildmcp` MCP server (see Build & run below), never bare
   `xcodebuild`, `xcrun` or `simctl`. Their skills — `android-cli` and `xcodebuildmcp-cli` — are
   installed; invoke the relevant one rather than reconstructing commands from memory.
-- **`journeys/` is the end-to-end suite, and it is how UI work is verified.** 35 numbered
+- **`journeys/` is the end-to-end suite, and it is how UI work is verified.** 39 numbered
   `journeys/*.xml` scripts (onboarding, import, study, discovery, signup/restore …) driven by hand
   on a device. Read `journeys/README.md` first — the driving traps, and what has never been run on
   a device, neither of which a green build says anything about — then re-run the journeys your
@@ -774,6 +774,15 @@ Kotlin lint is detekt (`config/detekt/detekt.yml`, with `detekt-formatting` + `d
   `.github/scripts/plugin_directory_lint.py` reproduces the ones it has applied here and CI runs it
   — replay it against a new report's commit when the directory flags something it missed.
 - **Paste-to-Import is the v1 primary import flow.** The implemented spine is `PasteImportViewModel` (parse + live preview) → `PublishDeckViewModel` (commit to Pubky). Every other import source (AI, OCR, URL) listed in spec §14 must reuse this same spine. Don't build parallel commit flows.
+- **Cards the phone writes itself are drafts, and the same notes must give the same drafts (#668).**
+  The "This device" side of Ask your AI drives the phone's own model through
+  `platform/OnDeviceModel`, and a pasted AI-app prompt is drafted as the request inside it. Five
+  things not to undo. `Sampling` has **no unseeded mode**, and `CardDrafting.requestFor` is a pure
+  function of the section: nothing from the device, the clock or a setting goes into a request.
+  The answer is `front | back` **lines, not structured output**, which ran away for a minute on
+  Japanese. The example in the prompt is in the **material's** language, or the questions come back
+  in English. The cards go to **triage, never straight to publish**. And the switch is hidden by
+  `status()`, never by a device list. Architecture.md §6.1.
 - **Parser rules are prescriptive.** The paste parser (on `ImportRepository`) must follow the exact rule order in spec §6 and the edge-case table in spec §9. Use them as the test matrix.
 - **No use-case layer.** Don't introduce `*UseCase` interfaces or a `domain/usecase/` package. If a piece of logic doesn't fit any existing repo, extend the most relevant repo or add a new one — keep the surface area flat.
 - **Pubky bindings are UniFFI-generated and checked in.** JVM family: `shared/src/jvmSharedMain/kotlin/uniffi/pubkycore/pubkycore.kt` (one copy, shared by Android and desktop) + `shared/src/androidMain/jniLibs/` for the Android `.so`s. iOS: `iosApp/iosApp/Frameworks/PubkyCore.xcframework` + `iosApp/iosApp/Pubky/pubkycore.swift`. Regeneration steps live in `docs/Architecture.md §7.4`; do not edit the generated files.

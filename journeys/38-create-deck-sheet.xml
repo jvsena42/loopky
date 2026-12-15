@@ -3,7 +3,8 @@
     Home's empty state and the Library tab each offer a single "Create your deck" control. It
     opens a sheet with four rows: Ask your AI, Import from Anki or a file, Paste text, and Ask the
     community. Each row closes the sheet before it acts. Ask your AI is its own screen, holding the
-    prompt card that used to share the file-import screen.
+    prompt card that used to share the file-import screen; on a phone with its own language model it
+    also has a "This device" side, which journey 39 covers.
 
     Needs a signed-in session (journey 01 or 20). The Home step needs an account with no decks.
     Run it on Android and on iOS.

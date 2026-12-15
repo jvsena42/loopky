@@ -934,7 +934,7 @@
     <string name="bulk_error_too_large_title">文件太大了</string>
     <string name="bulk_error_too_large_message">Loopky 可导入的文件最大为 %1$d MB。这比 AnkiWeb 上的任何卡组都大，所以它很可能不是 Anki 导出文件。</string>
     <string name="bulk_error_not_text_title">这不是文本文件</string>
-    <string name="bulk_error_not_text_message">请选择 Anki 的 .apkg 文件，或导出为纯文本的卡组。照片和 PDF 无法变成卡片。</string>
+    <string name="bulk_error_not_text_message">请选择 Anki 的 .apkg 文件，或导出为纯文本的卡组。</string>
     <string name="bulk_error_unsupported_apkg_title">Loopky 无法打开这个 .apkg</string>
     <string name="bulk_error_unsupported_apkg_message">较新的 Anki 卡组使用了 Loopky 暂不支持的格式。请在 Anki 中将卡组导出为“纯文本格式的笔记”。</string>
     <string name="bulk_error_legacy_stub_title">这个卡组需要较新版本的 Anki</string>
