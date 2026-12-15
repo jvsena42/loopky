@@ -10,6 +10,7 @@ import com.github.jvsena42.loopky.data.pubky.SessionProvider
 import com.github.jvsena42.loopky.data.pubky.SessionRevalidator
 import com.github.jvsena42.loopky.data.pubky.SocialEpochs
 import com.github.jvsena42.loopky.data.report.ReportClient
+import com.github.jvsena42.loopky.data.repository.CardDraftingRepository
 import com.github.jvsena42.loopky.data.repository.CardRepository
 import com.github.jvsena42.loopky.data.repository.CommunityRepository
 import com.github.jvsena42.loopky.data.repository.DeckRepository
@@ -26,6 +27,7 @@ import com.github.jvsena42.loopky.data.repository.SrsRepository
 import com.github.jvsena42.loopky.data.repository.TagRepository
 import com.github.jvsena42.loopky.data.repository.impl.AccountEraser
 import com.github.jvsena42.loopky.data.repository.impl.BlockedAccounts
+import com.github.jvsena42.loopky.data.repository.impl.CardDraftingRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.CardRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.CommunityRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.DeckRepositoryImpl
@@ -69,6 +71,7 @@ import com.github.jvsena42.loopky.presentation.discover.TagBrowseViewModel
 import com.github.jvsena42.loopky.presentation.home.HomeViewModel
 import com.github.jvsena42.loopky.presentation.identity.UnregisteredKeyViewModel
 import com.github.jvsena42.loopky.presentation.importflow.BulkImportViewModel
+import com.github.jvsena42.loopky.presentation.importflow.MaterialImportViewModel
 import com.github.jvsena42.loopky.presentation.importflow.PasteImportViewModel
 import com.github.jvsena42.loopky.presentation.importflow.PublishDeckViewModel
 import com.github.jvsena42.loopky.presentation.importflow.TriageViewModel
@@ -200,6 +203,8 @@ fun sharedModule(): Module = module {
     }
     single<MediaRepository> { MediaRepositoryImpl(get(), get(), get()) }
     single<ImportRepository> { ImportRepositoryImpl() }
+    // Only the apps bind an OnDeviceModel. The CLI and the MCP server never resolve this.
+    single<CardDraftingRepository> { CardDraftingRepositoryImpl(model = get()) }
     single<SignupRepository> {
         SignupRepositoryImpl(
             homegate = get(),
@@ -376,6 +381,7 @@ fun sharedModule(): Module = module {
         )
     }
     viewModel { PasteImportViewModel(importRepository = get()) }
+    viewModel { MaterialImportViewModel(cardDrafting = get(), importRepository = get()) }
     viewModel {
         CommunityFeedViewModel(
             communityRepository = get(),

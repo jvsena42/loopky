@@ -21,6 +21,7 @@ import com.github.jvsena42.loopky.domain.model.DeckMastery
 import com.github.jvsena42.loopky.domain.model.DeckRequests
 import com.github.jvsena42.loopky.domain.model.DraftCardImage
 import com.github.jvsena42.loopky.domain.model.ErrorReason
+import com.github.jvsena42.loopky.domain.model.GeneratedCard
 import com.github.jvsena42.loopky.domain.model.HiddenReason
 import com.github.jvsena42.loopky.domain.model.HomeserverLookup
 import com.github.jvsena42.loopky.domain.model.ImportDraft
@@ -47,6 +48,8 @@ import com.github.jvsena42.loopky.domain.model.StudySettings
 import com.github.jvsena42.loopky.domain.model.Tag
 import com.github.jvsena42.loopky.domain.model.ThreadNode
 import com.github.jvsena42.loopky.domain.model.TriageDecision
+import com.github.jvsena42.loopky.platform.OnDeviceModelException
+import com.github.jvsena42.loopky.platform.OnDeviceModelStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -1732,6 +1735,31 @@ interface KidsModeRepository {
 
     /** Forget the PIN and turn the mode off, with no PIN asked. Only sign-out calls this. */
     suspend fun clear()
+}
+
+/** Writes draft cards from the user's own material with the model the device ships. */
+interface CardDraftingRepository {
+    suspend fun status(): OnDeviceModelStatus
+
+    /** Fetches the model, emitting 0–100. */
+    fun download(): Flow<Int>
+
+    /**
+     * Drafts cards from [material], a section at a time, ending in one [DraftingEvent.Done].
+     *
+     * A section the model fails on is retried smaller and then skipped and counted. The flow
+     * throws [OnDeviceModelException] only when no section produced a card.
+     */
+    fun draft(material: String): Flow<DraftingEvent>
+
+    /** Drafts cards on the topic in [request], from what the model knows, in one section. */
+    fun draftTopic(request: String): Flow<DraftingEvent>
+}
+
+sealed interface DraftingEvent {
+    data class Progress(val section: Int, val sections: Int, val cards: Int) : DraftingEvent
+
+    data class Done(val cards: List<GeneratedCard>, val sections: Int, val skippedSections: Int) : DraftingEvent
 }
 
 object KidsPin {

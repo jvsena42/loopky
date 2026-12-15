@@ -4,6 +4,7 @@ import com.github.jvsena42.loopky.util.decodeUriComponent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AgentPromptTest {
@@ -61,5 +62,22 @@ class AgentPromptTest {
 
         assertEquals(4, commands.size)
         assertTrue(commands.none { '\n' in it })
+    }
+
+    @Test
+    fun thePromptIsRecognisedWholeOrInPart() {
+        val prompt = AgentPrompt.build("Spanish verbs")
+
+        assertTrue(AgentPrompt.isIn(prompt))
+        assertTrue(AgentPrompt.isIn(prompt.lines().takeLast(4).joinToString("\n")))
+        assertFalse(AgentPrompt.isIn("Loopky is a flashcards app. Its CLI builds decks from a prompt."))
+    }
+
+    @Test
+    fun theRequestComesOutOfAPastedPrompt() {
+        assertEquals("Hiragana\n46 cards", AgentPrompt.requestIn("Note\n" + AgentPrompt.build(" Hiragana\n46 cards ")))
+        assertNull(AgentPrompt.requestIn(AgentPrompt.build("")))
+        val retyped = AgentPrompt.build("Hiragana").replace("Use the loopky skill", "Use the Loopky skill")
+        assertEquals("Hiragana", AgentPrompt.requestIn(retyped))
     }
 }

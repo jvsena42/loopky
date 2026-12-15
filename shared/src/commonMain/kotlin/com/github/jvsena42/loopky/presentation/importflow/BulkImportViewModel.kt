@@ -213,14 +213,7 @@ class BulkImportViewModel(
      */
     internal fun suggestedTitleFor(deckName: String?, fileName: String): String? =
         deckName?.trim()?.takeIf { it.isNotBlank() }?.take(PublishDeckViewModel.TITLE_MAX_LENGTH)
-            ?: fileName.substringBeforeLast('.')
-                .replace('_', ' ')
-                .replace('-', ' ')
-                .split(' ')
-                .filter { it.isNotBlank() }
-                .joinToString(" ")
-                .takeIf { it.isNotBlank() }
-                ?.take(PublishDeckViewModel.TITLE_MAX_LENGTH)
+            ?: titleFromFileName(fileName)
 
     /**
      * The deck description to prefill the commit screen with, or null.
