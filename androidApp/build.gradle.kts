@@ -93,8 +93,8 @@ android {
         applicationId = "com.github.jvsena42.loopky"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 56
-        versionName = "1.16.1"
+        versionCode = 57
+        versionName = "1.17.0"
 
         // Unsplash key for the "from web" image search; blank → gallery-only fallback.
         //
