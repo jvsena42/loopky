@@ -21,6 +21,7 @@
     <action>Tap "recap_banner" and verify the first page reads "Your 2026 Recap" with "recap_next" and "recap_close" present</action>
     <action>Tap "recap_next" and verify the page states the cards studied, and the cards mastered beneath it only when that is above zero</action>
     <action>Tap "recap_next" and verify the decks studied, "Most studied: <title>", and the decks created line only when one was created this year</action>
+    <action>COVER. Give the most-studied deck a cover image (Decks → the deck → Edit, or `loopky deck edit &lt;id&gt; --cover-url &lt;https URL&gt;`) and reopen the recap: the decks page shows that picture in a rounded tile, never the title's initial. A deck with only an emoji shows the emoji, with no tile</action>
     <action>Tap "recap_next" and verify a persona title, its one-line reason, and the Languages and Topics pills — topics must NOT contain "language" or a language's own name</action>
     <action>Tap "recap_next" and verify "recap_card" shows the share picture, "recap_next" is gone, confetti falls across the WHOLE screen (not a speck in the top-left corner), and the six targets "recap_share_pubky", "_x", "_threads", "_instagram", "_whatsapp" and "_more" are present, each with its network's mark</action>
     <action>Tap "recap_share_pubky" and verify a dialog whose "recap_post_preview" ends with a https://loopky.app/recap/?pubky=…&amp;year=2026 link. Tap "recap_post_dismiss" and verify nothing was posted</action>

@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.jvsena42.loopky.R
+import com.github.jvsena42.loopky.domain.model.RecapDeck
 import com.github.jvsena42.loopky.domain.model.RecapImageFormat
 import com.github.jvsena42.loopky.domain.model.RecapShareTarget
 import com.github.jvsena42.loopky.domain.model.YearRecap
@@ -72,6 +73,7 @@ import com.github.jvsena42.loopky.presentation.recap.RecapPostPrompt
 import com.github.jvsena42.loopky.presentation.recap.RecapUiState
 import com.github.jvsena42.loopky.presentation.recap.RecapViewModel
 import com.github.jvsena42.loopky.ui.components.Confetti
+import com.github.jvsena42.loopky.ui.components.DeckCover
 import com.github.jvsena42.loopky.ui.components.FoxPlate
 import com.github.jvsena42.loopky.ui.components.LoopkyErrorBlock
 import com.github.jvsena42.loopky.ui.components.LoopkyLoadingScreen
@@ -236,6 +238,7 @@ private fun RecapPager(
                 )
                 PAGE_DECKS -> RecapMessagePage(
                     emoji = recap.topDeck?.coverEmoji ?: "🗂️",
+                    cover = recap.topDeck,
                     title = pluralStringResource(R.plurals.recap_stat_decks_studied, recap.decksStudied, recap.decksStudied),
                     body = listOfNotNull(
                         recap.topDeck?.let { stringResource(R.string.recap_top_deck, it.title) },
@@ -298,6 +301,7 @@ private fun RecapMessagePage(
     body: String?,
     modifier: Modifier = Modifier,
     emoji: String? = null,
+    cover: RecapDeck? = null,
     fox: Boolean = false,
 ) {
     val colors = LoopkyTheme.colors
@@ -318,7 +322,21 @@ private fun RecapMessagePage(
                 containerColor = colors.foregroundOnAccent,
             )
         }
-        emoji?.let { Text(text = it, fontSize = 64.sp) }
+        val coverImage = cover?.coverImage
+        if (coverImage != null) {
+            DeckCover(
+                coverImage = coverImage,
+                deckId = cover.deckId,
+                authorPubky = cover.authorPubky,
+                shape = RoundedCornerShape(28.dp),
+                background = colors.foregroundOnAccent,
+                modifier = Modifier.size(128.dp),
+            ) {
+                emoji?.let { Text(text = it, fontSize = 64.sp) }
+            }
+        } else {
+            emoji?.let { Text(text = it, fontSize = 64.sp) }
+        }
         Text(
             text = title,
             color = colors.foregroundOnAccent,
