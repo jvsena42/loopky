@@ -97,6 +97,20 @@ class YearRecapTest {
     }
 
     @Test
+    fun `the top deck carries its cover image and where it lives`() {
+        val cover = MediaRef.Image(path = "media/abc.jpg", mime = "image/jpeg", sha256 = "abc", width = 10, height = 10)
+        val result = recap(
+            followed = listOf(testDeck(id = "d3", title = "Birds", authorPubky = "other", coverImageRef = cover)),
+            states = mapOf("d3" to listOf(state("e", midYear))),
+        )
+
+        val top = requireNotNull(result.topDeck)
+        assertEquals(cover, top.coverImage)
+        assertEquals("d3", top.deckId)
+        assertEquals("other", top.authorPubky)
+    }
+
+    @Test
     fun `states of a deck no longer owned or followed are ignored`() {
         val result = recap(
             owned = listOf(testDeck(id = "d1")),
