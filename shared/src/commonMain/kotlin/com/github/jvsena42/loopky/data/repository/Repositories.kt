@@ -1466,6 +1466,14 @@ interface SrsRepository {
     suspend fun isStateLoaded(deckId: String): Boolean
 
     /**
+     * Read [decks]' review state into memory, every deck at once, and nothing else — no manifest
+     * sync and no card chunks. For a caller that needs [statesForDeck] but not a queue (the recap):
+     * [countsToday] pays for every card of every deck, one deck after another, to get there. Check
+     * [isStateLoaded] afterwards; a deck that did not arrive whole is left unmarked.
+     */
+    suspend fun loadStates(decks: List<Deck>)
+
+    /**
      * Due counts per deck id from what is already in memory — **no homeserver read**. For a caller
      * reacting to a review it just made; [dueForDeck] re-syncs the manifest, which is right when
      * opening a screen and badly wrong once per graded card.

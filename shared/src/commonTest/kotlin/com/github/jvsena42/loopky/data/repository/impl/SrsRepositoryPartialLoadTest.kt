@@ -127,6 +127,39 @@ class SrsRepositoryPartialLoadTest {
     }
 
     @Test
+    fun loadStatesReadsReviewStateWithoutReadingACard() = runTest {
+        publishDeck("deck1", "c1", "c2")
+        publishDeck("deck2", "c3")
+        repo.dueForDeck("deck1")
+        repo.review(testCard("c1", deckId = "deck1"), SrsGrade.Easy).getOrThrow()
+        repo.flush().getOrThrow()
+        val decks = listOf("deck1", "deck2").map { requireNotNull(deckRepo.getLocal(it)) }
+        val later = freshRepo()
+        pubky.gets.clear()
+
+        later.loadStates(decks)
+
+        assertTrue(later.isStateLoaded("deck1"))
+        assertTrue(later.isStateLoaded("deck2"))
+        assertEquals(setOf("c1"), later.statesForDeck("deck1").keys)
+        assertTrue(pubky.gets.none { "/cards/" in it || it.endsWith("manifest.json") }, "${pubky.gets}")
+    }
+
+    @Test
+    fun loadStatesLeavesADeckWhoseStateDidNotArriveUnloaded() = runTest {
+        publishDeck("deck1", "c1")
+        repo.dueForDeck("deck1")
+        repo.review(testCard("c1", deckId = "deck1"), SrsGrade.Easy).getOrThrow()
+        repo.flush().getOrThrow()
+        val later = freshRepo()
+
+        pubky.failGetWhenUrlContains = "/pub/loopky/srs/"
+        later.loadStates(listOf(requireNotNull(deckRepo.getLocal("deck1"))))
+
+        assertFalse(later.isStateLoaded("deck1"))
+    }
+
+    @Test
     fun aGradeWhileReviewStateCannotLoadIsRefusedAndTheHistoryIsKept() = runTest {
         publishDeck("deck1", "c1", "c2")
         repo.dueForDeck("deck1")

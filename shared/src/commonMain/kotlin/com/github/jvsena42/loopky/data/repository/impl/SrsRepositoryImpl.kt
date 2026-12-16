@@ -201,6 +201,17 @@ class SrsRepositoryImpl(
 
     override suspend fun isStateLoaded(deckId: String): Boolean = isLoadedFor(deckId)
 
+    override suspend fun loadStates(decks: List<Deck>) {
+        // The journal first, as in queueForDeck: unflushed reviews are newer than the homeserver's.
+        if (restoreJournal()) flushAsync()
+        val owner = session.current()?.identity?.pubky ?: return
+        decks.mapConcurrently { deck ->
+            val author = deck.authorPubky ?: owner
+            withCaches { deckAuthors[deck.id] = author }
+            loadChunksFor(author, deck.id)
+        }
+    }
+
     private suspend fun isLoadedFor(deckId: String): Boolean {
         val author = withCaches { deckAuthors[deckId] } ?: return false
         return withCaches { loadedDecks.contains(author to deckId) }

@@ -16,6 +16,8 @@ import com.github.jvsena42.loopky.domain.model.YearRecap
 import com.github.jvsena42.loopky.domain.model.maturityThresholdDays
 import com.github.jvsena42.loopky.util.Log
 import com.github.jvsena42.loopky.util.runSuspendCatching
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -51,13 +53,17 @@ class RecapViewModel(
             runSuspendCatching {
                 val session = identityRepository.currentSession()
                     ?: requireNotNull(identityRepository.loadPersistedSession()) { "Not signed in" }
-                val owned = deckRepository.listOwned()
-                // Someone else's homeserver being down must not cost the user their own year.
-                val followed = runSuspendCatching { deckRepository.listFollowed() }.getOrDefault(emptyList())
+                val (owned, followed) = coroutineScope {
+                    val owned = async { deckRepository.listOwned() }
+                    // Someone else's homeserver being down must not cost the user their own year.
+                    val followed = async {
+                        runSuspendCatching { deckRepository.listFollowed() }.getOrDefault(emptyList())
+                    }
+                    owned.await() to followed.await()
+                }
                 val decks = (owned + followed).distinctBy { it.id }
-                // Review state is loaded per deck as a side effect of counting it; statesForDeck
-                // below only reads what this leaves in memory.
-                srsRepository.countsToday(decks)
+                // Review state only: the recap counts states, never cards (Architecture.md §8.8).
+                srsRepository.loadStates(decks)
                 // A deck whose state did not arrive whole would make every total below smaller,
                 // down to "nothing studied" — stated as fact, and then shared. Say it failed.
                 check(decks.all { srsRepository.isStateLoaded(it.id) }) { "review state not read whole" }
