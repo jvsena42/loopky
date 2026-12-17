@@ -7,8 +7,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * The FFI names the session secret differently per auth flow — `session_secret` from the cookie
- * flow Loopky uses, `grant_secret` from the grant flow pubky 0.10 added. Both parse, because the
+ * The FFI names the session secret differently per auth flow: `grant_secret` from the grant flow
+ * Loopky uses, `session_secret` from a cookie session an older build created. Both parse, because the
  * value is interchangeable downstream and a rename here surfaces as a missing-field error miles
  * from its cause.
  */
