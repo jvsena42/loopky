@@ -96,6 +96,8 @@ class RecapViewModelTest {
         assertEquals(3, state.recap.cardsMastered)
         assertEquals("Spanish", state.recap.topDeck?.title)
         assertEquals(url, state.webUrl)
+        // Review state alone: countsToday would fetch every card chunk the recap never reads.
+        assertEquals(listOf(listOf("d1")), srs.statesLoaded)
     }
 
     @Test

@@ -64,7 +64,16 @@ data class YearRecap(
                             .thenBy { it.deck.id },
                     )
                     .firstOrNull()
-                    ?.let { RecapDeck(it.deck.title, it.deck.coverEmoji, it.states.size) },
+                    ?.let { (deck, states) ->
+                        RecapDeck(
+                            title = deck.title,
+                            coverEmoji = deck.coverEmoji,
+                            cardsStudied = states.size,
+                            deckId = deck.id,
+                            authorPubky = deck.authorPubky,
+                            coverImage = deck.coverImageRef,
+                        )
+                    },
                 decksCreated = created.size,
                 cardsCreated = cardsCreated,
                 languages = languages,
@@ -104,12 +113,20 @@ data class YearRecap(
     }
 }
 
-data class RecapDeck(val title: String, val coverEmoji: String?, val cardsStudied: Int)
+/** [deckId] and [authorPubky] locate [coverImage]: a followed deck's blob is on its author's homeserver. */
+data class RecapDeck(
+    val title: String,
+    val coverEmoji: String?,
+    val cardsStudied: Int,
+    val deckId: String,
+    val authorPubky: String,
+    val coverImage: MediaRef.Image?,
+)
 
 /** PascalCase because it crosses to Swift, where entries arrive lowercased with separators dropped. */
 enum class RecapPersona { Polyglot, Creator, Master, Explorer }
 
-private class StudiedDeck(val deck: Deck, val states: List<SrsState>)
+private data class StudiedDeck(val deck: Deck, val states: List<SrsState>)
 
 /**
  * When a state was last graded. Not stored — recovered from how `SrsState?.review` builds a due
