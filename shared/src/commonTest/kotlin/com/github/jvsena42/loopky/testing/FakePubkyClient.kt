@@ -273,8 +273,8 @@ class FakePubkyClient : PubkyClient {
     //
     // Modelled on the fork rather than invented: derivation is deterministic and one-way,
     // `validateMnemonicPhrase` answers through its *payload* and never fails, and `signUp`/`signIn`
-    // return a grant-flow session carrying `grant_secret` and **no** `homeserver` — which is what
-    // the real FFI does, and what makes the "fill the homeserver in yourself" bug reproducible.
+    // return a grant-flow session carrying `grant_secret`. The real payload also names the
+    // `homeserver`; it is left out here so the fallback that fills it in stays exercised.
 
     /** Phrase handed back by [generateMnemonicPhraseAndKeypair]. Deterministic per instance. */
     var mintedMnemonic: String = VALID_TEST_MNEMONIC
@@ -487,7 +487,17 @@ class FakePubkyClient : PubkyClient {
     override suspend fun put(url: String, content: String, secretKey: String): Result<String> = unused()
     override suspend fun putBytes(url: String, content: ByteArray, secretKey: String): Result<String> = unused()
     override suspend fun deleteFile(url: String, secretKey: String): Result<String> = unused()
-    override suspend fun republishHomeserver(secretKey: String, homeserver: String): Result<String> = unused()
+
+    /** Each republish as `(secretKey, homeserver)`. */
+    val republishCalls = mutableListOf<Pair<String, String>>()
+    var republishFailure: Throwable? = null
+
+    override suspend fun republishHomeserver(secretKey: String, homeserver: String): Result<String> {
+        republishCalls += secretKey to homeserver
+        republishFailure?.let { return Result.failure(it) }
+        return Result.success("Homeserver republished successfully")
+    }
+
     override suspend fun resolve(publicKey: String): Result<String> = unused()
     override suspend fun resolveHttps(publicKey: String): Result<String> = unused()
     override suspend fun getHomeserver(pubky: String): Result<String> {
@@ -508,10 +518,9 @@ class FakePubkyClient : PubkyClient {
     }
 
     /**
-     * A grant-flow session, shaped exactly as `session_to_json_with_grant_secret` builds it:
-     * `grant_secret` rather than `session_secret`, and **no `homeserver` field at all**. Callers
-     * that rely on the payload to tell them which homeserver they landed on get an empty string,
-     * which is the real behaviour and the reason local signup has to fill it in itself.
+     * A grant-flow session, shaped as `session_to_json_with_grant_secret` builds it:
+     * `grant_secret` rather than `session_secret`. The real one also names the `homeserver`, which
+     * is omitted so that callers' own fallback for it is exercised.
      */
     private fun grantSessionJson(pubky: String, capabilities: List<String> = listOf("/pub/loopky/:rw")): String {
         val caps = capabilities.joinToString(",") { "\"$it\"" }

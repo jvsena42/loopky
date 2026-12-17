@@ -8,6 +8,7 @@ import com.github.jvsena42.loopky.data.pubky.SocialEpoch
 import com.github.jvsena42.loopky.data.pubky.SocialEpochs
 import com.github.jvsena42.loopky.data.pubky.SocialLayout
 import com.github.jvsena42.loopky.data.pubky.asSignupUrl
+import com.github.jvsena42.loopky.data.pubky.isAccountAlreadyCreated
 import com.github.jvsena42.loopky.data.pubky.isNoHomeserverRecord
 import com.github.jvsena42.loopky.data.pubky.isNotFound
 import com.github.jvsena42.loopky.data.pubky.keypairFromMnemonic
@@ -437,21 +438,46 @@ internal class IdentityRepositoryImpl(
         signupToken: String,
     ): Session {
         Log.d(TAG, "registerKey: registering ${expectedPubky.take(PUBKY_LOG_PREFIX_LEN)}…")
-        val payload = pubky.signUp(secretKeyHex, homeserverPubky, signupToken).getOrThrow()
+        val payload = pubky.signUp(secretKeyHex, homeserverPubky, signupToken).getOrElse { failure ->
+            if (!failure.isAccountAlreadyCreated()) throw failure
+            Log.w(TAG, "registerKey: the account already exists; signing in to it")
+            signInToCreatedAccount(secretKeyHex, expectedPubky, homeserverPubky)
+        }
         val session = parseSessionPayload(payload, loopkyJson)
 
         check(session.identity.pubky == expectedPubky) {
             "signUp returned a different pubky than the key we registered"
         }
 
-        // Marked here, not after persistSession. The account exists the moment signUp returns for the
-        // right pubky; if the save or profile fetch below throws, a key left reading
-        // `registered = false` would be re-registered — spending a second token on an existing account.
+        // Filled from the value we registered against if the payload ever omits it, rather than left
+        // blank for Settings to render as "Unknown".
+        val registered = session.copy(homeserver = session.homeserver.ifBlank { homeserverPubky })
+
+        // Saved before the key is marked. `createLocalAccount` mints over a registered key, so one
+        // marked with no session saved would be lost on the next attempt; an unmarked one is picked
+        // up again and signed in to the account it already has.
+        sessionStore.save(registered)
         localKeyStore.markRegistered()
 
-        // The grant flow's session JSON has no `homeserver` field, so it is filled from the value we
-        // registered against rather than left blank for Settings to render as "Unknown".
-        return persistSession(session.copy(homeserver = session.homeserver.ifBlank { homeserverPubky }))
+        return persistSession(registered)
+    }
+
+    /**
+     * Finishes a sign-up that created the account and then failed. Sending `signUp` again can only
+     * answer 409, and a minted key has no other copy, so without this the identity is lost.
+     *
+     * The homeserver record is published after the account is created, so it can be the missing half.
+     * It is written only when there is none: an existing record is never pointed somewhere else.
+     */
+    private suspend fun signInToCreatedAccount(
+        secretKeyHex: String,
+        expectedPubky: String,
+        homeserverPubky: String,
+    ): String {
+        if (pubky.getHomeserver(expectedPubky).exceptionOrNull()?.isNoHomeserverRecord() == true) {
+            pubky.republishHomeserver(secretKeyHex, homeserverPubky).getOrThrow()
+        }
+        return pubky.signIn(secretKeyHex).getOrThrow()
     }
 
     override suspend fun holdKeyForRegistration(source: KeySource): Result<String> =

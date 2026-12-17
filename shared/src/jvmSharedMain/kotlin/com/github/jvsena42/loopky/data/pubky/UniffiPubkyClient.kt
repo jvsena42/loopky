@@ -49,7 +49,7 @@ import uniffi.pubkycore.sessionList as ffiSessionList
 import uniffi.pubkycore.sessionPutBytes as ffiSessionPutBytes
 import uniffi.pubkycore.signIn as ffiSignIn
 import uniffi.pubkycore.signOut as ffiSignOut
-import uniffi.pubkycore.signUpCookie as ffiSignUpCookie
+import uniffi.pubkycore.signUp as ffiSignUp
 import uniffi.pubkycore.startAuthFlow as ffiStartAuthFlow
 import uniffi.pubkycore.startGrantAuthFlowHandle as ffiStartGrantAuthFlowHandle
 import uniffi.pubkycore.switchNetwork as ffiSwitchNetwork
@@ -130,7 +130,7 @@ class UniffiPubkyClient(private val clientId: String = LOOPKY_CLIENT_ID) : Pubky
         secretKey: String,
         homeserver: String,
         signupToken: String?,
-    ) = runFfiSuspend { ffiSignUpCookie(secretKey, homeserver, signupToken) }
+    ) = runFfiSuspend { ffiSignUp(secretKey, homeserver, signupToken, clientId) }
 
     override suspend fun getSignupToken(homeserverPubky: String, adminPassword: String) =
         runFfiSuspend { ffiGetSignupToken(homeserverPubky, adminPassword) }
