@@ -299,6 +299,8 @@ class UniffiPubkyClient(private val clientId: String = LOOPKY_CLIENT_ID) : Pubky
                 Result.success(block())
             } catch (e: PubkyCoreException.Server) {
                 Result.failure(PubkyError("Server responded with an error: ${e.status} - ${e.details}"))
+            } catch (e: PubkyCoreException.CredentialRefresh) {
+                Result.failure(e.toPubkyError())
             } catch (t: Throwable) {
                 Result.failure(PubkyError(t.message ?: t::class.simpleName.orEmpty()))
             }
@@ -336,3 +338,21 @@ class UniffiPubkyClient(private val clientId: String = LOOPKY_CLIENT_ID) : Pubky
         }
     }
 }
+
+/**
+ * The FFI refreshes a grant's bearer inside the request it is needed for, and reports a failure
+ * there with the status alone. Worded as the fork words it for its `[error, payload]` functions.
+ *
+ * A refusal leaves the status out: 404 here means the account or grant is gone, and a message
+ * naming it would read as [isNotFound], an absent record.
+ */
+internal fun PubkyCoreException.CredentialRefresh.toPubkyError(): PubkyError = PubkyError(
+    when (val code = status?.toInt()) {
+        null -> "HTTP transport error: the session could not be refreshed"
+        in REFUSED_REFRESH -> "Session rejected: the homeserver refused to refresh this session"
+        else -> "Server responded with an error: $code - the session could not be refreshed"
+    },
+)
+
+/** What the refresh endpoint answers for a revoked grant (401, 403) or a missing account or grant (404). */
+private val REFUSED_REFRESH = setOf(401, 403, 404)

@@ -1447,28 +1447,6 @@
     ]
   },
   {
-    "name": "uniffi.pubkycore.ForeignCallback",
-    "queryAllDeclaredMethods": true,
-    "queryAllPublicMethods": true
-  },
-  {
-    "name": "uniffi.pubkycore.ForeignCallbackTypeEventListener",
-    "fields": [
-      {
-        "name": "OPTIONS"
-      },
-      {
-        "name": "STRING_ENCODING"
-      },
-      {
-        "name": "STRUCTURE_ALIGNMENT"
-      },
-      {
-        "name": "TYPE_MAPPER"
-      }
-    ]
-  },
-  {
     "name": "uniffi.pubkycore.RustBuffer",
     "allDeclaredFields": true
   },
@@ -1518,8 +1496,179 @@
     ]
   },
   {
-    "name": "uniffi.pubkycore.RustCallStatus",
+    "name": "uniffi.pubkycore.UniffiCallbackInterfaceEventListenerMethod0",
+    "allDeclaredMethods": true,
+    "allPublicMethods": true
+  },
+  {
+    "name": "uniffi.pubkycore.UniffiCallbackInterfaceFree",
+    "allDeclaredMethods": true,
+    "allPublicMethods": true
+  },
+  {
+    "name": "uniffi.pubkycore.UniffiCallbackInterfacePubkyEventStreamListenerMethod0",
+    "allDeclaredMethods": true,
+    "allPublicMethods": true
+  },
+  {
+    "name": "uniffi.pubkycore.UniffiCallbackInterfacePubkyEventStreamListenerMethod1",
+    "allDeclaredMethods": true,
+    "allPublicMethods": true
+  },
+  {
+    "name": "uniffi.pubkycore.UniffiCallbackInterfacePubkyEventStreamListenerMethod2",
+    "allDeclaredMethods": true,
+    "allPublicMethods": true
+  },
+  {
+    "name": "uniffi.pubkycore.UniffiForeignFutureFree",
+    "allDeclaredMethods": true,
+    "allPublicMethods": true
+  },
+  {
+    "name": "uniffi.pubkycore.UniffiRustCallStatus",
     "allDeclaredFields": true,
+    "queryAllPublicConstructors": true,
+    "fields": [
+      {
+        "name": "OPTIONS"
+      },
+      {
+        "name": "STRING_ENCODING"
+      },
+      {
+        "name": "STRUCTURE_ALIGNMENT"
+      },
+      {
+        "name": "TYPE_MAPPER"
+      }
+    ],
+    "methods": [
+      {
+        "name": "<init>",
+        "parameterTypes": []
+      }
+    ]
+  },
+  {
+    "name": "uniffi.pubkycore.UniffiRustCallStatus$ByValue",
+    "allDeclaredFields": true,
+    "queryAllPublicConstructors": true,
+    "methods": [
+      {
+        "name": "<init>",
+        "parameterTypes": []
+      }
+    ]
+  },
+  {
+    "name": "uniffi.pubkycore.UniffiRustFutureContinuationCallback",
+    "allDeclaredMethods": true,
+    "allPublicMethods": true
+  },
+  {
+    "name": "uniffi.pubkycore.UniffiVTableCallbackInterfaceEventListener",
+    "allDeclaredFields": true,
+    "queryAllPublicConstructors": true,
+    "fields": [
+      {
+        "name": "OPTIONS"
+      },
+      {
+        "name": "STRING_ENCODING"
+      },
+      {
+        "name": "STRUCTURE_ALIGNMENT"
+      },
+      {
+        "name": "TYPE_MAPPER"
+      }
+    ],
+    "methods": [
+      {
+        "name": "<init>",
+        "parameterTypes": []
+      }
+    ]
+  },
+  {
+    "name": "uniffi.pubkycore.UniffiVTableCallbackInterfaceEventListener$UniffiByValue",
+    "allDeclaredFields": true,
+    "queryAllPublicConstructors": true,
+    "fields": [
+      {
+        "name": "OPTIONS"
+      },
+      {
+        "name": "STRING_ENCODING"
+      },
+      {
+        "name": "STRUCTURE_ALIGNMENT"
+      },
+      {
+        "name": "TYPE_MAPPER"
+      }
+    ],
+    "methods": [
+      {
+        "name": "<init>",
+        "parameterTypes": []
+      }
+    ]
+  },
+  {
+    "name": "uniffi.pubkycore.UniffiVTableCallbackInterfacePubkyEventStreamListener",
+    "allDeclaredFields": true,
+    "queryAllPublicConstructors": true,
+    "fields": [
+      {
+        "name": "OPTIONS"
+      },
+      {
+        "name": "STRING_ENCODING"
+      },
+      {
+        "name": "STRUCTURE_ALIGNMENT"
+      },
+      {
+        "name": "TYPE_MAPPER"
+      }
+    ],
+    "methods": [
+      {
+        "name": "<init>",
+        "parameterTypes": []
+      }
+    ]
+  },
+  {
+    "name": "uniffi.pubkycore.UniffiVTableCallbackInterfacePubkyEventStreamListener$UniffiByValue",
+    "allDeclaredFields": true,
+    "queryAllPublicConstructors": true,
+    "fields": [
+      {
+        "name": "OPTIONS"
+      },
+      {
+        "name": "STRING_ENCODING"
+      },
+      {
+        "name": "STRUCTURE_ALIGNMENT"
+      },
+      {
+        "name": "TYPE_MAPPER"
+      }
+    ],
+    "methods": [
+      {
+        "name": "<init>",
+        "parameterTypes": []
+      }
+    ]
+  },
+  {
+    "name": "uniffi.pubkycore.uniffiCallbackInterfaceEventListener$onEventOccurred",
+    "allDeclaredMethods": true,
     "fields": [
       {
         "name": "OPTIONS"
@@ -1536,19 +1685,93 @@
     ]
   },
   {
-    "name": "uniffi.pubkycore.RustCallStatus$ByValue",
-    "allDeclaredFields": true,
-    "queryAllPublicConstructors": true,
-    "methods": [
+    "name": "uniffi.pubkycore.uniffiCallbackInterfaceEventListener$uniffiFree",
+    "allDeclaredMethods": true,
+    "fields": [
       {
-        "name": "<init>",
-        "parameterTypes": []
+        "name": "OPTIONS"
+      },
+      {
+        "name": "STRING_ENCODING"
+      },
+      {
+        "name": "STRUCTURE_ALIGNMENT"
+      },
+      {
+        "name": "TYPE_MAPPER"
       }
     ]
   },
   {
-    "name": "uniffi.pubkycore.UniFffiRustFutureContinuationCallbackType",
-    "queryAllDeclaredMethods": true,
-    "queryAllPublicMethods": true
+    "name": "uniffi.pubkycore.uniffiCallbackInterfacePubkyEventStreamListener$onComplete",
+    "allDeclaredMethods": true,
+    "fields": [
+      {
+        "name": "OPTIONS"
+      },
+      {
+        "name": "STRING_ENCODING"
+      },
+      {
+        "name": "STRUCTURE_ALIGNMENT"
+      },
+      {
+        "name": "TYPE_MAPPER"
+      }
+    ]
+  },
+  {
+    "name": "uniffi.pubkycore.uniffiCallbackInterfacePubkyEventStreamListener$onError",
+    "allDeclaredMethods": true,
+    "fields": [
+      {
+        "name": "OPTIONS"
+      },
+      {
+        "name": "STRING_ENCODING"
+      },
+      {
+        "name": "STRUCTURE_ALIGNMENT"
+      },
+      {
+        "name": "TYPE_MAPPER"
+      }
+    ]
+  },
+  {
+    "name": "uniffi.pubkycore.uniffiCallbackInterfacePubkyEventStreamListener$onEvent",
+    "allDeclaredMethods": true,
+    "fields": [
+      {
+        "name": "OPTIONS"
+      },
+      {
+        "name": "STRING_ENCODING"
+      },
+      {
+        "name": "STRUCTURE_ALIGNMENT"
+      },
+      {
+        "name": "TYPE_MAPPER"
+      }
+    ]
+  },
+  {
+    "name": "uniffi.pubkycore.uniffiCallbackInterfacePubkyEventStreamListener$uniffiFree",
+    "allDeclaredMethods": true,
+    "fields": [
+      {
+        "name": "OPTIONS"
+      },
+      {
+        "name": "STRING_ENCODING"
+      },
+      {
+        "name": "STRUCTURE_ALIGNMENT"
+      },
+      {
+        "name": "TYPE_MAPPER"
+      }
+    ]
   }
 ]

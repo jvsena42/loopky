@@ -1,7 +1,12 @@
 [
   {
     "interfaces": [
-      "uniffi.pubkycore._UniFFILib"
+      "uniffi.pubkycore.IntegrityCheckingUniffiLib"
+    ]
+  },
+  {
+    "interfaces": [
+      "uniffi.pubkycore.UniffiLib"
     ]
   }
 ]

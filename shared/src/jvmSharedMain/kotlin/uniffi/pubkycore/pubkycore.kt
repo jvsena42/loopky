@@ -3,7 +3,7 @@
 
 @file:Suppress("NAME_SHADOWING")
 
-package uniffi.pubkycore;
+package uniffi.pubkycore
 
 // Common helper code.
 //
@@ -28,44 +28,54 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.CharBuffer
 import java.nio.charset.CodingErrorAction
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
-import java.util.concurrent.locks.ReentrantLock
-import kotlin.concurrent.withLock
 
 // This is a helper for safely working with byte buffers returned from the Rust code.
 // A rust-owned buffer is represented by its capacity, its current length, and a
 // pointer to the underlying data.
 
+/**
+ * @suppress
+ */
 @Structure.FieldOrder("capacity", "len", "data")
 open class RustBuffer : Structure() {
-    @JvmField var capacity: Int = 0
-    @JvmField var len: Int = 0
+    // Note: `capacity` and `len` are actually `ULong` values, but JVM only supports signed values.
+    // When dealing with these fields, make sure to call `toULong()`.
+    @JvmField var capacity: Long = 0
+    @JvmField var len: Long = 0
     @JvmField var data: Pointer? = null
 
     class ByValue: RustBuffer(), Structure.ByValue
     class ByReference: RustBuffer(), Structure.ByReference
 
+   internal fun setValue(other: RustBuffer) {
+        capacity = other.capacity
+        len = other.len
+        data = other.data
+    }
+
     companion object {
-        internal fun alloc(size: Int = 0) = rustCall() { status ->
-            _UniFFILib.INSTANCE.ffi_pubkycore_rustbuffer_alloc(size, status)
+        internal fun alloc(size: ULong = 0UL) = uniffiRustCall() { status ->
+            // Note: need to convert the size to a `Long` value to make this work with JVM.
+            UniffiLib.INSTANCE.ffi_pubkycore_rustbuffer_alloc(size.toLong(), status)
         }.also {
             if(it.data == null) {
                throw RuntimeException("RustBuffer.alloc() returned null data pointer (size=${size})")
            }
         }
 
-        internal fun create(capacity: Int, len: Int, data: Pointer?): RustBuffer.ByValue {
+        internal fun create(capacity: ULong, len: ULong, data: Pointer?): RustBuffer.ByValue {
             var buf = RustBuffer.ByValue()
-            buf.capacity = capacity
-            buf.len = len
+            buf.capacity = capacity.toLong()
+            buf.len = len.toLong()
             buf.data = data
             return buf
         }
 
-        internal fun free(buf: RustBuffer.ByValue) = rustCall() { status ->
-            _UniFFILib.INSTANCE.ffi_pubkycore_rustbuffer_free(buf, status)
+        internal fun free(buf: RustBuffer.ByValue) = uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.ffi_pubkycore_rustbuffer_free(buf, status)
         }
     }
 
@@ -81,6 +91,8 @@ open class RustBuffer : Structure() {
  * Required for callbacks taking in an out pointer.
  *
  * Size is the sum of all values in the struct.
+ *
+ * @suppress
  */
 class RustBufferByReference : ByReference(16) {
     /**
@@ -89,9 +101,9 @@ class RustBufferByReference : ByReference(16) {
     fun setValue(value: RustBuffer.ByValue) {
         // NOTE: The offsets are as they are in the C-like struct.
         val pointer = getPointer()
-        pointer.setInt(0, value.capacity)
-        pointer.setInt(4, value.len)
-        pointer.setPointer(8, value.data)
+        pointer.setLong(0, value.capacity)
+        pointer.setLong(8, value.len)
+        pointer.setPointer(16, value.data)
     }
 
     /**
@@ -100,9 +112,9 @@ class RustBufferByReference : ByReference(16) {
     fun getValue(): RustBuffer.ByValue {
         val pointer = getPointer()
         val value = RustBuffer.ByValue()
-        value.writeField("capacity", pointer.getInt(0))
-        value.writeField("len", pointer.getInt(4))
-        value.writeField("data", pointer.getPointer(8))
+        value.writeField("capacity", pointer.getLong(0))
+        value.writeField("len", pointer.getLong(8))
+        value.writeField("data", pointer.getLong(16))
 
         return value
     }
@@ -115,16 +127,20 @@ class RustBufferByReference : ByReference(16) {
 // completeness.
 
 @Structure.FieldOrder("len", "data")
-open class ForeignBytes : Structure() {
+internal open class ForeignBytes : Structure() {
     @JvmField var len: Int = 0
     @JvmField var data: Pointer? = null
 
     class ByValue : ForeignBytes(), Structure.ByValue
 }
-// The FfiConverter interface handles converter types to and from the FFI
-//
-// All implementing objects should be public to support external types.  When a
-// type is external we need to import it's FfiConverter.
+/**
+ * The FfiConverter interface handles converter types to and from the FFI
+ *
+ * All implementing objects should be public to support external types.  When a
+ * type is external we need to import it's FfiConverter.
+ *
+ * @suppress
+ */
 public interface FfiConverter<KotlinType, FfiType> {
     // Convert an FFI type to a Kotlin type
     fun lift(value: FfiType): KotlinType
@@ -143,7 +159,7 @@ public interface FfiConverter<KotlinType, FfiType> {
     // encoding, so we pessimistically allocate the largest size possible (3
     // bytes per codepoint).  Allocating extra bytes is not really a big deal
     // because the `RustBuffer` is short-lived.
-    fun allocationSize(value: KotlinType): Int
+    fun allocationSize(value: KotlinType): ULong
 
     // Write a Kotlin type to a `ByteBuffer`
     fun write(value: KotlinType, buf: ByteBuffer)
@@ -157,11 +173,11 @@ public interface FfiConverter<KotlinType, FfiType> {
     fun lowerIntoRustBuffer(value: KotlinType): RustBuffer.ByValue {
         val rbuf = RustBuffer.alloc(allocationSize(value))
         try {
-            val bbuf = rbuf.data!!.getByteBuffer(0, rbuf.capacity.toLong()).also {
+            val bbuf = rbuf.data!!.getByteBuffer(0, rbuf.capacity).also {
                 it.order(ByteOrder.BIG_ENDIAN)
             }
             write(value, bbuf)
-            rbuf.writeField("len", bbuf.position())
+            rbuf.writeField("len", bbuf.position().toLong())
             return rbuf
         } catch (e: Throwable) {
             RustBuffer.free(rbuf)
@@ -187,38 +203,59 @@ public interface FfiConverter<KotlinType, FfiType> {
     }
 }
 
-// FfiConverter that uses `RustBuffer` as the FfiType
+/**
+ * FfiConverter that uses `RustBuffer` as the FfiType
+ *
+ * @suppress
+ */
 public interface FfiConverterRustBuffer<KotlinType>: FfiConverter<KotlinType, RustBuffer.ByValue> {
     override fun lift(value: RustBuffer.ByValue) = liftFromRustBuffer(value)
     override fun lower(value: KotlinType) = lowerIntoRustBuffer(value)
 }
 // A handful of classes and functions to support the generated data structures.
 // This would be a good candidate for isolating in its own ffi-support lib.
-// Error runtime.
+
+internal const val UNIFFI_CALL_SUCCESS = 0.toByte()
+internal const val UNIFFI_CALL_ERROR = 1.toByte()
+internal const val UNIFFI_CALL_UNEXPECTED_ERROR = 2.toByte()
+
 @Structure.FieldOrder("code", "error_buf")
-internal open class RustCallStatus : Structure() {
+internal open class UniffiRustCallStatus : Structure() {
     @JvmField var code: Byte = 0
     @JvmField var error_buf: RustBuffer.ByValue = RustBuffer.ByValue()
 
-    class ByValue: RustCallStatus(), Structure.ByValue
+    class ByValue: UniffiRustCallStatus(), Structure.ByValue
 
     fun isSuccess(): Boolean {
-        return code == 0.toByte()
+        return code == UNIFFI_CALL_SUCCESS
     }
 
     fun isError(): Boolean {
-        return code == 1.toByte()
+        return code == UNIFFI_CALL_ERROR
     }
 
     fun isPanic(): Boolean {
-        return code == 2.toByte()
+        return code == UNIFFI_CALL_UNEXPECTED_ERROR
+    }
+
+    companion object {
+        fun create(code: Byte, errorBuf: RustBuffer.ByValue): UniffiRustCallStatus.ByValue {
+            val callStatus = UniffiRustCallStatus.ByValue()
+            callStatus.code = code
+            callStatus.error_buf = errorBuf
+            return callStatus
+        }
     }
 }
 
-class InternalException(message: String) : Exception(message)
+class InternalException(message: String) : kotlin.Exception(message)
 
-// Each top-level error class has a companion object that can lift the error from the call status's rust buffer
-interface CallStatusErrorHandler<E> {
+/**
+ * Each top-level error class has a companion object that can lift the error from the call status's rust buffer
+ *
+ * @suppress
+ */
+interface UniffiRustCallStatusErrorHandler<E> {
     fun lift(error_buf: RustBuffer.ByValue): E;
 }
 
@@ -227,15 +264,15 @@ interface CallStatusErrorHandler<E> {
 // synchronize itself
 
 // Call a rust function that returns a Result<>.  Pass in the Error class companion that corresponds to the Err
-private inline fun <U, E: Exception> rustCallWithError(errorHandler: CallStatusErrorHandler<E>, callback: (RustCallStatus) -> U): U {
-    var status = RustCallStatus();
+private inline fun <U, E: kotlin.Exception> uniffiRustCallWithError(errorHandler: UniffiRustCallStatusErrorHandler<E>, callback: (UniffiRustCallStatus) -> U): U {
+    var status = UniffiRustCallStatus()
     val return_value = callback(status)
-    checkCallStatus(errorHandler, status)
+    uniffiCheckCallStatus(errorHandler, status)
     return return_value
 }
 
-// Check RustCallStatus and throw an error if the call wasn't successful
-private fun<E: Exception> checkCallStatus(errorHandler: CallStatusErrorHandler<E>, status: RustCallStatus) {
+// Check UniffiRustCallStatus and throw an error if the call wasn't successful
+private fun<E: kotlin.Exception> uniffiCheckCallStatus(errorHandler: UniffiRustCallStatusErrorHandler<E>, status: UniffiRustCallStatus) {
     if (status.isSuccess()) {
         return
     } else if (status.isError()) {
@@ -254,8 +291,12 @@ private fun<E: Exception> checkCallStatus(errorHandler: CallStatusErrorHandler<E
     }
 }
 
-// CallStatusErrorHandler implementation for times when we don't expect a CALL_ERROR
-object NullCallStatusErrorHandler: CallStatusErrorHandler<InternalException> {
+/**
+ * UniffiRustCallStatusErrorHandler implementation for times when we don't expect a CALL_ERROR
+ *
+ * @suppress
+ */
+object UniffiNullRustCallStatusErrorHandler: UniffiRustCallStatusErrorHandler<InternalException> {
     override fun lift(error_buf: RustBuffer.ByValue): InternalException {
         RustBuffer.free(error_buf)
         return InternalException("Unexpected CALL_ERROR")
@@ -263,95 +304,67 @@ object NullCallStatusErrorHandler: CallStatusErrorHandler<InternalException> {
 }
 
 // Call a rust function that returns a plain value
-private inline fun <U> rustCall(callback: (RustCallStatus) -> U): U {
-    return rustCallWithError(NullCallStatusErrorHandler, callback);
+private inline fun <U> uniffiRustCall(callback: (UniffiRustCallStatus) -> U): U {
+    return uniffiRustCallWithError(UniffiNullRustCallStatusErrorHandler, callback)
 }
 
-// IntegerType that matches Rust's `usize` / C's `size_t`
-public class USize(value: Long = 0) : IntegerType(Native.SIZE_T_SIZE, value, true) {
-    // This is needed to fill in the gaps of IntegerType's implementation of Number for Kotlin.
-    override fun toByte() = toInt().toByte()
-    // Needed until https://youtrack.jetbrains.com/issue/KT-47902 is fixed.
-    @Deprecated("`toInt().toChar()` is deprecated")
-    override fun toChar() = toInt().toChar()
-    override fun toShort() = toInt().toShort()
-
-    fun writeToBuffer(buf: ByteBuffer) {
-        // Make sure we always write usize integers using native byte-order, since they may be
-        // casted to pointer values
-        buf.order(ByteOrder.nativeOrder())
-        try {
-            when (Native.SIZE_T_SIZE) {
-                4 -> buf.putInt(toInt())
-                8 -> buf.putLong(toLong())
-                else -> throw RuntimeException("Invalid SIZE_T_SIZE: ${Native.SIZE_T_SIZE}")
-            }
-        } finally {
-            buf.order(ByteOrder.BIG_ENDIAN)
-        }
-    }
-
-    companion object {
-        val size: Int
-            get() = Native.SIZE_T_SIZE
-
-        fun readFromBuffer(buf: ByteBuffer) : USize {
-            // Make sure we always read usize integers using native byte-order, since they may be
-            // casted from pointer values
-            buf.order(ByteOrder.nativeOrder())
-            try {
-                return when (Native.SIZE_T_SIZE) {
-                    4 -> USize(buf.getInt().toLong())
-                    8 -> USize(buf.getLong())
-                    else -> throw RuntimeException("Invalid SIZE_T_SIZE: ${Native.SIZE_T_SIZE}")
-                }
-            } finally {
-                buf.order(ByteOrder.BIG_ENDIAN)
-            }
-        }
+internal inline fun<T> uniffiTraitInterfaceCall(
+    callStatus: UniffiRustCallStatus,
+    makeCall: () -> T,
+    writeReturn: (T) -> Unit,
+) {
+    try {
+        writeReturn(makeCall())
+    } catch(e: kotlin.Exception) {
+        callStatus.code = UNIFFI_CALL_UNEXPECTED_ERROR
+        callStatus.error_buf = FfiConverterString.lower(e.toString())
     }
 }
 
-
+internal inline fun<T, reified E: Throwable> uniffiTraitInterfaceCallWithError(
+    callStatus: UniffiRustCallStatus,
+    makeCall: () -> T,
+    writeReturn: (T) -> Unit,
+    lowerError: (E) -> RustBuffer.ByValue
+) {
+    try {
+        writeReturn(makeCall())
+    } catch(e: kotlin.Exception) {
+        if (e is E) {
+            callStatus.code = UNIFFI_CALL_ERROR
+            callStatus.error_buf = lowerError(e)
+        } else {
+            callStatus.code = UNIFFI_CALL_UNEXPECTED_ERROR
+            callStatus.error_buf = FfiConverterString.lower(e.toString())
+        }
+    }
+}
 // Map handles to objects
 //
-// This is used when the Rust code expects an opaque pointer to represent some foreign object.
-// Normally we would pass a pointer to the object, but JNA doesn't support getting a pointer from an
-// object reference , nor does it support leaking a reference to Rust.
-//
-// Instead, this class maps USize values to objects so that we can pass a pointer-sized type to
-// Rust when it needs an opaque pointer.
-//
-// TODO: refactor callbacks to use this class
-internal class UniFfiHandleMap<T: Any> {
-    private val map = ConcurrentHashMap<USize, T>()
-    // Use AtomicInteger for our counter, since we may be on a 32-bit system.  4 billion possible
-    // values seems like enough. If somehow we generate 4 billion handles, then this will wrap
-    // around back to zero and we can assume the first handle generated will have been dropped by
-    // then.
-    private val counter = java.util.concurrent.atomic.AtomicInteger(0)
+// This is used pass an opaque 64-bit handle representing a foreign object to the Rust code.
+internal class UniffiHandleMap<T: Any> {
+    private val map = ConcurrentHashMap<Long, T>()
+    private val counter = java.util.concurrent.atomic.AtomicLong(0)
 
     val size: Int
         get() = map.size
 
-    fun insert(obj: T): USize {
-        val handle = USize(counter.getAndAdd(1).toLong())
+    // Insert a new object into the handle map and get a handle for it
+    fun insert(obj: T): Long {
+        val handle = counter.getAndAdd(1)
         map.put(handle, obj)
         return handle
     }
 
-    fun get(handle: USize): T? {
-        return map.get(handle)
+    // Get an object from the handle map
+    fun get(handle: Long): T {
+        return map.get(handle) ?: throw InternalException("UniffiHandleMap.get: Invalid handle")
     }
 
-    fun remove(handle: USize): T? {
-        return map.remove(handle)
+    // Remove an entry from the handlemap and get the Kotlin object back
+    fun remove(handle: Long): T {
+        return map.remove(handle) ?: throw InternalException("UniffiHandleMap: Invalid handle")
     }
-}
-
-// FFI type for Rust future continuations
-internal interface UniFffiRustFutureContinuationCallbackType : com.sun.jna.Callback {
-    fun callback(continuationHandle: USize, pollResult: Short);
 }
 
 // Contains loading, initialization code,
@@ -371,811 +384,1408 @@ private inline fun <reified Lib : Library> loadIndirect(
     return Native.load<Lib>(findLibraryName(componentName), Lib::class.java)
 }
 
+// Define FFI callback types
+internal interface UniffiRustFutureContinuationCallback : com.sun.jna.Callback {
+    fun callback(`data`: Long,`pollResult`: Byte,)
+}
+internal interface UniffiForeignFutureFree : com.sun.jna.Callback {
+    fun callback(`handle`: Long,)
+}
+internal interface UniffiCallbackInterfaceFree : com.sun.jna.Callback {
+    fun callback(`handle`: Long,)
+}
+@Structure.FieldOrder("handle", "free")
+internal open class UniffiForeignFuture(
+    @JvmField internal var `handle`: Long = 0.toLong(),
+    @JvmField internal var `free`: UniffiForeignFutureFree? = null,
+) : Structure() {
+    class UniffiByValue(
+        `handle`: Long = 0.toLong(),
+        `free`: UniffiForeignFutureFree? = null,
+    ): UniffiForeignFuture(`handle`,`free`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiForeignFuture) {
+        `handle` = other.`handle`
+        `free` = other.`free`
+    }
+
+}
+@Structure.FieldOrder("returnValue", "callStatus")
+internal open class UniffiForeignFutureStructU8(
+    @JvmField internal var `returnValue`: Byte = 0.toByte(),
+    @JvmField internal var `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+) : Structure() {
+    class UniffiByValue(
+        `returnValue`: Byte = 0.toByte(),
+        `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+    ): UniffiForeignFutureStructU8(`returnValue`,`callStatus`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiForeignFutureStructU8) {
+        `returnValue` = other.`returnValue`
+        `callStatus` = other.`callStatus`
+    }
+
+}
+internal interface UniffiForeignFutureCompleteU8 : com.sun.jna.Callback {
+    fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructU8.UniffiByValue,)
+}
+@Structure.FieldOrder("returnValue", "callStatus")
+internal open class UniffiForeignFutureStructI8(
+    @JvmField internal var `returnValue`: Byte = 0.toByte(),
+    @JvmField internal var `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+) : Structure() {
+    class UniffiByValue(
+        `returnValue`: Byte = 0.toByte(),
+        `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+    ): UniffiForeignFutureStructI8(`returnValue`,`callStatus`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiForeignFutureStructI8) {
+        `returnValue` = other.`returnValue`
+        `callStatus` = other.`callStatus`
+    }
+
+}
+internal interface UniffiForeignFutureCompleteI8 : com.sun.jna.Callback {
+    fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructI8.UniffiByValue,)
+}
+@Structure.FieldOrder("returnValue", "callStatus")
+internal open class UniffiForeignFutureStructU16(
+    @JvmField internal var `returnValue`: Short = 0.toShort(),
+    @JvmField internal var `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+) : Structure() {
+    class UniffiByValue(
+        `returnValue`: Short = 0.toShort(),
+        `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+    ): UniffiForeignFutureStructU16(`returnValue`,`callStatus`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiForeignFutureStructU16) {
+        `returnValue` = other.`returnValue`
+        `callStatus` = other.`callStatus`
+    }
+
+}
+internal interface UniffiForeignFutureCompleteU16 : com.sun.jna.Callback {
+    fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructU16.UniffiByValue,)
+}
+@Structure.FieldOrder("returnValue", "callStatus")
+internal open class UniffiForeignFutureStructI16(
+    @JvmField internal var `returnValue`: Short = 0.toShort(),
+    @JvmField internal var `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+) : Structure() {
+    class UniffiByValue(
+        `returnValue`: Short = 0.toShort(),
+        `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+    ): UniffiForeignFutureStructI16(`returnValue`,`callStatus`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiForeignFutureStructI16) {
+        `returnValue` = other.`returnValue`
+        `callStatus` = other.`callStatus`
+    }
+
+}
+internal interface UniffiForeignFutureCompleteI16 : com.sun.jna.Callback {
+    fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructI16.UniffiByValue,)
+}
+@Structure.FieldOrder("returnValue", "callStatus")
+internal open class UniffiForeignFutureStructU32(
+    @JvmField internal var `returnValue`: Int = 0,
+    @JvmField internal var `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+) : Structure() {
+    class UniffiByValue(
+        `returnValue`: Int = 0,
+        `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+    ): UniffiForeignFutureStructU32(`returnValue`,`callStatus`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiForeignFutureStructU32) {
+        `returnValue` = other.`returnValue`
+        `callStatus` = other.`callStatus`
+    }
+
+}
+internal interface UniffiForeignFutureCompleteU32 : com.sun.jna.Callback {
+    fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructU32.UniffiByValue,)
+}
+@Structure.FieldOrder("returnValue", "callStatus")
+internal open class UniffiForeignFutureStructI32(
+    @JvmField internal var `returnValue`: Int = 0,
+    @JvmField internal var `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+) : Structure() {
+    class UniffiByValue(
+        `returnValue`: Int = 0,
+        `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+    ): UniffiForeignFutureStructI32(`returnValue`,`callStatus`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiForeignFutureStructI32) {
+        `returnValue` = other.`returnValue`
+        `callStatus` = other.`callStatus`
+    }
+
+}
+internal interface UniffiForeignFutureCompleteI32 : com.sun.jna.Callback {
+    fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructI32.UniffiByValue,)
+}
+@Structure.FieldOrder("returnValue", "callStatus")
+internal open class UniffiForeignFutureStructU64(
+    @JvmField internal var `returnValue`: Long = 0.toLong(),
+    @JvmField internal var `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+) : Structure() {
+    class UniffiByValue(
+        `returnValue`: Long = 0.toLong(),
+        `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+    ): UniffiForeignFutureStructU64(`returnValue`,`callStatus`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiForeignFutureStructU64) {
+        `returnValue` = other.`returnValue`
+        `callStatus` = other.`callStatus`
+    }
+
+}
+internal interface UniffiForeignFutureCompleteU64 : com.sun.jna.Callback {
+    fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructU64.UniffiByValue,)
+}
+@Structure.FieldOrder("returnValue", "callStatus")
+internal open class UniffiForeignFutureStructI64(
+    @JvmField internal var `returnValue`: Long = 0.toLong(),
+    @JvmField internal var `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+) : Structure() {
+    class UniffiByValue(
+        `returnValue`: Long = 0.toLong(),
+        `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+    ): UniffiForeignFutureStructI64(`returnValue`,`callStatus`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiForeignFutureStructI64) {
+        `returnValue` = other.`returnValue`
+        `callStatus` = other.`callStatus`
+    }
+
+}
+internal interface UniffiForeignFutureCompleteI64 : com.sun.jna.Callback {
+    fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructI64.UniffiByValue,)
+}
+@Structure.FieldOrder("returnValue", "callStatus")
+internal open class UniffiForeignFutureStructF32(
+    @JvmField internal var `returnValue`: Float = 0.0f,
+    @JvmField internal var `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+) : Structure() {
+    class UniffiByValue(
+        `returnValue`: Float = 0.0f,
+        `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+    ): UniffiForeignFutureStructF32(`returnValue`,`callStatus`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiForeignFutureStructF32) {
+        `returnValue` = other.`returnValue`
+        `callStatus` = other.`callStatus`
+    }
+
+}
+internal interface UniffiForeignFutureCompleteF32 : com.sun.jna.Callback {
+    fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructF32.UniffiByValue,)
+}
+@Structure.FieldOrder("returnValue", "callStatus")
+internal open class UniffiForeignFutureStructF64(
+    @JvmField internal var `returnValue`: Double = 0.0,
+    @JvmField internal var `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+) : Structure() {
+    class UniffiByValue(
+        `returnValue`: Double = 0.0,
+        `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+    ): UniffiForeignFutureStructF64(`returnValue`,`callStatus`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiForeignFutureStructF64) {
+        `returnValue` = other.`returnValue`
+        `callStatus` = other.`callStatus`
+    }
+
+}
+internal interface UniffiForeignFutureCompleteF64 : com.sun.jna.Callback {
+    fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructF64.UniffiByValue,)
+}
+@Structure.FieldOrder("returnValue", "callStatus")
+internal open class UniffiForeignFutureStructPointer(
+    @JvmField internal var `returnValue`: Pointer = Pointer.NULL,
+    @JvmField internal var `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+) : Structure() {
+    class UniffiByValue(
+        `returnValue`: Pointer = Pointer.NULL,
+        `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+    ): UniffiForeignFutureStructPointer(`returnValue`,`callStatus`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiForeignFutureStructPointer) {
+        `returnValue` = other.`returnValue`
+        `callStatus` = other.`callStatus`
+    }
+
+}
+internal interface UniffiForeignFutureCompletePointer : com.sun.jna.Callback {
+    fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructPointer.UniffiByValue,)
+}
+@Structure.FieldOrder("returnValue", "callStatus")
+internal open class UniffiForeignFutureStructRustBuffer(
+    @JvmField internal var `returnValue`: RustBuffer.ByValue = RustBuffer.ByValue(),
+    @JvmField internal var `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+) : Structure() {
+    class UniffiByValue(
+        `returnValue`: RustBuffer.ByValue = RustBuffer.ByValue(),
+        `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+    ): UniffiForeignFutureStructRustBuffer(`returnValue`,`callStatus`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiForeignFutureStructRustBuffer) {
+        `returnValue` = other.`returnValue`
+        `callStatus` = other.`callStatus`
+    }
+
+}
+internal interface UniffiForeignFutureCompleteRustBuffer : com.sun.jna.Callback {
+    fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructRustBuffer.UniffiByValue,)
+}
+@Structure.FieldOrder("callStatus")
+internal open class UniffiForeignFutureStructVoid(
+    @JvmField internal var `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+) : Structure() {
+    class UniffiByValue(
+        `callStatus`: UniffiRustCallStatus.ByValue = UniffiRustCallStatus.ByValue(),
+    ): UniffiForeignFutureStructVoid(`callStatus`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiForeignFutureStructVoid) {
+        `callStatus` = other.`callStatus`
+    }
+
+}
+internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
+    fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructVoid.UniffiByValue,)
+}
+internal interface UniffiCallbackInterfaceEventListenerMethod0 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`eventData`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfacePubkyEventStreamListenerMethod0 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`event`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfacePubkyEventStreamListenerMethod1 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`error`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfacePubkyEventStreamListenerMethod2 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+@Structure.FieldOrder("onEventOccurred", "uniffiFree")
+internal open class UniffiVTableCallbackInterfaceEventListener(
+    @JvmField internal var `onEventOccurred`: UniffiCallbackInterfaceEventListenerMethod0? = null,
+    @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+) : Structure() {
+    class UniffiByValue(
+        `onEventOccurred`: UniffiCallbackInterfaceEventListenerMethod0? = null,
+        `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+    ): UniffiVTableCallbackInterfaceEventListener(`onEventOccurred`,`uniffiFree`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceEventListener) {
+        `onEventOccurred` = other.`onEventOccurred`
+        `uniffiFree` = other.`uniffiFree`
+    }
+
+}
+@Structure.FieldOrder("onEvent", "onError", "onComplete", "uniffiFree")
+internal open class UniffiVTableCallbackInterfacePubkyEventStreamListener(
+    @JvmField internal var `onEvent`: UniffiCallbackInterfacePubkyEventStreamListenerMethod0? = null,
+    @JvmField internal var `onError`: UniffiCallbackInterfacePubkyEventStreamListenerMethod1? = null,
+    @JvmField internal var `onComplete`: UniffiCallbackInterfacePubkyEventStreamListenerMethod2? = null,
+    @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+) : Structure() {
+    class UniffiByValue(
+        `onEvent`: UniffiCallbackInterfacePubkyEventStreamListenerMethod0? = null,
+        `onError`: UniffiCallbackInterfacePubkyEventStreamListenerMethod1? = null,
+        `onComplete`: UniffiCallbackInterfacePubkyEventStreamListenerMethod2? = null,
+        `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+    ): UniffiVTableCallbackInterfacePubkyEventStreamListener(`onEvent`,`onError`,`onComplete`,`uniffiFree`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiVTableCallbackInterfacePubkyEventStreamListener) {
+        `onEvent` = other.`onEvent`
+        `onError` = other.`onError`
+        `onComplete` = other.`onComplete`
+        `uniffiFree` = other.`uniffiFree`
+    }
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// For large crates we prevent `MethodTooLargeException` (see #2340)
+// N.B. the name of the extension is very misleading, since it is 
+// rather `InterfaceTooLargeException`, caused by too many methods 
+// in the interface for large crates.
+//
+// By splitting the otherwise huge interface into two parts
+// * UniffiLib 
+// * IntegrityCheckingUniffiLib (this)
+// we allow for ~2x as many methods in the UniffiLib interface.
+// 
+// The `ffi_uniffi_contract_version` method and all checksum methods are put 
+// into `IntegrityCheckingUniffiLib` and these methods are called only once,
+// when the library is loaded.
+internal interface IntegrityCheckingUniffiLib : Library {
+    // Integrity check functions only
+    fun uniffi_pubkycore_checksum_func_auth(
+): Short
+fun uniffi_pubkycore_checksum_func_auth_with_capabilities(
+): Short
+fun uniffi_pubkycore_checksum_func_await_auth_approval(
+): Short
+fun uniffi_pubkycore_checksum_func_await_grant_auth_approval(
+): Short
+fun uniffi_pubkycore_checksum_func_await_grant_auth_flow(
+): Short
+fun uniffi_pubkycore_checksum_func_await_grant_auth_flow_handle(
+): Short
+fun uniffi_pubkycore_checksum_func_cancel_grant_auth_flow(
+): Short
+fun uniffi_pubkycore_checksum_func_cancel_grant_auth_flow_handle(
+): Short
+fun uniffi_pubkycore_checksum_func_configure_client(
+): Short
+fun uniffi_pubkycore_checksum_func_configure_grant_auth_flows(
+): Short
+fun uniffi_pubkycore_checksum_func_configure_max_body_bytes(
+): Short
+fun uniffi_pubkycore_checksum_func_configure_session_cache(
+): Short
+fun uniffi_pubkycore_checksum_func_create_custom_grant_proof(
+): Short
+fun uniffi_pubkycore_checksum_func_create_recovery_file(
+): Short
+fun uniffi_pubkycore_checksum_func_create_tag_id(
+): Short
+fun uniffi_pubkycore_checksum_func_decrypt_recovery_file(
+): Short
+fun uniffi_pubkycore_checksum_func_delete_file(
+): Short
+fun uniffi_pubkycore_checksum_func_delete_with_session(
+): Short
+fun uniffi_pubkycore_checksum_func_derive_grant_encryption_key(
+): Short
+fun uniffi_pubkycore_checksum_func_generate_mnemonic_phrase(
+): Short
+fun uniffi_pubkycore_checksum_func_generate_mnemonic_phrase_and_keypair(
+): Short
+fun uniffi_pubkycore_checksum_func_generate_secret_key(
+): Short
+fun uniffi_pubkycore_checksum_func_get(
+): Short
+fun uniffi_pubkycore_checksum_func_get_bytes(
+): Short
+fun uniffi_pubkycore_checksum_func_get_homeserver(
+): Short
+fun uniffi_pubkycore_checksum_func_get_public_key_from_secret_key(
+): Short
+fun uniffi_pubkycore_checksum_func_get_signup_token(
+): Short
+fun uniffi_pubkycore_checksum_func_grant_delegation_support(
+): Short
+fun uniffi_pubkycore_checksum_func_grant_encryption_key_scopes(
+): Short
+fun uniffi_pubkycore_checksum_func_grant_signed_approval(
+): Short
+fun uniffi_pubkycore_checksum_func_init_logging(
+): Short
+fun uniffi_pubkycore_checksum_func_list(
+): Short
+fun uniffi_pubkycore_checksum_func_list_grants(
+): Short
+fun uniffi_pubkycore_checksum_func_mnemonic_phrase_to_keypair(
+): Short
+fun uniffi_pubkycore_checksum_func_parse_auth_url(
+): Short
+fun uniffi_pubkycore_checksum_func_parse_deep_link(
+): Short
+fun uniffi_pubkycore_checksum_func_poll_grant_auth_flow(
+): Short
+fun uniffi_pubkycore_checksum_func_poll_grant_auth_flow_handle(
+): Short
+fun uniffi_pubkycore_checksum_func_public_exists(
+): Short
+fun uniffi_pubkycore_checksum_func_public_get_bytes(
+): Short
+fun uniffi_pubkycore_checksum_func_public_list(
+): Short
+fun uniffi_pubkycore_checksum_func_public_stats(
+): Short
+fun uniffi_pubkycore_checksum_func_publish(
+): Short
+fun uniffi_pubkycore_checksum_func_publish_https(
+): Short
+fun uniffi_pubkycore_checksum_func_put(
+): Short
+fun uniffi_pubkycore_checksum_func_put_bytes(
+): Short
+fun uniffi_pubkycore_checksum_func_put_bytes_with_session(
+): Short
+fun uniffi_pubkycore_checksum_func_put_with_session(
+): Short
+fun uniffi_pubkycore_checksum_func_remove_event_listener(
+): Short
+fun uniffi_pubkycore_checksum_func_republish_homeserver(
+): Short
+fun uniffi_pubkycore_checksum_func_resolve(
+): Short
+fun uniffi_pubkycore_checksum_func_resolve_https(
+): Short
+fun uniffi_pubkycore_checksum_func_restore_grant_auth_flow(
+): Short
+fun uniffi_pubkycore_checksum_func_revalidate_session(
+): Short
+fun uniffi_pubkycore_checksum_func_revoke_grant(
+): Short
+fun uniffi_pubkycore_checksum_func_revoke_own_grant(
+): Short
+fun uniffi_pubkycore_checksum_func_save_grant_auth_flow(
+): Short
+fun uniffi_pubkycore_checksum_func_session_account(
+): Short
+fun uniffi_pubkycore_checksum_func_session_delete(
+): Short
+fun uniffi_pubkycore_checksum_func_session_exists(
+): Short
+fun uniffi_pubkycore_checksum_func_session_get_bytes(
+): Short
+fun uniffi_pubkycore_checksum_func_session_list(
+): Short
+fun uniffi_pubkycore_checksum_func_session_lock(
+): Short
+fun uniffi_pubkycore_checksum_func_session_put_bytes(
+): Short
+fun uniffi_pubkycore_checksum_func_session_stats(
+): Short
+fun uniffi_pubkycore_checksum_func_set_event_listener(
+): Short
+fun uniffi_pubkycore_checksum_func_sign_in(
+): Short
+fun uniffi_pubkycore_checksum_func_sign_in_grant(
+): Short
+fun uniffi_pubkycore_checksum_func_sign_in_grant_blocking(
+): Short
+fun uniffi_pubkycore_checksum_func_sign_out(
+): Short
+fun uniffi_pubkycore_checksum_func_sign_up(
+): Short
+fun uniffi_pubkycore_checksum_func_sign_up_grant(
+): Short
+fun uniffi_pubkycore_checksum_func_start_auth_flow(
+): Short
+fun uniffi_pubkycore_checksum_func_start_event_stream(
+): Short
+fun uniffi_pubkycore_checksum_func_start_grant_auth_flow(
+): Short
+fun uniffi_pubkycore_checksum_func_start_grant_auth_flow_handle(
+): Short
+fun uniffi_pubkycore_checksum_func_start_grant_auth_flow_with_config(
+): Short
+fun uniffi_pubkycore_checksum_func_stop_all_event_streams(
+): Short
+fun uniffi_pubkycore_checksum_func_stop_event_stream(
+): Short
+fun uniffi_pubkycore_checksum_func_switch_network(
+): Short
+fun uniffi_pubkycore_checksum_func_validate_mnemonic_phrase(
+): Short
+fun uniffi_pubkycore_checksum_func_verify_custom_grant_proof(
+): Short
+fun uniffi_pubkycore_checksum_method_pubkystoragelock_delete(
+): Short
+fun uniffi_pubkycore_checksum_method_pubkystoragelock_info(
+): Short
+fun uniffi_pubkycore_checksum_method_pubkystoragelock_put(
+): Short
+fun uniffi_pubkycore_checksum_method_pubkystoragelock_refresh(
+): Short
+fun uniffi_pubkycore_checksum_method_pubkystoragelock_unlock(
+): Short
+fun uniffi_pubkycore_checksum_method_eventlistener_on_event_occurred(
+): Short
+fun uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_event(
+): Short
+fun uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_error(
+): Short
+fun uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_complete(
+): Short
+fun ffi_pubkycore_uniffi_contract_version(
+): Int
+
+}
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
-
-internal interface _UniFFILib : Library {
+internal interface UniffiLib : Library {
     companion object {
-        internal val INSTANCE: _UniFFILib by lazy {
-            loadIndirect<_UniFFILib>(componentName = "pubkycore")
-            .also { lib: _UniFFILib ->
-                uniffiCheckContractApiVersion(lib)
-                uniffiCheckApiChecksums(lib)
-                FfiConverterTypeEventListener.register(lib)
-                FfiConverterTypePubkyEventStreamListener.register(lib)
+        internal val INSTANCE: UniffiLib by lazy {
+            val componentName = "pubkycore"
+            // For large crates we prevent `MethodTooLargeException` (see #2340)
+            // N.B. the name of the extension is very misleading, since it is 
+            // rather `InterfaceTooLargeException`, caused by too many methods 
+            // in the interface for large crates.
+            //
+            // By splitting the otherwise huge interface into two parts
+            // * UniffiLib (this)
+            // * IntegrityCheckingUniffiLib
+            // And all checksum methods are put into `IntegrityCheckingUniffiLib`
+            // we allow for ~2x as many methods in the UniffiLib interface.
+            // 
+            // Thus we first load the library with `loadIndirect` as `IntegrityCheckingUniffiLib`
+            // so that we can (optionally!) call `uniffiCheckApiChecksums`...
+            loadIndirect<IntegrityCheckingUniffiLib>(componentName)
+                .also { lib: IntegrityCheckingUniffiLib ->
+                    uniffiCheckContractApiVersion(lib)
+                    uniffiCheckApiChecksums(lib)
                 }
+            // ... and then we load the library as `UniffiLib`
+            // N.B. we cannot use `loadIndirect` once and then try to cast it to `UniffiLib`
+            // => results in `java.lang.ClassCastException: com.sun.proxy.$Proxy cannot be cast to ...`
+            // error. So we must call `loadIndirect` twice. For crates large enough
+            // to trigger this issue, the performance impact is negligible, running on
+            // a macOS M1 machine the `loadIndirect` call takes ~50ms.
+            val lib = loadIndirect<UniffiLib>(componentName)
+            // No need to check the contract version and checksums, since 
+            // we already did that with `IntegrityCheckingUniffiLib` above.
+            uniffiCallbackInterfaceEventListener.register(lib)
+            uniffiCallbackInterfacePubkyEventStreamListener.register(lib)
+            // Loading of library with integrity check done.
+            lib
+        }
+        
+        // The Cleaner for the whole library
+        internal val CLEANER: UniffiCleaner by lazy {
+            UniffiCleaner.create()
         }
     }
 
-    fun uniffi_pubkycore_fn_free_eventnotifier(`ptr`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_fn_free_pubkystoragelock(`ptr`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_fn_method_pubkystoragelock_delete(`ptr`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_fn_method_pubkystoragelock_info(`ptr`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_method_pubkystoragelock_put(`ptr`: Pointer,`content`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_fn_method_pubkystoragelock_refresh(`ptr`: Pointer,`timeoutSeconds`: Long,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_method_pubkystoragelock_unlock(`ptr`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_fn_init_callback_eventlistener(`callbackStub`: ForeignCallback,_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_fn_init_callback_pubkyeventstreamlistener(`callbackStub`: ForeignCallback,_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_fn_func_auth(`url`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_auth_with_capabilities(`url`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,`approvedCapabilities`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_await_auth_approval(_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_await_cookie_auth_approval(_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_await_grant_auth_approval(_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_await_grant_auth_flow(_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_await_grant_auth_flow_handle(`flowId`: RustBuffer.ByValue,`timeoutSecs`: Int,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_cancel_grant_auth_flow(_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_fn_func_cancel_grant_auth_flow_handle(`flowId`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_configure_client(`config`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_fn_func_configure_grant_auth_flows(`maxConcurrent`: Int,`ttlSecs`: Int,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_configure_max_body_bytes(`maxBytes`: Long,_uniffi_out_err: RustCallStatus, 
-    ): Long
-    fun uniffi_pubkycore_fn_func_configure_session_cache(`capacity`: Int,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_create_custom_grant_proof(`sessionSecret`: RustBuffer.ByValue,`dataJson`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_create_recovery_file(`secretKey`: RustBuffer.ByValue,`passphrase`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_create_tag_id(`uri`: RustBuffer.ByValue,`label`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_decrypt_recovery_file(`recoveryFile`: RustBuffer.ByValue,`passphrase`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_delete_file(`url`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_delete_with_session(`url`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_derive_grant_encryption_key(`sessionSecret`: RustBuffer.ByValue,`path`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_generate_mnemonic_phrase(_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_generate_mnemonic_phrase_and_keypair(_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_generate_secret_key(_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_get(`url`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_get_bytes(`url`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_get_homeserver(`pubky`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_get_public_key_from_secret_key(`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_get_signup_token(`homeserverPubky`: RustBuffer.ByValue,`adminPassword`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_grant_encryption_key_scopes(`sessionSecret`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_grant_signed_approval(`sessionSecret`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_init_logging(_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_fn_func_list(`url`: RustBuffer.ByValue,`cursor`: RustBuffer.ByValue,`reverse`: RustBuffer.ByValue,`limit`: RustBuffer.ByValue,`shallow`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_list_grants(`sessionSecret`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_mnemonic_phrase_to_keypair(`mnemonicPhrase`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_parse_auth_url(`url`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_parse_deep_link(`url`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_poll_grant_auth_flow(_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_poll_grant_auth_flow_handle(`flowId`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_public_exists(`address`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): Byte
-    fun uniffi_pubkycore_fn_func_public_get_bytes(`address`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_public_list(`address`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_public_stats(`address`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_publish(`recordName`: RustBuffer.ByValue,`recordContent`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_publish_https(`recordName`: RustBuffer.ByValue,`target`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_put(`url`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_put_bytes(`url`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_put_bytes_with_session(`url`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_put_with_session(`url`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_remove_event_listener(_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_fn_func_republish_homeserver(`secretKey`: RustBuffer.ByValue,`homeserver`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_resolve(`publicKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_resolve_https(`publicKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_restore_grant_auth_flow(`state`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_revalidate_session(`sessionSecret`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_revoke_grant(`sessionSecret`: RustBuffer.ByValue,`grantId`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_revoke_own_grant(`sessionSecret`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_save_grant_auth_flow(_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_session_delete(`pathOrAddress`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_fn_func_session_exists(`pathOrAddress`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): Byte
-    fun uniffi_pubkycore_fn_func_session_get_bytes(`pathOrAddress`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_session_list(`pathOrAddress`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_session_lock(`pathOrAddress`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,`timeoutSeconds`: Long,_uniffi_out_err: RustCallStatus, 
-    ): Pointer
-    fun uniffi_pubkycore_fn_func_session_put_bytes(`pathOrAddress`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_fn_func_session_stats(`pathOrAddress`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_set_event_listener(`listener`: Long,_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_fn_func_sign_in(`secretKey`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_sign_in_cookie(`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_sign_in_cookie_blocking(`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_sign_in_grant(`secretKey`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_sign_in_grant_blocking(`secretKey`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_sign_out(`sessionSecret`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_sign_up(`secretKey`: RustBuffer.ByValue,`homeserver`: RustBuffer.ByValue,`signupToken`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_sign_up_cookie(`secretKey`: RustBuffer.ByValue,`homeserver`: RustBuffer.ByValue,`signupToken`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_sign_up_grant(`secretKey`: RustBuffer.ByValue,`homeserver`: RustBuffer.ByValue,`signupToken`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_start_auth_flow(`capabilitiesStr`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_start_cookie_auth_flow(`capabilitiesStr`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_start_event_stream(`config`: RustBuffer.ByValue,`listener`: Long,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_start_grant_auth_flow(`capabilitiesStr`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_start_grant_auth_flow_handle(`capabilitiesStr`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,`relay`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_start_grant_auth_flow_with_config(`config`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_stop_all_event_streams(_uniffi_out_err: RustCallStatus, 
-    ): Long
-    fun uniffi_pubkycore_fn_func_stop_event_stream(`subscriptionId`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): Byte
-    fun uniffi_pubkycore_fn_func_switch_network(`useTestnet`: Byte,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_validate_mnemonic_phrase(`mnemonicPhrase`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_pubkycore_fn_func_verify_custom_grant_proof(`proof`: RustBuffer.ByValue,`clockSkewSeconds`: Long,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun ffi_pubkycore_rustbuffer_alloc(`size`: Int,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun ffi_pubkycore_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun ffi_pubkycore_rustbuffer_free(`buf`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun ffi_pubkycore_rustbuffer_reserve(`buf`: RustBuffer.ByValue,`additional`: Int,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun ffi_pubkycore_rust_future_continuation_callback_set(`callback`: UniFffiRustFutureContinuationCallbackType,
-    ): Unit
-    fun ffi_pubkycore_rust_future_poll_u8(`handle`: Pointer,`uniffiCallback`: USize,
-    ): Unit
-    fun ffi_pubkycore_rust_future_cancel_u8(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_free_u8(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_complete_u8(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Byte
-    fun ffi_pubkycore_rust_future_poll_i8(`handle`: Pointer,`uniffiCallback`: USize,
-    ): Unit
-    fun ffi_pubkycore_rust_future_cancel_i8(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_free_i8(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_complete_i8(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Byte
-    fun ffi_pubkycore_rust_future_poll_u16(`handle`: Pointer,`uniffiCallback`: USize,
-    ): Unit
-    fun ffi_pubkycore_rust_future_cancel_u16(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_free_u16(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_complete_u16(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Short
-    fun ffi_pubkycore_rust_future_poll_i16(`handle`: Pointer,`uniffiCallback`: USize,
-    ): Unit
-    fun ffi_pubkycore_rust_future_cancel_i16(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_free_i16(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_complete_i16(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Short
-    fun ffi_pubkycore_rust_future_poll_u32(`handle`: Pointer,`uniffiCallback`: USize,
-    ): Unit
-    fun ffi_pubkycore_rust_future_cancel_u32(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_free_u32(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_complete_u32(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Int
-    fun ffi_pubkycore_rust_future_poll_i32(`handle`: Pointer,`uniffiCallback`: USize,
-    ): Unit
-    fun ffi_pubkycore_rust_future_cancel_i32(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_free_i32(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_complete_i32(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Int
-    fun ffi_pubkycore_rust_future_poll_u64(`handle`: Pointer,`uniffiCallback`: USize,
-    ): Unit
-    fun ffi_pubkycore_rust_future_cancel_u64(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_free_u64(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_complete_u64(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Long
-    fun ffi_pubkycore_rust_future_poll_i64(`handle`: Pointer,`uniffiCallback`: USize,
-    ): Unit
-    fun ffi_pubkycore_rust_future_cancel_i64(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_free_i64(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_complete_i64(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Long
-    fun ffi_pubkycore_rust_future_poll_f32(`handle`: Pointer,`uniffiCallback`: USize,
-    ): Unit
-    fun ffi_pubkycore_rust_future_cancel_f32(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_free_f32(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_complete_f32(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Float
-    fun ffi_pubkycore_rust_future_poll_f64(`handle`: Pointer,`uniffiCallback`: USize,
-    ): Unit
-    fun ffi_pubkycore_rust_future_cancel_f64(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_free_f64(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_complete_f64(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Double
-    fun ffi_pubkycore_rust_future_poll_pointer(`handle`: Pointer,`uniffiCallback`: USize,
-    ): Unit
-    fun ffi_pubkycore_rust_future_cancel_pointer(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_free_pointer(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_complete_pointer(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Pointer
-    fun ffi_pubkycore_rust_future_poll_rust_buffer(`handle`: Pointer,`uniffiCallback`: USize,
-    ): Unit
-    fun ffi_pubkycore_rust_future_cancel_rust_buffer(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_free_rust_buffer(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_complete_rust_buffer(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): RustBuffer.ByValue
-    fun ffi_pubkycore_rust_future_poll_void(`handle`: Pointer,`uniffiCallback`: USize,
-    ): Unit
-    fun ffi_pubkycore_rust_future_cancel_void(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_free_void(`handle`: Pointer,
-    ): Unit
-    fun ffi_pubkycore_rust_future_complete_void(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
-    ): Unit
-    fun uniffi_pubkycore_checksum_func_auth(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_auth_with_capabilities(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_await_auth_approval(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_await_cookie_auth_approval(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_await_grant_auth_approval(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_await_grant_auth_flow(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_await_grant_auth_flow_handle(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_cancel_grant_auth_flow(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_cancel_grant_auth_flow_handle(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_configure_client(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_configure_grant_auth_flows(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_configure_max_body_bytes(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_configure_session_cache(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_create_custom_grant_proof(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_create_recovery_file(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_create_tag_id(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_decrypt_recovery_file(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_delete_file(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_delete_with_session(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_derive_grant_encryption_key(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_generate_mnemonic_phrase(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_generate_mnemonic_phrase_and_keypair(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_generate_secret_key(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_get(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_get_bytes(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_get_homeserver(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_get_public_key_from_secret_key(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_get_signup_token(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_grant_encryption_key_scopes(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_grant_signed_approval(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_init_logging(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_list(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_list_grants(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_mnemonic_phrase_to_keypair(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_parse_auth_url(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_parse_deep_link(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_poll_grant_auth_flow(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_poll_grant_auth_flow_handle(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_public_exists(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_public_get_bytes(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_public_list(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_public_stats(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_publish(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_publish_https(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_put(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_put_bytes(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_put_bytes_with_session(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_put_with_session(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_remove_event_listener(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_republish_homeserver(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_resolve(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_resolve_https(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_restore_grant_auth_flow(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_revalidate_session(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_revoke_grant(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_revoke_own_grant(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_save_grant_auth_flow(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_session_delete(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_session_exists(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_session_get_bytes(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_session_list(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_session_lock(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_session_put_bytes(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_session_stats(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_set_event_listener(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_sign_in(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_sign_in_cookie(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_sign_in_cookie_blocking(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_sign_in_grant(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_sign_in_grant_blocking(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_sign_out(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_sign_up(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_sign_up_cookie(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_sign_up_grant(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_start_auth_flow(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_start_cookie_auth_flow(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_start_event_stream(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_start_grant_auth_flow(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_start_grant_auth_flow_handle(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_start_grant_auth_flow_with_config(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_stop_all_event_streams(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_stop_event_stream(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_switch_network(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_validate_mnemonic_phrase(
-    ): Short
-    fun uniffi_pubkycore_checksum_func_verify_custom_grant_proof(
-    ): Short
-    fun uniffi_pubkycore_checksum_method_pubkystoragelock_delete(
-    ): Short
-    fun uniffi_pubkycore_checksum_method_pubkystoragelock_info(
-    ): Short
-    fun uniffi_pubkycore_checksum_method_pubkystoragelock_put(
-    ): Short
-    fun uniffi_pubkycore_checksum_method_pubkystoragelock_refresh(
-    ): Short
-    fun uniffi_pubkycore_checksum_method_pubkystoragelock_unlock(
-    ): Short
-    fun uniffi_pubkycore_checksum_method_eventlistener_on_event_occurred(
-    ): Short
-    fun uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_event(
-    ): Short
-    fun uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_error(
-    ): Short
-    fun uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_complete(
-    ): Short
-    fun ffi_pubkycore_uniffi_contract_version(
-    ): Int
-    
+    // FFI functions
+    fun uniffi_pubkycore_fn_clone_eventnotifier(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_pubkycore_fn_free_eventnotifier(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_pubkycore_fn_clone_pubkystoragelock(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_pubkycore_fn_free_pubkystoragelock(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_pubkycore_fn_method_pubkystoragelock_delete(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_pubkycore_fn_method_pubkystoragelock_info(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_method_pubkystoragelock_put(`ptr`: Pointer,`content`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_pubkycore_fn_method_pubkystoragelock_refresh(`ptr`: Pointer,`timeoutSeconds`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_method_pubkystoragelock_unlock(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_pubkycore_fn_init_callback_vtable_eventlistener(`vtable`: UniffiVTableCallbackInterfaceEventListener,
+): Unit
+fun uniffi_pubkycore_fn_init_callback_vtable_pubkyeventstreamlistener(`vtable`: UniffiVTableCallbackInterfacePubkyEventStreamListener,
+): Unit
+fun uniffi_pubkycore_fn_func_auth(`url`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_auth_with_capabilities(`url`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,`approvedCapabilities`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_await_auth_approval(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_await_grant_auth_approval(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_await_grant_auth_flow(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_await_grant_auth_flow_handle(`flowId`: RustBuffer.ByValue,`timeoutSecs`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_cancel_grant_auth_flow(uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_pubkycore_fn_func_cancel_grant_auth_flow_handle(`flowId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_configure_client(`config`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_pubkycore_fn_func_configure_grant_auth_flows(`maxConcurrent`: Int,`ttlSecs`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_configure_max_body_bytes(`maxBytes`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+fun uniffi_pubkycore_fn_func_configure_session_cache(`capacity`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_create_custom_grant_proof(`sessionSecret`: RustBuffer.ByValue,`dataJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_create_recovery_file(`secretKey`: RustBuffer.ByValue,`passphrase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_create_tag_id(`uri`: RustBuffer.ByValue,`label`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_decrypt_recovery_file(`recoveryFile`: RustBuffer.ByValue,`passphrase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_delete_file(`url`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_delete_with_session(`url`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_derive_grant_encryption_key(`sessionSecret`: RustBuffer.ByValue,`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_generate_mnemonic_phrase(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_generate_mnemonic_phrase_and_keypair(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_generate_secret_key(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_get(`url`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_get_bytes(`url`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_get_homeserver(`pubky`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_get_public_key_from_secret_key(`secretKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_get_signup_token(`homeserverPubky`: RustBuffer.ByValue,`adminPassword`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_grant_delegation_support(`userPublicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_grant_encryption_key_scopes(`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_grant_signed_approval(`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_init_logging(uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_pubkycore_fn_func_list(`url`: RustBuffer.ByValue,`cursor`: RustBuffer.ByValue,`reverse`: RustBuffer.ByValue,`limit`: RustBuffer.ByValue,`shallow`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_list_grants(`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_mnemonic_phrase_to_keypair(`mnemonicPhrase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_parse_auth_url(`url`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_parse_deep_link(`url`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_poll_grant_auth_flow(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_poll_grant_auth_flow_handle(`flowId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_public_exists(`address`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_pubkycore_fn_func_public_get_bytes(`address`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_public_list(`address`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_public_stats(`address`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_publish(`recordName`: RustBuffer.ByValue,`recordContent`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_publish_https(`recordName`: RustBuffer.ByValue,`target`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_put(`url`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_put_bytes(`url`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_put_bytes_with_session(`url`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_put_with_session(`url`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_remove_event_listener(uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_pubkycore_fn_func_republish_homeserver(`secretKey`: RustBuffer.ByValue,`homeserver`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_resolve(`publicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_resolve_https(`publicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_restore_grant_auth_flow(`state`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_revalidate_session(`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_revoke_grant(`sessionSecret`: RustBuffer.ByValue,`grantId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_revoke_own_grant(`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_save_grant_auth_flow(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_session_account(`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_session_delete(`pathOrAddress`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_pubkycore_fn_func_session_exists(`pathOrAddress`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_pubkycore_fn_func_session_get_bytes(`pathOrAddress`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_session_list(`pathOrAddress`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_session_lock(`pathOrAddress`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,`timeoutSeconds`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_pubkycore_fn_func_session_put_bytes(`pathOrAddress`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_pubkycore_fn_func_session_stats(`pathOrAddress`: RustBuffer.ByValue,`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_set_event_listener(`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_pubkycore_fn_func_sign_in(`secretKey`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_sign_in_grant(`secretKey`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_sign_in_grant_blocking(`secretKey`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_sign_out(`sessionSecret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_sign_up(`secretKey`: RustBuffer.ByValue,`homeserver`: RustBuffer.ByValue,`signupToken`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_sign_up_grant(`secretKey`: RustBuffer.ByValue,`homeserver`: RustBuffer.ByValue,`signupToken`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_start_auth_flow(`capabilitiesStr`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_start_event_stream(`config`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_start_grant_auth_flow(`capabilitiesStr`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_start_grant_auth_flow_handle(`capabilitiesStr`: RustBuffer.ByValue,`clientId`: RustBuffer.ByValue,`relay`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_start_grant_auth_flow_with_config(`config`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_stop_all_event_streams(uniffi_out_err: UniffiRustCallStatus, 
+): Long
+fun uniffi_pubkycore_fn_func_stop_event_stream(`subscriptionId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_pubkycore_fn_func_switch_network(`useTestnet`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_validate_mnemonic_phrase(`mnemonicPhrase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pubkycore_fn_func_verify_custom_grant_proof(`proof`: RustBuffer.ByValue,`clockSkewSeconds`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun ffi_pubkycore_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun ffi_pubkycore_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun ffi_pubkycore_rustbuffer_free(`buf`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun ffi_pubkycore_rustbuffer_reserve(`buf`: RustBuffer.ByValue,`additional`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun ffi_pubkycore_rust_future_poll_u8(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_cancel_u8(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_free_u8(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_complete_u8(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun ffi_pubkycore_rust_future_poll_i8(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_cancel_i8(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_free_i8(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_complete_i8(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun ffi_pubkycore_rust_future_poll_u16(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_cancel_u16(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_free_u16(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_complete_u16(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Short
+fun ffi_pubkycore_rust_future_poll_i16(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_cancel_i16(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_free_i16(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_complete_i16(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Short
+fun ffi_pubkycore_rust_future_poll_u32(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_cancel_u32(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_free_u32(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_complete_u32(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+fun ffi_pubkycore_rust_future_poll_i32(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_cancel_i32(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_free_i32(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_complete_i32(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+fun ffi_pubkycore_rust_future_poll_u64(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_cancel_u64(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_free_u64(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_complete_u64(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+fun ffi_pubkycore_rust_future_poll_i64(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_cancel_i64(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_free_i64(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_complete_i64(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+fun ffi_pubkycore_rust_future_poll_f32(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_cancel_f32(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_free_f32(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_complete_f32(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Float
+fun ffi_pubkycore_rust_future_poll_f64(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_cancel_f64(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_free_f64(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_complete_f64(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Double
+fun ffi_pubkycore_rust_future_poll_pointer(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_cancel_pointer(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_free_pointer(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_complete_pointer(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun ffi_pubkycore_rust_future_poll_rust_buffer(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_cancel_rust_buffer(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_free_rust_buffer(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_complete_rust_buffer(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun ffi_pubkycore_rust_future_poll_void(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_cancel_void(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_free_void(`handle`: Long,
+): Unit
+fun ffi_pubkycore_rust_future_complete_void(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+
 }
 
-private fun uniffiCheckContractApiVersion(lib: _UniFFILib) {
+private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
     // Get the bindings contract version from our ComponentInterface
-    val bindings_contract_version = 24
+    val bindings_contract_version = 29
     // Get the scaffolding contract version by calling the into the dylib
     val scaffolding_contract_version = lib.ffi_pubkycore_uniffi_contract_version()
     if (bindings_contract_version != scaffolding_contract_version) {
         throw RuntimeException("UniFFI contract version mismatch: try cleaning and rebuilding your project")
     }
 }
-
 @Suppress("UNUSED_PARAMETER")
-private fun uniffiCheckApiChecksums(lib: _UniFFILib) {
-    if (lib.uniffi_pubkycore_checksum_func_auth() != 51826.toShort()) {
+private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if (lib.uniffi_pubkycore_checksum_func_auth() != 36598.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_auth_with_capabilities() != 62946.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_auth_with_capabilities() != 17088.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_await_auth_approval() != 56488.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_await_auth_approval() != 40720.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_await_cookie_auth_approval() != 44552.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_await_grant_auth_approval() != 56446.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_await_grant_auth_approval() != 15252.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_await_grant_auth_flow() != 22459.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_await_grant_auth_flow() != 25430.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_await_grant_auth_flow_handle() != 19850.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_await_grant_auth_flow_handle() != 43474.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_cancel_grant_auth_flow() != 46156.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_cancel_grant_auth_flow() != 21408.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_cancel_grant_auth_flow_handle() != 497.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_cancel_grant_auth_flow_handle() != 27553.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_configure_client() != 15379.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_configure_client() != 49656.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_configure_grant_auth_flows() != 11326.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_configure_grant_auth_flows() != 36358.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_configure_max_body_bytes() != 63673.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_configure_max_body_bytes() != 5303.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_configure_session_cache() != 10054.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_configure_session_cache() != 7117.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_create_custom_grant_proof() != 54066.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_create_custom_grant_proof() != 56343.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_create_recovery_file() != 13366.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_create_recovery_file() != 48846.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_create_tag_id() != 29895.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_create_tag_id() != 27393.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_decrypt_recovery_file() != 56578.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_decrypt_recovery_file() != 26407.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_delete_file() != 30815.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_delete_file() != 43485.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_delete_with_session() != 8170.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_delete_with_session() != 26332.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_derive_grant_encryption_key() != 46496.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_derive_grant_encryption_key() != 48351.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_generate_mnemonic_phrase() != 38398.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_generate_mnemonic_phrase() != 2358.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_generate_mnemonic_phrase_and_keypair() != 13119.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_generate_mnemonic_phrase_and_keypair() != 44395.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_generate_secret_key() != 63319.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_generate_secret_key() != 12800.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_get() != 12463.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_get() != 6591.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_get_bytes() != 6461.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_get_bytes() != 47939.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_get_homeserver() != 35947.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_get_homeserver() != 40658.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_get_public_key_from_secret_key() != 65274.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_get_public_key_from_secret_key() != 40316.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_get_signup_token() != 7931.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_get_signup_token() != 47927.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_grant_delegation_support() != 64963.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_grant_encryption_key_scopes() != 382.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_grant_encryption_key_scopes() != 41701.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_grant_signed_approval() != 2791.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_grant_signed_approval() != 15082.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_init_logging() != 21182.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_init_logging() != 8323.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_list() != 63419.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_list() != 50787.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_list_grants() != 59792.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_list_grants() != 61768.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_mnemonic_phrase_to_keypair() != 45784.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_mnemonic_phrase_to_keypair() != 59088.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_parse_auth_url() != 27379.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_parse_auth_url() != 47180.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_parse_deep_link() != 29971.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_parse_deep_link() != 33525.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_poll_grant_auth_flow() != 62466.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_poll_grant_auth_flow() != 37294.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_poll_grant_auth_flow_handle() != 25105.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_poll_grant_auth_flow_handle() != 34861.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_public_exists() != 55217.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_public_exists() != 25987.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_public_get_bytes() != 37051.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_public_get_bytes() != 9342.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_public_list() != 13947.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_public_list() != 50453.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_public_stats() != 55842.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_public_stats() != 2930.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_publish() != 48989.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_publish() != 60897.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_publish_https() != 5614.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_publish_https() != 43863.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_put() != 32173.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_put() != 38796.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_put_bytes() != 47888.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_put_bytes() != 1331.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_put_bytes_with_session() != 50346.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_put_bytes_with_session() != 2536.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_put_with_session() != 17390.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_put_with_session() != 37488.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_remove_event_listener() != 23534.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_remove_event_listener() != 3828.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_republish_homeserver() != 63919.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_republish_homeserver() != 20001.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_resolve() != 34317.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_resolve() != 873.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_resolve_https() != 17266.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_resolve_https() != 34852.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_restore_grant_auth_flow() != 41658.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_restore_grant_auth_flow() != 51482.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_revalidate_session() != 57726.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_revalidate_session() != 12593.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_revoke_grant() != 15677.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_revoke_grant() != 33178.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_revoke_own_grant() != 22919.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_revoke_own_grant() != 50234.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_save_grant_auth_flow() != 63609.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_save_grant_auth_flow() != 20366.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_session_delete() != 42303.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_session_account() != 52125.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_session_exists() != 49208.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_session_delete() != 57714.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_session_get_bytes() != 63122.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_session_exists() != 41107.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_session_list() != 37640.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_session_get_bytes() != 17097.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_session_lock() != 27857.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_session_list() != 36416.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_session_put_bytes() != 63275.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_session_lock() != 29152.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_session_stats() != 20269.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_session_put_bytes() != 31948.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_set_event_listener() != 60071.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_session_stats() != 30892.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_sign_in() != 23529.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_set_event_listener() != 18894.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_sign_in_cookie() != 28058.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_sign_in() != 59117.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_sign_in_cookie_blocking() != 31194.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_sign_in_grant() != 50004.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_sign_in_grant() != 49219.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_sign_in_grant_blocking() != 26488.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_sign_in_grant_blocking() != 6356.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_sign_out() != 9048.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_sign_out() != 27163.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_sign_up() != 32339.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_sign_up() != 6399.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_sign_up_grant() != 6557.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_sign_up_cookie() != 55185.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_start_auth_flow() != 48320.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_sign_up_grant() != 65298.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_start_event_stream() != 14681.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_start_auth_flow() != 45230.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_start_grant_auth_flow() != 9816.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_start_cookie_auth_flow() != 49536.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_start_grant_auth_flow_handle() != 57043.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_start_event_stream() != 33730.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_start_grant_auth_flow_with_config() != 60412.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_start_grant_auth_flow() != 48937.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_stop_all_event_streams() != 59758.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_start_grant_auth_flow_handle() != 53487.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_stop_event_stream() != 54551.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_start_grant_auth_flow_with_config() != 31556.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_switch_network() != 48346.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_stop_all_event_streams() != 58496.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_validate_mnemonic_phrase() != 9633.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_stop_event_stream() != 11015.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_verify_custom_grant_proof() != 56177.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_switch_network() != 64215.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_method_pubkystoragelock_delete() != 553.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_validate_mnemonic_phrase() != 30362.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_method_pubkystoragelock_info() != 997.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_func_verify_custom_grant_proof() != 15853.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_method_pubkystoragelock_put() != 7997.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_method_pubkystoragelock_delete() != 25786.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_method_pubkystoragelock_refresh() != 10911.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_method_pubkystoragelock_info() != 33361.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_method_pubkystoragelock_unlock() != 61370.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_method_pubkystoragelock_put() != 1671.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_method_eventlistener_on_event_occurred() != 24359.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_method_pubkystoragelock_refresh() != 5441.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_event() != 44415.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_method_pubkystoragelock_unlock() != 14327.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_error() != 61052.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_method_eventlistener_on_event_occurred() != 11531.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_complete() != 25369.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_event() != 590.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_error() != 13809.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_complete() != 17264.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
+}
+
+/**
+ * @suppress
+ */
+public fun uniffiEnsureInitialized() {
+    UniffiLib.INSTANCE
 }
 
 // Async support
@@ -1183,6 +1793,169 @@ private fun uniffiCheckApiChecksums(lib: _UniFFILib) {
 // Public interface members begin here.
 
 
+// Interface implemented by anything that can contain an object reference.
+//
+// Such types expose a `destroy()` method that must be called to cleanly
+// dispose of the contained objects. Failure to call this method may result
+// in memory leaks.
+//
+// The easiest way to ensure this method is called is to use the `.use`
+// helper method to execute a block and destroy the object at the end.
+interface Disposable {
+    fun destroy()
+    companion object {
+        fun destroy(vararg args: Any?) {
+            for (arg in args) {
+                when (arg) {
+                    is Disposable -> arg.destroy()
+                    is ArrayList<*> -> {
+                        for (idx in arg.indices) {
+                            val element = arg[idx]
+                            if (element is Disposable) {
+                                element.destroy()
+                            }
+                        }
+                    }
+                    is Map<*, *> -> {
+                        for (element in arg.values) {
+                            if (element is Disposable) {
+                                element.destroy()
+                            }
+                        }
+                    }
+                    is Iterable<*> -> {
+                        for (element in arg) {
+                            if (element is Disposable) {
+                                element.destroy()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * @suppress
+ */
+inline fun <T : Disposable?, R> T.use(block: (T) -> R) =
+    try {
+        block(this)
+    } finally {
+        try {
+            // N.B. our implementation is on the nullable type `Disposable?`.
+            this?.destroy()
+        } catch (e: Throwable) {
+            // swallow
+        }
+    }
+
+/** 
+ * Used to instantiate an interface without an actual pointer, for fakes in tests, mostly.
+ *
+ * @suppress
+ * */
+object NoPointer// Magic number for the Rust proxy to call using the same mechanism as every other method,
+// to free the callback once it's dropped by Rust.
+internal const val IDX_CALLBACK_FREE = 0
+// Callback return codes
+internal const val UNIFFI_CALLBACK_SUCCESS = 0
+internal const val UNIFFI_CALLBACK_ERROR = 1
+internal const val UNIFFI_CALLBACK_UNEXPECTED_ERROR = 2
+
+/**
+ * @suppress
+ */
+public abstract class FfiConverterCallbackInterface<CallbackInterface: Any>: FfiConverter<CallbackInterface, Long> {
+    internal val handleMap = UniffiHandleMap<CallbackInterface>()
+
+    internal fun drop(handle: Long) {
+        handleMap.remove(handle)
+    }
+
+    override fun lift(value: Long): CallbackInterface {
+        return handleMap.get(value)
+    }
+
+    override fun read(buf: ByteBuffer) = lift(buf.getLong())
+
+    override fun lower(value: CallbackInterface) = handleMap.insert(value)
+
+    override fun allocationSize(value: CallbackInterface) = 8UL
+
+    override fun write(value: CallbackInterface, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+/**
+ * The cleaner interface for Object finalization code to run.
+ * This is the entry point to any implementation that we're using.
+ *
+ * The cleaner registers objects and returns cleanables, so now we are
+ * defining a `UniffiCleaner` with a `UniffiClenaer.Cleanable` to abstract the
+ * different implmentations available at compile time.
+ *
+ * @suppress
+ */
+interface UniffiCleaner {
+    interface Cleanable {
+        fun clean()
+    }
+
+    fun register(value: Any, cleanUpTask: Runnable): UniffiCleaner.Cleanable
+
+    companion object
+}
+
+// The fallback Jna cleaner, which is available for both Android, and the JVM.
+private class UniffiJnaCleaner : UniffiCleaner {
+    private val cleaner = com.sun.jna.internal.Cleaner.getCleaner()
+
+    override fun register(value: Any, cleanUpTask: Runnable): UniffiCleaner.Cleanable =
+        UniffiJnaCleanable(cleaner.register(value, cleanUpTask))
+}
+
+private class UniffiJnaCleanable(
+    private val cleanable: com.sun.jna.internal.Cleaner.Cleanable,
+) : UniffiCleaner.Cleanable {
+    override fun clean() = cleanable.clean()
+}
+
+
+// We decide at uniffi binding generation time whether we were
+// using Android or not.
+// There are further runtime checks to chose the correct implementation
+// of the cleaner.
+private fun UniffiCleaner.Companion.create(): UniffiCleaner =
+    try {
+        // For safety's sake: if the library hasn't been run in android_cleaner = true
+        // mode, but is being run on Android, then we still need to think about
+        // Android API versions.
+        // So we check if java.lang.ref.Cleaner is there, and use that…
+        java.lang.Class.forName("java.lang.ref.Cleaner")
+        JavaLangRefCleaner()
+    } catch (e: ClassNotFoundException) {
+        // … otherwise, fallback to the JNA cleaner.
+        UniffiJnaCleaner()
+    }
+
+private class JavaLangRefCleaner : UniffiCleaner {
+    val cleaner = java.lang.ref.Cleaner.create()
+
+    override fun register(value: Any, cleanUpTask: Runnable): UniffiCleaner.Cleanable =
+        JavaLangRefCleanable(cleaner.register(value, cleanUpTask))
+}
+
+private class JavaLangRefCleanable(
+    val cleanable: java.lang.ref.Cleaner.Cleanable
+) : UniffiCleaner.Cleanable {
+    override fun clean() = cleanable.clean()
+}
+
+/**
+ * @suppress
+ */
 public object FfiConverterUShort: FfiConverter<UShort, Short> {
     override fun lift(value: Short): UShort {
         return value.toUShort()
@@ -1196,13 +1969,16 @@ public object FfiConverterUShort: FfiConverter<UShort, Short> {
         return value.toShort()
     }
 
-    override fun allocationSize(value: UShort) = 2
+    override fun allocationSize(value: UShort) = 2UL
 
     override fun write(value: UShort, buf: ByteBuffer) {
         buf.putShort(value.toShort())
     }
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterUInt: FfiConverter<UInt, Int> {
     override fun lift(value: Int): UInt {
         return value.toUInt()
@@ -1216,13 +1992,16 @@ public object FfiConverterUInt: FfiConverter<UInt, Int> {
         return value.toInt()
     }
 
-    override fun allocationSize(value: UInt) = 4
+    override fun allocationSize(value: UInt) = 4UL
 
     override fun write(value: UInt, buf: ByteBuffer) {
         buf.putInt(value.toInt())
     }
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterULong: FfiConverter<ULong, Long> {
     override fun lift(value: Long): ULong {
         return value.toULong()
@@ -1236,13 +2015,16 @@ public object FfiConverterULong: FfiConverter<ULong, Long> {
         return value.toLong()
     }
 
-    override fun allocationSize(value: ULong) = 8
+    override fun allocationSize(value: ULong) = 8UL
 
     override fun write(value: ULong, buf: ByteBuffer) {
         buf.putLong(value.toLong())
     }
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterBoolean: FfiConverter<Boolean, Byte> {
     override fun lift(value: Byte): Boolean {
         return value.toInt() != 0
@@ -1256,20 +2038,23 @@ public object FfiConverterBoolean: FfiConverter<Boolean, Byte> {
         return if (value) 1.toByte() else 0.toByte()
     }
 
-    override fun allocationSize(value: Boolean) = 1
+    override fun allocationSize(value: Boolean) = 1UL
 
     override fun write(value: Boolean, buf: ByteBuffer) {
         buf.put(lower(value))
     }
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
     // Note: we don't inherit from FfiConverterRustBuffer, because we use a
     // special encoding when lowering/lifting.  We can use `RustBuffer.len` to
     // store our length and avoid writing it out to the buffer.
     override fun lift(value: RustBuffer.ByValue): String {
         try {
-            val byteArr = ByteArray(value.len)
+            val byteArr = ByteArray(value.len.toInt())
             value.asByteBuffer()!!.get(byteArr)
             return byteArr.toString(Charsets.UTF_8)
         } finally {
@@ -1296,7 +2081,7 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
         val byteBuf = toUtf8(value)
         // Ideally we'd pass these bytes to `ffi_bytebuffer_from_bytes`, but doing so would require us
         // to copy them into a JNA `Memory`. So we might as well directly copy them into a `RustBuffer`.
-        val rbuf = RustBuffer.alloc(byteBuf.limit())
+        val rbuf = RustBuffer.alloc(byteBuf.limit().toULong())
         rbuf.asByteBuffer()!!.put(byteBuf)
         return rbuf
     }
@@ -1304,9 +2089,9 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
     // We aren't sure exactly how many bytes our string will be once it's UTF-8
     // encoded.  Allocate 3 bytes per UTF-16 code unit which will always be
     // enough.
-    override fun allocationSize(value: String): Int {
-        val sizeForLength = 4
-        val sizeForString = value.length * 3
+    override fun allocationSize(value: String): ULong {
+        val sizeForLength = 4UL
+        val sizeForString = value.length.toULong() * 3UL
         return sizeForLength + sizeForString
     }
 
@@ -1317,6 +2102,9 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
     }
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
     override fun read(buf: ByteBuffer): ByteArray {
         val len = buf.getInt()
@@ -1324,8 +2112,8 @@ public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
         buf.get(byteArr)
         return byteArr
     }
-    override fun allocationSize(value: ByteArray): Int {
-        return 4 + value.size
+    override fun allocationSize(value: ByteArray): ULong {
+        return 4UL + value.size.toULong()
     }
     override fun write(value: ByteArray, buf: ByteBuffer) {
         buf.putInt(value.size)
@@ -1334,57 +2122,28 @@ public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
 }
 
 
-// Interface implemented by anything that can contain an object reference.
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
 //
-// Such types expose a `destroy()` method that must be called to cleanly
-// dispose of the contained objects. Failure to call this method may result
-// in memory leaks.
-//
-// The easiest way to ensure this method is called is to use the `.use`
-// helper method to execute a block and destroy the object at the end.
-interface Disposable {
-    fun destroy()
-    companion object {
-        fun destroy(vararg args: Any?) {
-            args.filterIsInstance<Disposable>()
-                .forEach(Disposable::destroy)
-        }
-    }
-}
-
-inline fun <T : Disposable?, R> T.use(block: (T) -> R) =
-    try {
-        block(this)
-    } finally {
-        try {
-            // N.B. our implementation is on the nullable type `Disposable?`.
-            this?.destroy()
-        } catch (e: Throwable) {
-            // swallow
-        }
-    }
-
-// The base class for all UniFFI Object types.
-//
-// This class provides core operations for working with the Rust `Arc<T>` pointer to
-// the live Rust struct on the other side of the FFI.
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
 //
 // There's some subtlety here, because we have to be careful not to operate on a Rust
 // struct after it has been dropped, and because we must expose a public API for freeing
-// the Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
 //
-//   * Each `FFIObject` instance holds an opaque pointer to the underlying Rust struct.
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
 //     Method calls need to read this pointer from the object's state and pass it in to
 //     the Rust FFI.
 //
-//   * When an `FFIObject` is no longer needed, its pointer should be passed to a
+//   * When an instance is no longer needed, its pointer should be passed to a
 //     special destructor function provided by the Rust FFI, which will drop the
 //     underlying Rust struct.
 //
-//   * Given an `FFIObject` instance, calling code is expected to call the special
+//   * Given an instance, calling code is expected to call the special
 //     `destroy` method in order to free it after use, either by calling it explicitly
-//     or by using a higher-level helper like the `use` method. Failing to do so will
-//     leak the underlying Rust struct.
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
 //
 //   * We can't assume that calling code will do the right thing, and must be prepared
 //     to handle Kotlin method calls executing concurrently with or even after a call to
@@ -1393,6 +2152,14 @@ inline fun <T : Disposable?, R> T.use(block: (T) -> R) =
 //   * We must never allow Rust code to operate on the underlying Rust struct after
 //     the destructor has been called, and must never call the destructor more than once.
 //     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
 //
 // If we try to implement this with mutual exclusion on access to the pointer, there is the
 // possibility of a race between a method call and a concurrent call to `destroy`:
@@ -1409,7 +2176,7 @@ inline fun <T : Disposable?, R> T.use(block: (T) -> R) =
 // generate methods with any hidden blocking semantics, and a `destroy` method that might
 // block if called incorrectly seems to meet that bar.
 //
-// So, we achieve our goals by giving each `FFIObject` an associated `AtomicLong` counter to track
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
 // the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
 // has been called. These are updated according to the following rules:
 //
@@ -1435,26 +2202,53 @@ inline fun <T : Disposable?, R> T.use(block: (T) -> R) =
 // called *and* all in-flight method calls have completed, avoiding violating any of the expectations
 // of the underlying Rust code.
 //
-// In the future we may be able to replace some of this with automatic finalization logic, such as using
-// the new "Cleaner" functionaility in Java 9. The above scheme has been designed to work even if `destroy` is
-// invoked by garbage-collection machinery rather than by calling code (which by the way, it's apparently also
-// possible for the JVM to finalize an object while there is an in-flight call to one of its methods [1],
-// so there would still be some complexity here).
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
 //
-// Sigh...all of this for want of a robust finalization mechanism.
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
 //
 // [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
 //
-abstract class FFIObject(
-    protected val pointer: Pointer
-): Disposable, AutoCloseable {
+
+
+public interface EventNotifierInterface {
+    
+    companion object
+}
+
+open class EventNotifier: Disposable, AutoCloseable, EventNotifierInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
 
     private val wasDestroyed = AtomicBoolean(false)
     private val callCounter = AtomicLong(1)
-
-    open protected fun freeRustArcPtr() {
-        // To be overridden in subclasses.
-    }
 
     override fun destroy() {
         // Only allow a single call to this method.
@@ -1462,7 +2256,7 @@ abstract class FFIObject(
         if (this.wasDestroyed.compareAndSet(false, true)) {
             // This decrement always matches the initial count of 1 given at creation time.
             if (this.callCounter.decrementAndGet() == 0L) {
-                this.freeRustArcPtr()
+                cleanable.clean()
             }
         }
     }
@@ -1486,48 +2280,49 @@ abstract class FFIObject(
         } while (! this.callCounter.compareAndSet(c, c + 1L))
         // Now we can safely do the method call without the pointer being freed concurrently.
         try {
-            return block(this.pointer)
+            return block(this.uniffiClonePointer())
         } finally {
             // This decrement always matches the increment we performed above.
             if (this.callCounter.decrementAndGet() == 0L) {
-                this.freeRustArcPtr()
+                cleanable.clean()
             }
         }
     }
-}
 
-public interface EventNotifierInterface {
-    
-    companion object
-}
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_pubkycore_fn_free_eventnotifier(ptr, status)
+                }
+            }
+        }
+    }
 
-class EventNotifier(
-    pointer: Pointer
-) : FFIObject(pointer), EventNotifierInterface {
-
-    /**
-     * Disconnect the object from the underlying Rust object.
-     *
-     * It can be called more than once, but once called, interacting with the object
-     * causes an `IllegalStateException`.
-     *
-     * Clients **must** call this method once done with the object, or cause a memory leak.
-     */
-    override protected fun freeRustArcPtr() {
-        rustCall() { status ->
-            _UniFFILib.INSTANCE.uniffi_pubkycore_fn_free_eventnotifier(this.pointer, status)
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_pubkycore_fn_clone_eventnotifier(pointer!!, status)
         }
     }
 
     
 
     
+    
     companion object
     
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterTypeEventNotifier: FfiConverter<EventNotifier, Pointer> {
-    override fun lower(value: EventNotifier): Pointer = value.callWithPointer { it }
+
+    override fun lower(value: EventNotifier): Pointer {
+        return value.callWithPointer { it }
+    }
 
     override fun lift(value: Pointer): EventNotifier {
         return EventNotifier(value)
@@ -1539,7 +2334,7 @@ public object FfiConverterTypeEventNotifier: FfiConverter<EventNotifier, Pointer
         return lift(Pointer(buf.getLong()))
     }
 
-    override fun allocationSize(value: EventNotifier) = 8
+    override fun allocationSize(value: EventNotifier) = 8UL
 
     override fun write(value: EventNotifier, buf: ByteBuffer) {
         // The Rust code always expects pointers written as 8 bytes,
@@ -1549,102 +2344,279 @@ public object FfiConverterTypeEventNotifier: FfiConverter<EventNotifier, Pointer
 }
 
 
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
 
 
 public interface PubkyStorageLockInterface {
-    @Throws(PubkyCoreException::class)
-    fun `delete`()@Throws(PubkyCoreException::class)
-    fun `info`(): StorageLockInfo@Throws(PubkyCoreException::class)
-    fun `put`(`content`: ByteArray)@Throws(PubkyCoreException::class)
-    fun `refresh`(`timeoutSeconds`: ULong): StorageLockInfo@Throws(PubkyCoreException::class)
+    
+    fun `delete`()
+    
+    fun `info`(): StorageLockInfo
+    
+    fun `put`(`content`: kotlin.ByteArray)
+    
+    fun `refresh`(`timeoutSeconds`: kotlin.ULong): StorageLockInfo
+    
     fun `unlock`()
+    
     companion object
 }
 
-class PubkyStorageLock(
-    pointer: Pointer
-) : FFIObject(pointer), PubkyStorageLockInterface {
+open class PubkyStorageLock: Disposable, AutoCloseable, PubkyStorageLockInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
 
     /**
-     * Disconnect the object from the underlying Rust object.
-     *
-     * It can be called more than once, but once called, interacting with the object
-     * causes an `IllegalStateException`.
-     *
-     * Clients **must** call this method once done with the object, or cause a memory leak.
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
      */
-    override protected fun freeRustArcPtr() {
-        rustCall() { status ->
-            _UniFFILib.INSTANCE.uniffi_pubkycore_fn_free_pubkystoragelock(this.pointer, status)
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_pubkycore_fn_free_pubkystoragelock(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_pubkycore_fn_clone_pubkystoragelock(pointer!!, status)
         }
     }
 
     
-    @Throws(PubkyCoreException::class)override fun `delete`() =
-        callWithPointer {
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_method_pubkystoragelock_delete(it,
-        
-        _status)
+    @Throws(PubkyCoreException::class)override fun `delete`()
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_method_pubkystoragelock_delete(
+        it, _status)
 }
-        }
-    
-    
-    
-    @Throws(PubkyCoreException::class)override fun `info`(): StorageLockInfo =
-        callWithPointer {
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_method_pubkystoragelock_info(it,
-        
-        _status)
-}
-        }.let {
-            FfiConverterTypeStorageLockInfo.lift(it)
-        }
-    
-    
-    @Throws(PubkyCoreException::class)override fun `put`(`content`: ByteArray) =
-        callWithPointer {
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_method_pubkystoragelock_put(it,
-        FfiConverterByteArray.lower(`content`),
-        _status)
-}
-        }
-    
-    
-    
-    @Throws(PubkyCoreException::class)override fun `refresh`(`timeoutSeconds`: ULong): StorageLockInfo =
-        callWithPointer {
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_method_pubkystoragelock_refresh(it,
-        FfiConverterULong.lower(`timeoutSeconds`),
-        _status)
-}
-        }.let {
-            FfiConverterTypeStorageLockInfo.lift(it)
-        }
-    
-    
-    @Throws(PubkyCoreException::class)override fun `unlock`() =
-        callWithPointer {
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_method_pubkystoragelock_unlock(it,
-        
-        _status)
-}
-        }
-    
+    }
     
     
 
+    
+    @Throws(PubkyCoreException::class)override fun `info`(): StorageLockInfo {
+            return FfiConverterTypeStorageLockInfo.lift(
+    callWithPointer {
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_method_pubkystoragelock_info(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(PubkyCoreException::class)override fun `put`(`content`: kotlin.ByteArray)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_method_pubkystoragelock_put(
+        it, FfiConverterByteArray.lower(`content`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(PubkyCoreException::class)override fun `refresh`(`timeoutSeconds`: kotlin.ULong): StorageLockInfo {
+            return FfiConverterTypeStorageLockInfo.lift(
+    callWithPointer {
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_method_pubkystoragelock_refresh(
+        it, FfiConverterULong.lower(`timeoutSeconds`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(PubkyCoreException::class)override fun `unlock`()
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_method_pubkystoragelock_unlock(
+        it, _status)
+}
+    }
+    
+    
+
+    
+
+    
     
     companion object
     
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterTypePubkyStorageLock: FfiConverter<PubkyStorageLock, Pointer> {
-    override fun lower(value: PubkyStorageLock): Pointer = value.callWithPointer { it }
+
+    override fun lower(value: PubkyStorageLock): Pointer {
+        return value.callWithPointer { it }
+    }
 
     override fun lift(value: Pointer): PubkyStorageLock {
         return PubkyStorageLock(value)
@@ -1656,7 +2628,7 @@ public object FfiConverterTypePubkyStorageLock: FfiConverter<PubkyStorageLock, P
         return lift(Pointer(buf.getLong()))
     }
 
-    override fun allocationSize(value: PubkyStorageLock) = 8
+    override fun allocationSize(value: PubkyStorageLock) = 8UL
 
     override fun write(value: PubkyStorageLock, buf: ByteBuffer) {
         // The Rust code always expects pointers written as 8 bytes,
@@ -1667,15 +2639,123 @@ public object FfiConverterTypePubkyStorageLock: FfiConverter<PubkyStorageLock, P
 
 
 
-
-data class Capability (
-    var `path`: String, 
-    var `permission`: String
+/**
+ * A user's account as the homeserver reports it from `GET /account`.
+ */
+data class AccountInfo (
+    /**
+     * The account's public key as bare z32.
+     */
+    var `pubky`: kotlin.String, 
+    /**
+     * When the user signed up, as an ISO 8601 date and time without a UTC
+     * offset, e.g. `2026-10-22T10:11:12.123456`.
+     */
+    var `createdAt`: kotlin.String, 
+    /**
+     * Disabled accounts can read and delete but not write.
+     */
+    var `disabled`: kotlin.Boolean, 
+    /**
+     * Bytes of storage currently used.
+     */
+    var `usedBytes`: kotlin.ULong, 
+    var `quota`: AccountQuota
 ) {
     
     companion object
 }
 
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountInfo: FfiConverterRustBuffer<AccountInfo> {
+    override fun read(buf: ByteBuffer): AccountInfo {
+        return AccountInfo(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterTypeAccountQuota.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AccountInfo) = (
+            FfiConverterString.allocationSize(value.`pubky`) +
+            FfiConverterString.allocationSize(value.`createdAt`) +
+            FfiConverterBoolean.allocationSize(value.`disabled`) +
+            FfiConverterULong.allocationSize(value.`usedBytes`) +
+            FfiConverterTypeAccountQuota.allocationSize(value.`quota`)
+    )
+
+    override fun write(value: AccountInfo, buf: ByteBuffer) {
+            FfiConverterString.write(value.`pubky`, buf)
+            FfiConverterString.write(value.`createdAt`, buf)
+            FfiConverterBoolean.write(value.`disabled`, buf)
+            FfiConverterULong.write(value.`usedBytes`, buf)
+            FfiConverterTypeAccountQuota.write(value.`quota`, buf)
+    }
+}
+
+
+
+/**
+ * A user's quota, as it applies and as it was customised for them.
+ */
+data class AccountQuota (
+    /**
+     * Per-user overrides merged with the homeserver defaults. `storage_quota_mb`,
+     * `rate_read` and `rate_write` are always present. A burst is the user's
+     * burst, or else the homeserver's default burst while the matching rate
+     * also uses the homeserver default. `allowed_write_paths` appears only when
+     * set for the user.
+     */
+    var `effective`: QuotaLimits, 
+    /**
+     * Only the per-user overrides. An absent limit uses the homeserver default.
+     * A burst here means one was set for the user.
+     */
+    var `overrides`: QuotaLimits
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountQuota: FfiConverterRustBuffer<AccountQuota> {
+    override fun read(buf: ByteBuffer): AccountQuota {
+        return AccountQuota(
+            FfiConverterTypeQuotaLimits.read(buf),
+            FfiConverterTypeQuotaLimits.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AccountQuota) = (
+            FfiConverterTypeQuotaLimits.allocationSize(value.`effective`) +
+            FfiConverterTypeQuotaLimits.allocationSize(value.`overrides`)
+    )
+
+    override fun write(value: AccountQuota, buf: ByteBuffer) {
+            FfiConverterTypeQuotaLimits.write(value.`effective`, buf)
+            FfiConverterTypeQuotaLimits.write(value.`overrides`, buf)
+    }
+}
+
+
+
+data class Capability (
+    var `path`: kotlin.String, 
+    var `permission`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
 public object FfiConverterTypeCapability: FfiConverterRustBuffer<Capability> {
     override fun read(buf: ByteBuffer): Capability {
         return Capability(
@@ -1697,15 +2777,20 @@ public object FfiConverterTypeCapability: FfiConverterRustBuffer<Capability> {
 
 
 
-
+/**
+ * A root-signed Grant together with a custom proof signed by its client key.
+ */
 data class CustomGrantProof (
-    var `grant`: String, 
-    var `proof`: String
+    var `grant`: kotlin.String, 
+    var `proof`: kotlin.String
 ) {
     
     companion object
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterTypeCustomGrantProof: FfiConverterRustBuffer<CustomGrantProof> {
     override fun read(buf: ByteBuffer): CustomGrantProof {
         return CustomGrantProof(
@@ -1727,21 +2812,26 @@ public object FfiConverterTypeCustomGrantProof: FfiConverterRustBuffer<CustomGra
 
 
 
-
 data class EventStreamConfig (
     var `users`: List<EventStreamUser>, 
-    var `homeserver`: String?, 
-    var `paths`: List<String>, 
-    var `limit`: UShort?, 
-    var `maxEventBytes`: ULong?, 
-    var `live`: Boolean, 
-    var `reverse`: Boolean, 
-    var `sessionSecret`: String?
+    var `homeserver`: kotlin.String?, 
+    var `paths`: List<kotlin.String>, 
+    var `limit`: kotlin.UShort?, 
+    var `maxEventBytes`: kotlin.ULong?, 
+    var `live`: kotlin.Boolean, 
+    var `reverse`: kotlin.Boolean, 
+    /**
+     * Required for private `/priv/...` paths.
+     */
+    var `sessionSecret`: kotlin.String?
 ) {
     
     companion object
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterTypeEventStreamConfig: FfiConverterRustBuffer<EventStreamConfig> {
     override fun read(buf: ByteBuffer): EventStreamConfig {
         return EventStreamConfig(
@@ -1781,15 +2871,17 @@ public object FfiConverterTypeEventStreamConfig: FfiConverterRustBuffer<EventStr
 
 
 
-
 data class EventStreamUser (
-    var `publicKey`: String, 
-    var `cursor`: ULong?
+    var `publicKey`: kotlin.String, 
+    var `cursor`: kotlin.ULong?
 ) {
     
     companion object
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterTypeEventStreamUser: FfiConverterRustBuffer<EventStreamUser> {
     override fun read(buf: ByteBuffer): EventStreamUser {
         return EventStreamUser(
@@ -1811,25 +2903,42 @@ public object FfiConverterTypeEventStreamUser: FfiConverterRustBuffer<EventStrea
 
 
 
-
+/**
+ * Complete configuration for a local Grant authentication flow.
+ */
 data class GrantAuthFlowConfig (
-    var `capabilities`: String, 
-    var `clientId`: String, 
-    var `homeserver`: String?, 
-    var `signupToken`: String?, 
-    var `relay`: String?, 
-    var `clientSecret`: ByteArray?, 
-    var `clientKeySecret`: ByteArray?, 
+    var `capabilities`: kotlin.String, 
+    var `clientId`: kotlin.String, 
+    /**
+     * Presence selects a signup flow; absence selects signin.
+     */
+    var `homeserver`: kotlin.String?, 
+    var `signupToken`: kotlin.String?, 
+    var `relay`: kotlin.String?, 
+    /**
+     * Exactly 32 bytes. A random relay secret is used when omitted.
+     */
+    var `clientSecret`: kotlin.ByteArray?, 
+    /**
+     * Exactly 32 bytes. A random proof-of-possession key is used when omitted.
+     */
+    var `clientKeySecret`: kotlin.ByteArray?, 
+    /**
+     * Approval payload format. Omitted keeps the legacy bare-grant flow.
+     */
     var `approvalFormat`: GrantApprovalMode?, 
-    var `xSource`: String?, 
-    var `xSuccess`: String?, 
-    var `xError`: String?, 
-    var `xCancel`: String?
+    var `xSource`: kotlin.String?, 
+    var `xSuccess`: kotlin.String?, 
+    var `xError`: kotlin.String?, 
+    var `xCancel`: kotlin.String?
 ) {
     
     companion object
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterTypeGrantAuthFlowConfig: FfiConverterRustBuffer<GrantAuthFlowConfig> {
     override fun read(buf: ByteBuffer): GrantAuthFlowConfig {
         return GrantAuthFlowConfig(
@@ -1881,16 +2990,24 @@ public object FfiConverterTypeGrantAuthFlowConfig: FfiConverterRustBuffer<GrantA
 
 
 
-
+/**
+ * Sensitive, temporary state for resuming a pending local Grant flow.
+ */
 data class GrantAuthFlowStateRecord (
-    var `authorizationUrl`: String, 
-    var `clientKeySecret`: ByteArray, 
-    var `approvalKeySecret`: ByteArray?
+    var `authorizationUrl`: kotlin.String, 
+    var `clientKeySecret`: kotlin.ByteArray, 
+    /**
+     * Temporary HPKE recipient secret used by signed approval flows.
+     */
+    var `approvalKeySecret`: kotlin.ByteArray?
 ) {
     
     companion object
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterTypeGrantAuthFlowStateRecord: FfiConverterRustBuffer<GrantAuthFlowStateRecord> {
     override fun read(buf: ByteBuffer): GrantAuthFlowStateRecord {
         return GrantAuthFlowStateRecord(
@@ -1915,20 +3032,29 @@ public object FfiConverterTypeGrantAuthFlowStateRecord: FfiConverterRustBuffer<G
 
 
 
-
+/**
+ * Configuration used when rebuilding the process-wide Pubky client.
+ *
+ * All timeout values are milliseconds. `None` preserves Pubky's default for
+ * that setting. Reconfiguration affects subsequently created sessions and
+ * requests; sessions already restored by a call are not retained globally.
+ */
 data class PubkyClientConfig (
-    var `useTestnet`: Boolean, 
-    var `testnetHost`: String?, 
-    var `requestTimeoutMs`: ULong?, 
-    var `readTimeoutMs`: ULong?, 
-    var `poolMaxIdlePerHost`: ULong?, 
-    var `maxErrorBodyBytes`: ULong?, 
-    var `userAgentExtra`: String?
+    var `useTestnet`: kotlin.Boolean, 
+    var `testnetHost`: kotlin.String?, 
+    var `requestTimeoutMs`: kotlin.ULong?, 
+    var `readTimeoutMs`: kotlin.ULong?, 
+    var `poolMaxIdlePerHost`: kotlin.ULong?, 
+    var `maxErrorBodyBytes`: kotlin.ULong?, 
+    var `userAgentExtra`: kotlin.String?
 ) {
     
     companion object
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterTypePubkyClientConfig: FfiConverterRustBuffer<PubkyClientConfig> {
     override fun read(buf: ByteBuffer): PubkyClientConfig {
         return PubkyClientConfig(
@@ -1965,17 +3091,25 @@ public object FfiConverterTypePubkyClientConfig: FfiConverterRustBuffer<PubkyCli
 
 
 
-
 data class PubkyStorageEvent (
-    var `eventType`: String, 
-    var `resource`: String, 
-    var `cursor`: ULong, 
-    var `contentHash`: String?
+    /**
+     * `PUT` or `DEL`.
+     */
+    var `eventType`: kotlin.String, 
+    var `resource`: kotlin.String, 
+    var `cursor`: kotlin.ULong, 
+    /**
+     * Blake3 hash in hexadecimal for `PUT`; absent for `DEL`.
+     */
+    var `contentHash`: kotlin.String?
 ) {
     
     companion object
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterTypePubkyStorageEvent: FfiConverterRustBuffer<PubkyStorageEvent> {
     override fun read(buf: ByteBuffer): PubkyStorageEvent {
         return PubkyStorageEvent(
@@ -2003,17 +3137,89 @@ public object FfiConverterTypePubkyStorageEvent: FfiConverterRustBuffer<PubkySto
 
 
 
-
-data class StorageListOptions (
-    var `reverse`: Boolean, 
-    var `shallow`: Boolean, 
-    var `limit`: UShort?, 
-    var `cursor`: String?
+data class QuotaLimits (
+    var `storageQuotaMb`: StorageQuotaLimit?, 
+    /**
+     * Read bandwidth limit, e.g. `100mb/m`.
+     */
+    var `rateRead`: RateQuotaLimit?, 
+    /**
+     * Write bandwidth limit, e.g. `50mb/s`.
+     */
+    var `rateWrite`: RateQuotaLimit?, 
+    /**
+     * Read burst allowance, in the rate's unit. In `overrides`, present only
+     * when set for the user. In `effective`, the user's burst, or else the
+     * homeserver's default burst while `rate_read` uses the homeserver default.
+     * When absent from `effective`, the homeserver still applies its default
+     * burst if it has one, even to a per-user rate; otherwise the burst equals
+     * the rate.
+     */
+    var `rateReadBurst`: kotlin.UInt?, 
+    /**
+     * Write burst allowance, in the rate's unit, reported as for
+     * `rate_read_burst` with `rate_write`.
+     */
+    var `rateWriteBurst`: kotlin.UInt?, 
+    /**
+     * Path prefixes the user may write to. Absent means unrestricted; an empty
+     * list means read-only.
+     */
+    var `allowedWritePaths`: List<kotlin.String>?
 ) {
     
     companion object
 }
 
+/**
+ * @suppress
+ */
+public object FfiConverterTypeQuotaLimits: FfiConverterRustBuffer<QuotaLimits> {
+    override fun read(buf: ByteBuffer): QuotaLimits {
+        return QuotaLimits(
+            FfiConverterOptionalTypeStorageQuotaLimit.read(buf),
+            FfiConverterOptionalTypeRateQuotaLimit.read(buf),
+            FfiConverterOptionalTypeRateQuotaLimit.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+            FfiConverterOptionalSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: QuotaLimits) = (
+            FfiConverterOptionalTypeStorageQuotaLimit.allocationSize(value.`storageQuotaMb`) +
+            FfiConverterOptionalTypeRateQuotaLimit.allocationSize(value.`rateRead`) +
+            FfiConverterOptionalTypeRateQuotaLimit.allocationSize(value.`rateWrite`) +
+            FfiConverterOptionalUInt.allocationSize(value.`rateReadBurst`) +
+            FfiConverterOptionalUInt.allocationSize(value.`rateWriteBurst`) +
+            FfiConverterOptionalSequenceString.allocationSize(value.`allowedWritePaths`)
+    )
+
+    override fun write(value: QuotaLimits, buf: ByteBuffer) {
+            FfiConverterOptionalTypeStorageQuotaLimit.write(value.`storageQuotaMb`, buf)
+            FfiConverterOptionalTypeRateQuotaLimit.write(value.`rateRead`, buf)
+            FfiConverterOptionalTypeRateQuotaLimit.write(value.`rateWrite`, buf)
+            FfiConverterOptionalUInt.write(value.`rateReadBurst`, buf)
+            FfiConverterOptionalUInt.write(value.`rateWriteBurst`, buf)
+            FfiConverterOptionalSequenceString.write(value.`allowedWritePaths`, buf)
+    }
+}
+
+
+
+data class StorageListOptions (
+    var `reverse`: kotlin.Boolean, 
+    var `shallow`: kotlin.Boolean, 
+    var `limit`: kotlin.UShort?, 
+    var `cursor`: kotlin.String?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
 public object FfiConverterTypeStorageListOptions: FfiConverterRustBuffer<StorageListOptions> {
     override fun read(buf: ByteBuffer): StorageListOptions {
         return StorageListOptions(
@@ -2041,15 +3247,20 @@ public object FfiConverterTypeStorageListOptions: FfiConverterRustBuffer<Storage
 
 
 
-
 data class StorageListPage (
-    var `entries`: List<String>, 
-    var `nextCursor`: String?
+    var `entries`: List<kotlin.String>, 
+    /**
+     * Pass this value as `cursor` to retrieve the next page.
+     */
+    var `nextCursor`: kotlin.String?
 ) {
     
     companion object
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterTypeStorageListPage: FfiConverterRustBuffer<StorageListPage> {
     override fun read(buf: ByteBuffer): StorageListPage {
         return StorageListPage(
@@ -2071,16 +3282,18 @@ public object FfiConverterTypeStorageListPage: FfiConverterRustBuffer<StorageLis
 
 
 
-
 data class StorageLockInfo (
-    var `path`: String, 
-    var `token`: String, 
-    var `timeoutSeconds`: ULong
+    var `path`: kotlin.String, 
+    var `token`: kotlin.String, 
+    var `timeoutSeconds`: kotlin.ULong
 ) {
     
     companion object
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterTypeStorageLockInfo: FfiConverterRustBuffer<StorageLockInfo> {
     override fun read(buf: ByteBuffer): StorageLockInfo {
         return StorageLockInfo(
@@ -2105,17 +3318,22 @@ public object FfiConverterTypeStorageLockInfo: FfiConverterRustBuffer<StorageLoc
 
 
 
-
 data class StorageResourceStats (
-    var `contentLength`: ULong?, 
-    var `contentType`: String?, 
-    var `lastModifiedMs`: ULong?, 
-    var `etag`: String?
+    var `contentLength`: kotlin.ULong?, 
+    var `contentType`: kotlin.String?, 
+    /**
+     * Milliseconds since the Unix epoch.
+     */
+    var `lastModifiedMs`: kotlin.ULong?, 
+    var `etag`: kotlin.String?
 ) {
     
     companion object
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterTypeStorageResourceStats: FfiConverterRustBuffer<StorageResourceStats> {
     override fun read(buf: ByteBuffer): StorageResourceStats {
         return StorageResourceStats(
@@ -2143,23 +3361,28 @@ public object FfiConverterTypeStorageResourceStats: FfiConverterRustBuffer<Stora
 
 
 
-
+/**
+ * Claims returned after verifying a custom Grant proof offline.
+ */
 data class VerifiedCustomGrantProof (
-    var `identity`: String, 
-    var `clientId`: String, 
-    var `clientPublicKey`: String, 
-    var `grantId`: String, 
+    var `identity`: kotlin.String, 
+    var `clientId`: kotlin.String, 
+    var `clientPublicKey`: kotlin.String, 
+    var `grantId`: kotlin.String, 
     var `capabilities`: List<Capability>, 
-    var `grantIssuedAt`: ULong, 
-    var `grantExpiresAt`: ULong, 
-    var `proofIssuedAt`: ULong, 
-    var `nonce`: String, 
-    var `dataJson`: String
+    var `grantIssuedAt`: kotlin.ULong, 
+    var `grantExpiresAt`: kotlin.ULong, 
+    var `proofIssuedAt`: kotlin.ULong, 
+    var `nonce`: kotlin.String, 
+    var `dataJson`: kotlin.String
 ) {
     
     companion object
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterTypeVerifiedCustomGrantProof: FfiConverterRustBuffer<VerifiedCustomGrantProof> {
     override fun read(buf: ByteBuffer): VerifiedCustomGrantProof {
         return VerifiedCustomGrantProof(
@@ -2205,12 +3428,21 @@ public object FfiConverterTypeVerifiedCustomGrantProof: FfiConverterRustBuffer<V
 
 
 
+/**
+ * Grant approval payload format requested by an app.
+ */
 
 enum class GrantApprovalMode {
-    BARE_GRANT,SIGNED_APPROVAL_V1;
+    
+    BARE_GRANT,
+    SIGNED_APPROVAL_V1;
     companion object
 }
 
+
+/**
+ * @suppress
+ */
 public object FfiConverterTypeGrantApprovalMode: FfiConverterRustBuffer<GrantApprovalMode> {
     override fun read(buf: ByteBuffer) = try {
         GrantApprovalMode.values()[buf.getInt() - 1]
@@ -2218,7 +3450,7 @@ public object FfiConverterTypeGrantApprovalMode: FfiConverterRustBuffer<GrantApp
         throw RuntimeException("invalid enum value, something is very wrong!!", e)
     }
 
-    override fun allocationSize(value: GrantApprovalMode) = 4
+    override fun allocationSize(value: GrantApprovalMode) = 4UL
 
     override fun write(value: GrantApprovalMode, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
@@ -2231,83 +3463,139 @@ public object FfiConverterTypeGrantApprovalMode: FfiConverterRustBuffer<GrantApp
 
 
 
-sealed class PubkyCoreException: Exception() {
-    // Each variant is a nested class
+/**
+ * Structured errors for the additive typed binding APIs.
+ *
+ * Legacy functions keep returning `[error, data]` string vectors for backwards
+ * compatibility. New APIs return `Result<T, PubkyCoreError>` so native callers
+ * can branch on an error category and, for server errors, the HTTP status.
+ */
+sealed class PubkyCoreException: kotlin.Exception() {
     
+    /**
+     * The request failed before an HTTP status arrived. `kind` says how, as far
+     * as the transport can tell. A timeout or connection failure does not prove
+     * that a write was not stored.
+     */
     class Transport(
-        val `details`: String
+        
+        val `details`: kotlin.String, 
+        
+        val `kind`: TransportErrorKind
         ) : PubkyCoreException() {
         override val message
-            get() = "details=${ `details` }"
+            get() = "details=${ `details` }, kind=${ `kind` }"
     }
     
+    /**
+     * The server answered with a non-success HTTP status. `retry_after_secs`
+     * is the wait the server asked for in a `Retry-After` header, usually on a
+     * 429 or 503. The SDK never retries on its own.
+     */
     class Server(
-        val `status`: UShort, 
-        val `details`: String
+        
+        val `status`: kotlin.UShort, 
+        
+        val `details`: kotlin.String, 
+        
+        val `retryAfterSecs`: kotlin.ULong?
         ) : PubkyCoreException() {
         override val message
-            get() = "status=${ `status` }, details=${ `details` }"
+            get() = "status=${ `status` }, details=${ `details` }, retryAfterSecs=${ `retryAfterSecs` }"
     }
     
     class Validation(
-        val `details`: String
+        
+        val `details`: kotlin.String
         ) : PubkyCoreException() {
         override val message
             get() = "details=${ `details` }"
     }
     
     class DecodeJson(
-        val `details`: String
+        
+        val `details`: kotlin.String
         ) : PubkyCoreException() {
         override val message
             get() = "details=${ `details` }"
     }
     
     class Pkarr(
-        val `details`: String, 
-        val `retryable`: Boolean
+        
+        val `details`: kotlin.String, 
+        
+        val `retryable`: kotlin.Boolean
         ) : PubkyCoreException() {
         override val message
             get() = "details=${ `details` }, retryable=${ `retryable` }"
     }
     
     class Parse(
-        val `details`: String
+        
+        val `details`: kotlin.String
         ) : PubkyCoreException() {
         override val message
             get() = "details=${ `details` }"
     }
     
     class Authentication(
-        val `details`: String, 
-        val `expired`: Boolean
+        
+        val `details`: kotlin.String, 
+        
+        val `expired`: kotlin.Boolean
         ) : PubkyCoreException() {
         override val message
             get() = "details=${ `details` }, expired=${ `expired` }"
     }
     
     class Build(
-        val `details`: String
+        
+        val `details`: kotlin.String
         ) : PubkyCoreException() {
         override val message
             get() = "details=${ `details` }"
     }
     
     class State(
-        val `details`: String
+        
+        val `details`: kotlin.String
         ) : PubkyCoreException() {
         override val message
             get() = "details=${ `details` }"
     }
     
+    /**
+     * `status` is `None` when no response arrived, such as a transport failure.
+     */
+    class CredentialRefresh(
+        
+        val `status`: kotlin.UShort?
+        ) : PubkyCoreException() {
+        override val message
+            get() = "status=${ `status` }"
+    }
+    
+    class Oversized(
+        
+        val `limit`: kotlin.ULong, 
+        
+        val `details`: kotlin.String
+        ) : PubkyCoreException() {
+        override val message
+            get() = "limit=${ `limit` }, details=${ `details` }"
+    }
+    
 
-    companion object ErrorHandler : CallStatusErrorHandler<PubkyCoreException> {
+    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<PubkyCoreException> {
         override fun lift(error_buf: RustBuffer.ByValue): PubkyCoreException = FfiConverterTypePubkyCoreError.lift(error_buf)
     }
 
     
 }
 
+/**
+ * @suppress
+ */
 public object FfiConverterTypePubkyCoreError : FfiConverterRustBuffer<PubkyCoreException> {
     override fun read(buf: ByteBuffer): PubkyCoreException {
         
@@ -2315,10 +3603,12 @@ public object FfiConverterTypePubkyCoreError : FfiConverterRustBuffer<PubkyCoreE
         return when(buf.getInt()) {
             1 -> PubkyCoreException.Transport(
                 FfiConverterString.read(buf),
+                FfiConverterTypeTransportErrorKind.read(buf),
                 )
             2 -> PubkyCoreException.Server(
                 FfiConverterUShort.read(buf),
                 FfiConverterString.read(buf),
+                FfiConverterOptionalULong.read(buf),
                 )
             3 -> PubkyCoreException.Validation(
                 FfiConverterString.read(buf),
@@ -2343,58 +3633,78 @@ public object FfiConverterTypePubkyCoreError : FfiConverterRustBuffer<PubkyCoreE
             9 -> PubkyCoreException.State(
                 FfiConverterString.read(buf),
                 )
+            10 -> PubkyCoreException.CredentialRefresh(
+                FfiConverterOptionalUShort.read(buf),
+                )
+            11 -> PubkyCoreException.Oversized(
+                FfiConverterULong.read(buf),
+                FfiConverterString.read(buf),
+                )
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
     }
 
-    override fun allocationSize(value: PubkyCoreException): Int {
+    override fun allocationSize(value: PubkyCoreException): ULong {
         return when(value) {
             is PubkyCoreException.Transport -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
-                4
+                4UL
                 + FfiConverterString.allocationSize(value.`details`)
+                + FfiConverterTypeTransportErrorKind.allocationSize(value.`kind`)
             )
             is PubkyCoreException.Server -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
-                4
+                4UL
                 + FfiConverterUShort.allocationSize(value.`status`)
                 + FfiConverterString.allocationSize(value.`details`)
+                + FfiConverterOptionalULong.allocationSize(value.`retryAfterSecs`)
             )
             is PubkyCoreException.Validation -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
-                4
+                4UL
                 + FfiConverterString.allocationSize(value.`details`)
             )
             is PubkyCoreException.DecodeJson -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
-                4
+                4UL
                 + FfiConverterString.allocationSize(value.`details`)
             )
             is PubkyCoreException.Pkarr -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
-                4
+                4UL
                 + FfiConverterString.allocationSize(value.`details`)
                 + FfiConverterBoolean.allocationSize(value.`retryable`)
             )
             is PubkyCoreException.Parse -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
-                4
+                4UL
                 + FfiConverterString.allocationSize(value.`details`)
             )
             is PubkyCoreException.Authentication -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
-                4
+                4UL
                 + FfiConverterString.allocationSize(value.`details`)
                 + FfiConverterBoolean.allocationSize(value.`expired`)
             )
             is PubkyCoreException.Build -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
-                4
+                4UL
                 + FfiConverterString.allocationSize(value.`details`)
             )
             is PubkyCoreException.State -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
-                4
+                4UL
+                + FfiConverterString.allocationSize(value.`details`)
+            )
+            is PubkyCoreException.CredentialRefresh -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterOptionalUShort.allocationSize(value.`status`)
+            )
+            is PubkyCoreException.Oversized -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterULong.allocationSize(value.`limit`)
                 + FfiConverterString.allocationSize(value.`details`)
             )
         }
@@ -2405,12 +3715,14 @@ public object FfiConverterTypePubkyCoreError : FfiConverterRustBuffer<PubkyCoreE
             is PubkyCoreException.Transport -> {
                 buf.putInt(1)
                 FfiConverterString.write(value.`details`, buf)
+                FfiConverterTypeTransportErrorKind.write(value.`kind`, buf)
                 Unit
             }
             is PubkyCoreException.Server -> {
                 buf.putInt(2)
                 FfiConverterUShort.write(value.`status`, buf)
                 FfiConverterString.write(value.`details`, buf)
+                FfiConverterOptionalULong.write(value.`retryAfterSecs`, buf)
                 Unit
             }
             is PubkyCoreException.Validation -> {
@@ -2450,6 +3762,17 @@ public object FfiConverterTypePubkyCoreError : FfiConverterRustBuffer<PubkyCoreE
                 FfiConverterString.write(value.`details`, buf)
                 Unit
             }
+            is PubkyCoreException.CredentialRefresh -> {
+                buf.putInt(10)
+                FfiConverterOptionalUShort.write(value.`status`, buf)
+                Unit
+            }
+            is PubkyCoreException.Oversized -> {
+                buf.putInt(11)
+                FfiConverterULong.write(value.`limit`, buf)
+                FfiConverterString.write(value.`details`, buf)
+                Unit
+            }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
     }
 
@@ -2457,164 +3780,189 @@ public object FfiConverterTypePubkyCoreError : FfiConverterRustBuffer<PubkyCoreE
 
 
 
-
-internal typealias Handle = Long
-internal class ConcurrentHandleMap<T>(
-    private val leftMap: MutableMap<Handle, T> = mutableMapOf(),
-    private val rightMap: MutableMap<T, Handle> = mutableMapOf()
-) {
-    private val lock = java.util.concurrent.locks.ReentrantLock()
-    private val currentHandle = AtomicLong(0L)
-    private val stride = 1L
-
-    fun insert(obj: T): Handle =
-        lock.withLock {
-            rightMap[obj] ?:
-                currentHandle.getAndAdd(stride)
-                    .also { handle ->
-                        leftMap[handle] = obj
-                        rightMap[obj] = handle
-                    }
-            }
-
-    fun get(handle: Handle) = lock.withLock {
-        leftMap[handle]
+sealed class RateQuotaLimit {
+    
+    object Unlimited : RateQuotaLimit()
+    
+    
+    data class Rate(
+        val `value`: kotlin.String) : RateQuotaLimit() {
+        companion object
     }
+    
 
-    fun delete(handle: Handle) {
-        this.remove(handle)
-    }
-
-    fun remove(handle: Handle): T? =
-        lock.withLock {
-            leftMap.remove(handle)?.let { obj ->
-                rightMap.remove(obj)
-                obj
-            }
-        }
-}
-
-interface ForeignCallback : com.sun.jna.Callback {
-    public fun callback(handle: Handle, method: Int, argsData: Pointer, argsLen: Int, outBuf: RustBufferByReference): Int
-}
-
-// Magic number for the Rust proxy to call using the same mechanism as every other method,
-// to free the callback once it's dropped by Rust.
-internal const val IDX_CALLBACK_FREE = 0
-// Callback return codes
-internal const val UNIFFI_CALLBACK_SUCCESS = 0
-internal const val UNIFFI_CALLBACK_ERROR = 1
-internal const val UNIFFI_CALLBACK_UNEXPECTED_ERROR = 2
-
-public abstract class FfiConverterCallbackInterface<CallbackInterface>(
-    protected val foreignCallback: ForeignCallback
-): FfiConverter<CallbackInterface, Handle> {
-    private val handleMap = ConcurrentHandleMap<CallbackInterface>()
-
-    // Registers the foreign callback with the Rust side.
-    // This method is generated for each callback interface.
-    internal abstract fun register(lib: _UniFFILib)
-
-    fun drop(handle: Handle): RustBuffer.ByValue {
-        return handleMap.remove(handle).let { RustBuffer.ByValue() }
-    }
-
-    override fun lift(value: Handle): CallbackInterface {
-        return handleMap.get(value) ?: throw InternalException("No callback in handlemap; this is a Uniffi bug")
-    }
-
-    override fun read(buf: ByteBuffer) = lift(buf.getLong())
-
-    override fun lower(value: CallbackInterface) =
-        handleMap.insert(value).also {
-            assert(handleMap.get(it) === value) { "Handle map is not returning the object we just placed there. This is a bug in the HandleMap." }
-        }
-
-    override fun allocationSize(value: CallbackInterface) = 8
-
-    override fun write(value: CallbackInterface, buf: ByteBuffer) {
-        buf.putLong(lower(value))
-    }
-}
-
-// Declaration and FfiConverters for EventListener Callback Interface
-
-public interface EventListener {
-    fun `onEventOccurred`(`eventData`: String)
     
     companion object
 }
 
-// The ForeignCallback that is passed to Rust.
-internal class ForeignCallbackTypeEventListener : ForeignCallback {
-    @Suppress("TooGenericExceptionCaught")
-    override fun callback(handle: Handle, method: Int, argsData: Pointer, argsLen: Int, outBuf: RustBufferByReference): Int {
-        val cb = FfiConverterTypeEventListener.lift(handle)
-        return when (method) {
-            IDX_CALLBACK_FREE -> {
-                FfiConverterTypeEventListener.drop(handle)
-                // Successful return
-                // See docs of ForeignCallback in `uniffi_core/src/ffi/foreigncallbacks.rs`
-                UNIFFI_CALLBACK_SUCCESS
-            }
-            1 -> {
-                // Call the method, write to outBuf and return a status code
-                // See docs of ForeignCallback in `uniffi_core/src/ffi/foreigncallbacks.rs` for info
-                try {
-                    this.`invokeOnEventOccurred`(cb, argsData, argsLen, outBuf)
-                } catch (e: Throwable) {
-                    // Unexpected error
-                    try {
-                        // Try to serialize the error into a string
-                        outBuf.setValue(FfiConverterString.lower(e.toString()))
-                    } catch (e: Throwable) {
-                        // If that fails, then it's time to give up and just return
-                    }
-                    UNIFFI_CALLBACK_UNEXPECTED_ERROR
-                }
-            }
-            
-            else -> {
-                // An unexpected error happened.
-                // See docs of ForeignCallback in `uniffi_core/src/ffi/foreigncallbacks.rs`
-                try {
-                    // Try to serialize the error into a string
-                    outBuf.setValue(FfiConverterString.lower("Invalid Callback index"))
-                } catch (e: Throwable) {
-                    // If that fails, then it's time to give up and just return
-                }
-                UNIFFI_CALLBACK_UNEXPECTED_ERROR
-            }
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRateQuotaLimit : FfiConverterRustBuffer<RateQuotaLimit>{
+    override fun read(buf: ByteBuffer): RateQuotaLimit {
+        return when(buf.getInt()) {
+            1 -> RateQuotaLimit.Unlimited
+            2 -> RateQuotaLimit.Rate(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
         }
     }
 
-    
-    @Suppress("UNUSED_PARAMETER")
-    private fun `invokeOnEventOccurred`(kotlinCallbackInterface: EventListener, argsData: Pointer, argsLen: Int, outBuf: RustBufferByReference): Int {
-        val argsBuf = argsData.getByteBuffer(0, argsLen.toLong()).also {
-            it.order(ByteOrder.BIG_ENDIAN)
-        }
-        fun makeCall() : Int {
-            kotlinCallbackInterface.`onEventOccurred`(
-                FfiConverterString.read(argsBuf)
+    override fun allocationSize(value: RateQuotaLimit) = when(value) {
+        is RateQuotaLimit.Unlimited -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
             )
-            return UNIFFI_CALLBACK_SUCCESS
         }
-        fun makeCallAndHandleError() : Int = makeCall()
+        is RateQuotaLimit.Rate -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`value`)
+            )
+        }
+    }
 
-        return makeCallAndHandleError()
+    override fun write(value: RateQuotaLimit, buf: ByteBuffer) {
+        when(value) {
+            is RateQuotaLimit.Unlimited -> {
+                buf.putInt(1)
+                Unit
+            }
+            is RateQuotaLimit.Rate -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`value`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+sealed class StorageQuotaLimit {
+    
+    object Unlimited : StorageQuotaLimit()
+    
+    
+    data class Megabytes(
+        val `value`: kotlin.ULong) : StorageQuotaLimit() {
+        companion object
     }
     
+
+    
+    companion object
 }
 
-// The ffiConverter which transforms the Callbacks in to Handles to pass to Rust.
-public object FfiConverterTypeEventListener: FfiConverterCallbackInterface<EventListener>(
-    foreignCallback = ForeignCallbackTypeEventListener()
-) {
-    override fun register(lib: _UniFFILib) {
-        rustCall() { status ->
-            lib.uniffi_pubkycore_fn_init_callback_eventlistener(this.foreignCallback, status)
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStorageQuotaLimit : FfiConverterRustBuffer<StorageQuotaLimit>{
+    override fun read(buf: ByteBuffer): StorageQuotaLimit {
+        return when(buf.getInt()) {
+            1 -> StorageQuotaLimit.Unlimited
+            2 -> StorageQuotaLimit.Megabytes(
+                FfiConverterULong.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
         }
+    }
+
+    override fun allocationSize(value: StorageQuotaLimit) = when(value) {
+        is StorageQuotaLimit.Unlimited -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is StorageQuotaLimit.Megabytes -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterULong.allocationSize(value.`value`)
+            )
+        }
+    }
+
+    override fun write(value: StorageQuotaLimit, buf: ByteBuffer) {
+        when(value) {
+            is StorageQuotaLimit.Unlimited -> {
+                buf.putInt(1)
+                Unit
+            }
+            is StorageQuotaLimit.Megabytes -> {
+                buf.putInt(2)
+                FfiConverterULong.write(value.`value`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
+ * How a request failed before an HTTP status arrived.
+ */
+
+enum class TransportErrorKind {
+    
+    /**
+     * A deadline expired, including while reading the response body.
+     */
+    TIMEOUT,
+    /**
+     * The connection could not be established, including a TLS handshake that
+     * failed for a reason other than [`Self::TlsVerification`].
+     */
+    CONNECTION,
+    /**
+     * The server certificate was rejected. For a pkarr host, its key is not in
+     * the HTTPS records the client holds, which a stale cache after a key
+     * rotation can also cause. Retrying without resolving again rarely helps.
+     */
+    TLS_VERIFICATION,
+    /**
+     * Sending the request body failed.
+     */
+    BODY,
+    /**
+     * The response could not be decoded, including incomplete HTTP framing.
+     */
+    DECODE,
+    /**
+     * The request could not be built from its arguments.
+     */
+    INVALID_REQUEST,
+    /**
+     * The transport gave no more specific cause.
+     */
+    OTHER;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTransportErrorKind: FfiConverterRustBuffer<TransportErrorKind> {
+    override fun read(buf: ByteBuffer) = try {
+        TransportErrorKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: TransportErrorKind) = 4UL
+
+    override fun write(value: TransportErrorKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
     }
 }
 
@@ -2623,169 +3971,161 @@ public object FfiConverterTypeEventListener: FfiConverterCallbackInterface<Event
 
 
 
-// Declaration and FfiConverters for PubkyEventStreamListener Callback Interface
+
+public interface EventListener {
+    
+    fun `onEventOccurred`(`eventData`: kotlin.String)
+    
+    companion object
+}
+
+
+
+// Put the implementation in an object so we don't pollute the top-level namespace
+internal object uniffiCallbackInterfaceEventListener {
+    internal object `onEventOccurred`: UniffiCallbackInterfaceEventListenerMethod0 {
+        override fun callback(`uniffiHandle`: Long,`eventData`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeEventListener.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`onEventOccurred`(
+                    FfiConverterString.lift(`eventData`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+
+    internal object uniffiFree: UniffiCallbackInterfaceFree {
+        override fun callback(handle: Long) {
+            FfiConverterTypeEventListener.handleMap.remove(handle)
+        }
+    }
+
+    internal var vtable = UniffiVTableCallbackInterfaceEventListener.UniffiByValue(
+        `onEventOccurred`,
+        uniffiFree,
+    )
+
+    // Registers the foreign callback with the Rust side.
+    // This method is generated for each callback interface.
+    internal fun register(lib: UniffiLib) {
+        lib.uniffi_pubkycore_fn_init_callback_vtable_eventlistener(vtable)
+    }
+}
+
+/**
+ * The ffiConverter which transforms the Callbacks in to handles to pass to Rust.
+ *
+ * @suppress
+ */
+public object FfiConverterTypeEventListener: FfiConverterCallbackInterface<EventListener>()
+
+
+
+
 
 public interface PubkyEventStreamListener {
+    
     fun `onEvent`(`event`: PubkyStorageEvent)
-    fun `onError`(`message`: String)
+    
+    fun `onError`(`error`: PubkyCoreException)
+    
     fun `onComplete`()
     
     companion object
 }
 
-// The ForeignCallback that is passed to Rust.
-internal class ForeignCallbackTypePubkyEventStreamListener : ForeignCallback {
-    @Suppress("TooGenericExceptionCaught")
-    override fun callback(handle: Handle, method: Int, argsData: Pointer, argsLen: Int, outBuf: RustBufferByReference): Int {
-        val cb = FfiConverterTypePubkyEventStreamListener.lift(handle)
-        return when (method) {
-            IDX_CALLBACK_FREE -> {
-                FfiConverterTypePubkyEventStreamListener.drop(handle)
-                // Successful return
-                // See docs of ForeignCallback in `uniffi_core/src/ffi/foreigncallbacks.rs`
-                UNIFFI_CALLBACK_SUCCESS
+
+
+// Put the implementation in an object so we don't pollute the top-level namespace
+internal object uniffiCallbackInterfacePubkyEventStreamListener {
+    internal object `onEvent`: UniffiCallbackInterfacePubkyEventStreamListenerMethod0 {
+        override fun callback(`uniffiHandle`: Long,`event`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypePubkyEventStreamListener.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`onEvent`(
+                    FfiConverterTypePubkyStorageEvent.lift(`event`),
+                )
             }
-            1 -> {
-                // Call the method, write to outBuf and return a status code
-                // See docs of ForeignCallback in `uniffi_core/src/ffi/foreigncallbacks.rs` for info
-                try {
-                    this.`invokeOnEvent`(cb, argsData, argsLen, outBuf)
-                } catch (e: Throwable) {
-                    // Unexpected error
-                    try {
-                        // Try to serialize the error into a string
-                        outBuf.setValue(FfiConverterString.lower(e.toString()))
-                    } catch (e: Throwable) {
-                        // If that fails, then it's time to give up and just return
-                    }
-                    UNIFFI_CALLBACK_UNEXPECTED_ERROR
-                }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `onError`: UniffiCallbackInterfacePubkyEventStreamListenerMethod1 {
+        override fun callback(`uniffiHandle`: Long,`error`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypePubkyEventStreamListener.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`onError`(
+                    FfiConverterTypePubkyCoreError.lift(`error`),
+                )
             }
-            2 -> {
-                // Call the method, write to outBuf and return a status code
-                // See docs of ForeignCallback in `uniffi_core/src/ffi/foreigncallbacks.rs` for info
-                try {
-                    this.`invokeOnError`(cb, argsData, argsLen, outBuf)
-                } catch (e: Throwable) {
-                    // Unexpected error
-                    try {
-                        // Try to serialize the error into a string
-                        outBuf.setValue(FfiConverterString.lower(e.toString()))
-                    } catch (e: Throwable) {
-                        // If that fails, then it's time to give up and just return
-                    }
-                    UNIFFI_CALLBACK_UNEXPECTED_ERROR
-                }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `onComplete`: UniffiCallbackInterfacePubkyEventStreamListenerMethod2 {
+        override fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypePubkyEventStreamListener.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`onComplete`(
+                )
             }
-            3 -> {
-                // Call the method, write to outBuf and return a status code
-                // See docs of ForeignCallback in `uniffi_core/src/ffi/foreigncallbacks.rs` for info
-                try {
-                    this.`invokeOnComplete`(cb, argsData, argsLen, outBuf)
-                } catch (e: Throwable) {
-                    // Unexpected error
-                    try {
-                        // Try to serialize the error into a string
-                        outBuf.setValue(FfiConverterString.lower(e.toString()))
-                    } catch (e: Throwable) {
-                        // If that fails, then it's time to give up and just return
-                    }
-                    UNIFFI_CALLBACK_UNEXPECTED_ERROR
-                }
-            }
-            
-            else -> {
-                // An unexpected error happened.
-                // See docs of ForeignCallback in `uniffi_core/src/ffi/foreigncallbacks.rs`
-                try {
-                    // Try to serialize the error into a string
-                    outBuf.setValue(FfiConverterString.lower("Invalid Callback index"))
-                } catch (e: Throwable) {
-                    // If that fails, then it's time to give up and just return
-                }
-                UNIFFI_CALLBACK_UNEXPECTED_ERROR
-            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
 
-    
-    @Suppress("UNUSED_PARAMETER")
-    private fun `invokeOnEvent`(kotlinCallbackInterface: PubkyEventStreamListener, argsData: Pointer, argsLen: Int, outBuf: RustBufferByReference): Int {
-        val argsBuf = argsData.getByteBuffer(0, argsLen.toLong()).also {
-            it.order(ByteOrder.BIG_ENDIAN)
+    internal object uniffiFree: UniffiCallbackInterfaceFree {
+        override fun callback(handle: Long) {
+            FfiConverterTypePubkyEventStreamListener.handleMap.remove(handle)
         }
-        fun makeCall() : Int {
-            kotlinCallbackInterface.`onEvent`(
-                FfiConverterTypePubkyStorageEvent.read(argsBuf)
-            )
-            return UNIFFI_CALLBACK_SUCCESS
-        }
-        fun makeCallAndHandleError() : Int = makeCall()
-
-        return makeCallAndHandleError()
     }
-    
-    @Suppress("UNUSED_PARAMETER")
-    private fun `invokeOnError`(kotlinCallbackInterface: PubkyEventStreamListener, argsData: Pointer, argsLen: Int, outBuf: RustBufferByReference): Int {
-        val argsBuf = argsData.getByteBuffer(0, argsLen.toLong()).also {
-            it.order(ByteOrder.BIG_ENDIAN)
-        }
-        fun makeCall() : Int {
-            kotlinCallbackInterface.`onError`(
-                FfiConverterString.read(argsBuf)
-            )
-            return UNIFFI_CALLBACK_SUCCESS
-        }
-        fun makeCallAndHandleError() : Int = makeCall()
 
-        return makeCallAndHandleError()
-    }
-    
-    @Suppress("UNUSED_PARAMETER")
-    private fun `invokeOnComplete`(kotlinCallbackInterface: PubkyEventStreamListener, argsData: Pointer, argsLen: Int, outBuf: RustBufferByReference): Int {
-        fun makeCall() : Int {
-            kotlinCallbackInterface.`onComplete`(
-            )
-            return UNIFFI_CALLBACK_SUCCESS
-        }
-        fun makeCallAndHandleError() : Int = makeCall()
+    internal var vtable = UniffiVTableCallbackInterfacePubkyEventStreamListener.UniffiByValue(
+        `onEvent`,
+        `onError`,
+        `onComplete`,
+        uniffiFree,
+    )
 
-        return makeCallAndHandleError()
-    }
-    
-}
-
-// The ffiConverter which transforms the Callbacks in to Handles to pass to Rust.
-public object FfiConverterTypePubkyEventStreamListener: FfiConverterCallbackInterface<PubkyEventStreamListener>(
-    foreignCallback = ForeignCallbackTypePubkyEventStreamListener()
-) {
-    override fun register(lib: _UniFFILib) {
-        rustCall() { status ->
-            lib.uniffi_pubkycore_fn_init_callback_pubkyeventstreamlistener(this.foreignCallback, status)
-        }
+    // Registers the foreign callback with the Rust side.
+    // This method is generated for each callback interface.
+    internal fun register(lib: UniffiLib) {
+        lib.uniffi_pubkycore_fn_init_callback_vtable_pubkyeventstreamlistener(vtable)
     }
 }
 
+/**
+ * The ffiConverter which transforms the Callbacks in to handles to pass to Rust.
+ *
+ * @suppress
+ */
+public object FfiConverterTypePubkyEventStreamListener: FfiConverterCallbackInterface<PubkyEventStreamListener>()
 
 
 
-public object FfiConverterOptionalUShort: FfiConverterRustBuffer<UShort?> {
-    override fun read(buf: ByteBuffer): UShort? {
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalUShort: FfiConverterRustBuffer<kotlin.UShort?> {
+    override fun read(buf: ByteBuffer): kotlin.UShort? {
         if (buf.get().toInt() == 0) {
             return null
         }
         return FfiConverterUShort.read(buf)
     }
 
-    override fun allocationSize(value: UShort?): Int {
+    override fun allocationSize(value: kotlin.UShort?): ULong {
         if (value == null) {
-            return 1
+            return 1UL
         } else {
-            return 1 + FfiConverterUShort.allocationSize(value)
+            return 1UL + FfiConverterUShort.allocationSize(value)
         }
     }
 
-    override fun write(value: UShort?, buf: ByteBuffer) {
+    override fun write(value: kotlin.UShort?, buf: ByteBuffer) {
         if (value == null) {
             buf.put(0)
         } else {
@@ -2798,23 +4138,58 @@ public object FfiConverterOptionalUShort: FfiConverterRustBuffer<UShort?> {
 
 
 
-public object FfiConverterOptionalULong: FfiConverterRustBuffer<ULong?> {
-    override fun read(buf: ByteBuffer): ULong? {
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
+    override fun read(buf: ByteBuffer): kotlin.UInt? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterUInt.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.UInt?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterUInt.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.UInt?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterUInt.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalULong: FfiConverterRustBuffer<kotlin.ULong?> {
+    override fun read(buf: ByteBuffer): kotlin.ULong? {
         if (buf.get().toInt() == 0) {
             return null
         }
         return FfiConverterULong.read(buf)
     }
 
-    override fun allocationSize(value: ULong?): Int {
+    override fun allocationSize(value: kotlin.ULong?): ULong {
         if (value == null) {
-            return 1
+            return 1UL
         } else {
-            return 1 + FfiConverterULong.allocationSize(value)
+            return 1UL + FfiConverterULong.allocationSize(value)
         }
     }
 
-    override fun write(value: ULong?, buf: ByteBuffer) {
+    override fun write(value: kotlin.ULong?, buf: ByteBuffer) {
         if (value == null) {
             buf.put(0)
         } else {
@@ -2827,23 +4202,26 @@ public object FfiConverterOptionalULong: FfiConverterRustBuffer<ULong?> {
 
 
 
-public object FfiConverterOptionalBoolean: FfiConverterRustBuffer<Boolean?> {
-    override fun read(buf: ByteBuffer): Boolean? {
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalBoolean: FfiConverterRustBuffer<kotlin.Boolean?> {
+    override fun read(buf: ByteBuffer): kotlin.Boolean? {
         if (buf.get().toInt() == 0) {
             return null
         }
         return FfiConverterBoolean.read(buf)
     }
 
-    override fun allocationSize(value: Boolean?): Int {
+    override fun allocationSize(value: kotlin.Boolean?): ULong {
         if (value == null) {
-            return 1
+            return 1UL
         } else {
-            return 1 + FfiConverterBoolean.allocationSize(value)
+            return 1UL + FfiConverterBoolean.allocationSize(value)
         }
     }
 
-    override fun write(value: Boolean?, buf: ByteBuffer) {
+    override fun write(value: kotlin.Boolean?, buf: ByteBuffer) {
         if (value == null) {
             buf.put(0)
         } else {
@@ -2856,23 +4234,26 @@ public object FfiConverterOptionalBoolean: FfiConverterRustBuffer<Boolean?> {
 
 
 
-public object FfiConverterOptionalString: FfiConverterRustBuffer<String?> {
-    override fun read(buf: ByteBuffer): String? {
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?> {
+    override fun read(buf: ByteBuffer): kotlin.String? {
         if (buf.get().toInt() == 0) {
             return null
         }
         return FfiConverterString.read(buf)
     }
 
-    override fun allocationSize(value: String?): Int {
+    override fun allocationSize(value: kotlin.String?): ULong {
         if (value == null) {
-            return 1
+            return 1UL
         } else {
-            return 1 + FfiConverterString.allocationSize(value)
+            return 1UL + FfiConverterString.allocationSize(value)
         }
     }
 
-    override fun write(value: String?, buf: ByteBuffer) {
+    override fun write(value: kotlin.String?, buf: ByteBuffer) {
         if (value == null) {
             buf.put(0)
         } else {
@@ -2885,23 +4266,26 @@ public object FfiConverterOptionalString: FfiConverterRustBuffer<String?> {
 
 
 
-public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<ByteArray?> {
-    override fun read(buf: ByteBuffer): ByteArray? {
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteArray?> {
+    override fun read(buf: ByteBuffer): kotlin.ByteArray? {
         if (buf.get().toInt() == 0) {
             return null
         }
         return FfiConverterByteArray.read(buf)
     }
 
-    override fun allocationSize(value: ByteArray?): Int {
+    override fun allocationSize(value: kotlin.ByteArray?): ULong {
         if (value == null) {
-            return 1
+            return 1UL
         } else {
-            return 1 + FfiConverterByteArray.allocationSize(value)
+            return 1UL + FfiConverterByteArray.allocationSize(value)
         }
     }
 
-    override fun write(value: ByteArray?, buf: ByteBuffer) {
+    override fun write(value: kotlin.ByteArray?, buf: ByteBuffer) {
         if (value == null) {
             buf.put(0)
         } else {
@@ -2914,6 +4298,9 @@ public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<ByteArray?> 
 
 
 
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeStorageResourceStats: FfiConverterRustBuffer<StorageResourceStats?> {
     override fun read(buf: ByteBuffer): StorageResourceStats? {
         if (buf.get().toInt() == 0) {
@@ -2922,11 +4309,11 @@ public object FfiConverterOptionalTypeStorageResourceStats: FfiConverterRustBuff
         return FfiConverterTypeStorageResourceStats.read(buf)
     }
 
-    override fun allocationSize(value: StorageResourceStats?): Int {
+    override fun allocationSize(value: StorageResourceStats?): ULong {
         if (value == null) {
-            return 1
+            return 1UL
         } else {
-            return 1 + FfiConverterTypeStorageResourceStats.allocationSize(value)
+            return 1UL + FfiConverterTypeStorageResourceStats.allocationSize(value)
         }
     }
 
@@ -2943,6 +4330,9 @@ public object FfiConverterOptionalTypeStorageResourceStats: FfiConverterRustBuff
 
 
 
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeGrantApprovalMode: FfiConverterRustBuffer<GrantApprovalMode?> {
     override fun read(buf: ByteBuffer): GrantApprovalMode? {
         if (buf.get().toInt() == 0) {
@@ -2951,11 +4341,11 @@ public object FfiConverterOptionalTypeGrantApprovalMode: FfiConverterRustBuffer<
         return FfiConverterTypeGrantApprovalMode.read(buf)
     }
 
-    override fun allocationSize(value: GrantApprovalMode?): Int {
+    override fun allocationSize(value: GrantApprovalMode?): ULong {
         if (value == null) {
-            return 1
+            return 1UL
         } else {
-            return 1 + FfiConverterTypeGrantApprovalMode.allocationSize(value)
+            return 1UL + FfiConverterTypeGrantApprovalMode.allocationSize(value)
         }
     }
 
@@ -2972,23 +4362,90 @@ public object FfiConverterOptionalTypeGrantApprovalMode: FfiConverterRustBuffer<
 
 
 
-public object FfiConverterOptionalSequenceString: FfiConverterRustBuffer<List<String>?> {
-    override fun read(buf: ByteBuffer): List<String>? {
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeRateQuotaLimit: FfiConverterRustBuffer<RateQuotaLimit?> {
+    override fun read(buf: ByteBuffer): RateQuotaLimit? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeRateQuotaLimit.read(buf)
+    }
+
+    override fun allocationSize(value: RateQuotaLimit?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeRateQuotaLimit.allocationSize(value)
+        }
+    }
+
+    override fun write(value: RateQuotaLimit?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeRateQuotaLimit.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeStorageQuotaLimit: FfiConverterRustBuffer<StorageQuotaLimit?> {
+    override fun read(buf: ByteBuffer): StorageQuotaLimit? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeStorageQuotaLimit.read(buf)
+    }
+
+    override fun allocationSize(value: StorageQuotaLimit?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeStorageQuotaLimit.allocationSize(value)
+        }
+    }
+
+    override fun write(value: StorageQuotaLimit?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeStorageQuotaLimit.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalSequenceString: FfiConverterRustBuffer<List<kotlin.String>?> {
+    override fun read(buf: ByteBuffer): List<kotlin.String>? {
         if (buf.get().toInt() == 0) {
             return null
         }
         return FfiConverterSequenceString.read(buf)
     }
 
-    override fun allocationSize(value: List<String>?): Int {
+    override fun allocationSize(value: List<kotlin.String>?): ULong {
         if (value == null) {
-            return 1
+            return 1UL
         } else {
-            return 1 + FfiConverterSequenceString.allocationSize(value)
+            return 1UL + FfiConverterSequenceString.allocationSize(value)
         }
     }
 
-    override fun write(value: List<String>?, buf: ByteBuffer) {
+    override fun write(value: List<kotlin.String>?, buf: ByteBuffer) {
         if (value == null) {
             buf.put(0)
         } else {
@@ -3001,23 +4458,26 @@ public object FfiConverterOptionalSequenceString: FfiConverterRustBuffer<List<St
 
 
 
-public object FfiConverterSequenceString: FfiConverterRustBuffer<List<String>> {
-    override fun read(buf: ByteBuffer): List<String> {
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
+    override fun read(buf: ByteBuffer): List<kotlin.String> {
         val len = buf.getInt()
-        return List<String>(len) {
+        return List<kotlin.String>(len) {
             FfiConverterString.read(buf)
         }
     }
 
-    override fun allocationSize(value: List<String>): Int {
-        val sizeForLength = 4
+    override fun allocationSize(value: List<kotlin.String>): ULong {
+        val sizeForLength = 4UL
         val sizeForItems = value.map { FfiConverterString.allocationSize(it) }.sum()
         return sizeForLength + sizeForItems
     }
 
-    override fun write(value: List<String>, buf: ByteBuffer) {
+    override fun write(value: List<kotlin.String>, buf: ByteBuffer) {
         buf.putInt(value.size)
-        value.forEach {
+        value.iterator().forEach {
             FfiConverterString.write(it, buf)
         }
     }
@@ -3026,6 +4486,9 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<String>> {
 
 
 
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeCapability: FfiConverterRustBuffer<List<Capability>> {
     override fun read(buf: ByteBuffer): List<Capability> {
         val len = buf.getInt()
@@ -3034,15 +4497,15 @@ public object FfiConverterSequenceTypeCapability: FfiConverterRustBuffer<List<Ca
         }
     }
 
-    override fun allocationSize(value: List<Capability>): Int {
-        val sizeForLength = 4
+    override fun allocationSize(value: List<Capability>): ULong {
+        val sizeForLength = 4UL
         val sizeForItems = value.map { FfiConverterTypeCapability.allocationSize(it) }.sum()
         return sizeForLength + sizeForItems
     }
 
     override fun write(value: List<Capability>, buf: ByteBuffer) {
         buf.putInt(value.size)
-        value.forEach {
+        value.iterator().forEach {
             FfiConverterTypeCapability.write(it, buf)
         }
     }
@@ -3051,6 +4514,9 @@ public object FfiConverterSequenceTypeCapability: FfiConverterRustBuffer<List<Ca
 
 
 
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeEventStreamUser: FfiConverterRustBuffer<List<EventStreamUser>> {
     override fun read(buf: ByteBuffer): List<EventStreamUser> {
         val len = buf.getInt()
@@ -3059,722 +4525,893 @@ public object FfiConverterSequenceTypeEventStreamUser: FfiConverterRustBuffer<Li
         }
     }
 
-    override fun allocationSize(value: List<EventStreamUser>): Int {
-        val sizeForLength = 4
+    override fun allocationSize(value: List<EventStreamUser>): ULong {
+        val sizeForLength = 4UL
         val sizeForItems = value.map { FfiConverterTypeEventStreamUser.allocationSize(it) }.sum()
         return sizeForLength + sizeForItems
     }
 
     override fun write(value: List<EventStreamUser>, buf: ByteBuffer) {
         buf.putInt(value.size)
-        value.forEach {
+        value.iterator().forEach {
             FfiConverterTypeEventStreamUser.write(it, buf)
         }
     }
+} fun `auth`(`url`: kotlin.String, `secretKey`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_auth(
+        FfiConverterString.lower(`url`),FfiConverterString.lower(`secretKey`),_status)
 }
-
-fun `auth`(`url`: String, `secretKey`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_auth(FfiConverterString.lower(`url`),FfiConverterString.lower(`secretKey`),_status)
-})
-}
-
-
-fun `authWithCapabilities`(`url`: String, `secretKey`: String, `approvedCapabilities`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_auth_with_capabilities(FfiConverterString.lower(`url`),FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`approvedCapabilities`),_status)
-})
-}
-
-
-fun `awaitAuthApproval`(): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_await_auth_approval(_status)
-})
-}
-
-
-fun `awaitCookieAuthApproval`(): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_await_cookie_auth_approval(_status)
-})
-}
-
-
-fun `awaitGrantAuthApproval`(): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_await_grant_auth_approval(_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `awaitGrantAuthFlow`(): String {
-    return FfiConverterString.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_await_grant_auth_flow(_status)
-})
-}
-
-
-fun `awaitGrantAuthFlowHandle`(`flowId`: String, `timeoutSecs`: UInt): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_await_grant_auth_flow_handle(FfiConverterString.lower(`flowId`),FfiConverterUInt.lower(`timeoutSecs`),_status)
-})
-}
-
-
-fun `cancelGrantAuthFlow`() =
+    )
+    }
     
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_cancel_grant_auth_flow(_status)
+
+        /**
+         * Approve only the requested capabilities selected by the user.
+         *
+         * `approved_capabilities` uses Pubky's comma-separated `scope:actions`
+         * format. Parent grants require a nonempty selection of at most 4096 bytes.
+         */ fun `authWithCapabilities`(`url`: kotlin.String, `secretKey`: kotlin.String, `approvedCapabilities`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_auth_with_capabilities(
+        FfiConverterString.lower(`url`),FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`approvedCapabilities`),_status)
 }
-
-
-
-fun `cancelGrantAuthFlowHandle`(`flowId`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_cancel_grant_auth_flow_handle(FfiConverterString.lower(`flowId`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `configureClient`(`config`: PubkyClientConfig) =
+    )
+    }
     
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_configure_client(FfiConverterTypePubkyClientConfig.lower(`config`),_status)
+ fun `awaitAuthApproval`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_await_auth_approval(
+        _status)
 }
-
-
-
-fun `configureGrantAuthFlows`(`maxConcurrent`: UInt, `ttlSecs`: UInt): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_configure_grant_auth_flows(FfiConverterUInt.lower(`maxConcurrent`),FfiConverterUInt.lower(`ttlSecs`),_status)
-})
-}
-
-
-fun `configureMaxBodyBytes`(`maxBytes`: ULong): ULong {
-    return FfiConverterULong.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_configure_max_body_bytes(FfiConverterULong.lower(`maxBytes`),_status)
-})
-}
-
-
-fun `configureSessionCache`(`capacity`: UInt): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_configure_session_cache(FfiConverterUInt.lower(`capacity`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `createCustomGrantProof`(`sessionSecret`: String, `dataJson`: String): CustomGrantProof {
-    return FfiConverterTypeCustomGrantProof.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_create_custom_grant_proof(FfiConverterString.lower(`sessionSecret`),FfiConverterString.lower(`dataJson`),_status)
-})
-}
-
-
-fun `createRecoveryFile`(`secretKey`: String, `passphrase`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_create_recovery_file(FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`passphrase`),_status)
-})
-}
-
-
-fun `createTagId`(`uri`: String, `label`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_create_tag_id(FfiConverterString.lower(`uri`),FfiConverterString.lower(`label`),_status)
-})
-}
-
-
-fun `decryptRecoveryFile`(`recoveryFile`: String, `passphrase`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_decrypt_recovery_file(FfiConverterString.lower(`recoveryFile`),FfiConverterString.lower(`passphrase`),_status)
-})
-}
-
-
-fun `deleteFile`(`url`: String, `secretKey`: String, `clientId`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_delete_file(FfiConverterString.lower(`url`),FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`clientId`),_status)
-})
-}
-
-
-fun `deleteWithSession`(`url`: String, `sessionSecret`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_delete_with_session(FfiConverterString.lower(`url`),FfiConverterString.lower(`sessionSecret`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `deriveGrantEncryptionKey`(`sessionSecret`: String, `path`: String): ByteArray? {
-    return FfiConverterOptionalByteArray.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_derive_grant_encryption_key(FfiConverterString.lower(`sessionSecret`),FfiConverterString.lower(`path`),_status)
-})
-}
-
-
-fun `generateMnemonicPhrase`(): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_generate_mnemonic_phrase(_status)
-})
-}
-
-
-fun `generateMnemonicPhraseAndKeypair`(): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_generate_mnemonic_phrase_and_keypair(_status)
-})
-}
-
-
-fun `generateSecretKey`(): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_generate_secret_key(_status)
-})
-}
-
-
-fun `get`(`url`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_get(FfiConverterString.lower(`url`),_status)
-})
-}
-
-
-fun `getBytes`(`url`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_get_bytes(FfiConverterString.lower(`url`),_status)
-})
-}
-
-
-fun `getHomeserver`(`pubky`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_get_homeserver(FfiConverterString.lower(`pubky`),_status)
-})
-}
-
-
-fun `getPublicKeyFromSecretKey`(`secretKey`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_get_public_key_from_secret_key(FfiConverterString.lower(`secretKey`),_status)
-})
-}
-
-
-fun `getSignupToken`(`homeserverPubky`: String, `adminPassword`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_get_signup_token(FfiConverterString.lower(`homeserverPubky`),FfiConverterString.lower(`adminPassword`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `grantEncryptionKeyScopes`(`sessionSecret`: String): List<String>? {
-    return FfiConverterOptionalSequenceString.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_grant_encryption_key_scopes(FfiConverterString.lower(`sessionSecret`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `grantSignedApproval`(`sessionSecret`: String): String? {
-    return FfiConverterOptionalString.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_grant_signed_approval(FfiConverterString.lower(`sessionSecret`),_status)
-})
-}
-
-
-fun `initLogging`() =
+    )
+    }
     
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_init_logging(_status)
+ fun `awaitGrantAuthApproval`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_await_grant_auth_approval(
+        _status)
 }
-
-
-
-fun `list`(`url`: String, `cursor`: String?, `reverse`: Boolean?, `limit`: UShort?, `shallow`: Boolean?): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_list(FfiConverterString.lower(`url`),FfiConverterOptionalString.lower(`cursor`),FfiConverterOptionalBoolean.lower(`reverse`),FfiConverterOptionalUShort.lower(`limit`),FfiConverterOptionalBoolean.lower(`shallow`),_status)
-})
-}
-
-
-fun `listGrants`(`sessionSecret`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_list_grants(FfiConverterString.lower(`sessionSecret`),_status)
-})
-}
-
-
-fun `mnemonicPhraseToKeypair`(`mnemonicPhrase`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_mnemonic_phrase_to_keypair(FfiConverterString.lower(`mnemonicPhrase`),_status)
-})
-}
-
-
-fun `parseAuthUrl`(`url`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_parse_auth_url(FfiConverterString.lower(`url`),_status)
-})
-}
-
-
-fun `parseDeepLink`(`url`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_parse_deep_link(FfiConverterString.lower(`url`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `pollGrantAuthFlow`(): String? {
-    return FfiConverterOptionalString.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_poll_grant_auth_flow(_status)
-})
-}
-
-
-fun `pollGrantAuthFlowHandle`(`flowId`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_poll_grant_auth_flow_handle(FfiConverterString.lower(`flowId`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `publicExists`(`address`: String): Boolean {
-    return FfiConverterBoolean.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_public_exists(FfiConverterString.lower(`address`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `publicGetBytes`(`address`: String): ByteArray {
-    return FfiConverterByteArray.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_public_get_bytes(FfiConverterString.lower(`address`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `publicList`(`address`: String, `options`: StorageListOptions): StorageListPage {
-    return FfiConverterTypeStorageListPage.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_public_list(FfiConverterString.lower(`address`),FfiConverterTypeStorageListOptions.lower(`options`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `publicStats`(`address`: String): StorageResourceStats? {
-    return FfiConverterOptionalTypeStorageResourceStats.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_public_stats(FfiConverterString.lower(`address`),_status)
-})
-}
-
-
-fun `publish`(`recordName`: String, `recordContent`: String, `secretKey`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_publish(FfiConverterString.lower(`recordName`),FfiConverterString.lower(`recordContent`),FfiConverterString.lower(`secretKey`),_status)
-})
-}
-
-
-fun `publishHttps`(`recordName`: String, `target`: String, `secretKey`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_publish_https(FfiConverterString.lower(`recordName`),FfiConverterString.lower(`target`),FfiConverterString.lower(`secretKey`),_status)
-})
-}
-
-
-fun `put`(`url`: String, `content`: String, `secretKey`: String, `clientId`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_put(FfiConverterString.lower(`url`),FfiConverterString.lower(`content`),FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`clientId`),_status)
-})
-}
-
-
-fun `putBytes`(`url`: String, `content`: ByteArray, `secretKey`: String, `clientId`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_put_bytes(FfiConverterString.lower(`url`),FfiConverterByteArray.lower(`content`),FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`clientId`),_status)
-})
-}
-
-
-fun `putBytesWithSession`(`url`: String, `content`: ByteArray, `sessionSecret`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_put_bytes_with_session(FfiConverterString.lower(`url`),FfiConverterByteArray.lower(`content`),FfiConverterString.lower(`sessionSecret`),_status)
-})
-}
-
-
-fun `putWithSession`(`url`: String, `content`: String, `sessionSecret`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_put_with_session(FfiConverterString.lower(`url`),FfiConverterString.lower(`content`),FfiConverterString.lower(`sessionSecret`),_status)
-})
-}
-
-
-fun `removeEventListener`() =
+    )
+    }
     
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_remove_event_listener(_status)
+
+    @Throws(PubkyCoreException::class) fun `awaitGrantAuthFlow`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_await_grant_auth_flow(
+        _status)
 }
-
-
-
-fun `republishHomeserver`(`secretKey`: String, `homeserver`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_republish_homeserver(FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`homeserver`),_status)
-})
-}
-
-
-fun `resolve`(`publicKey`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_resolve(FfiConverterString.lower(`publicKey`),_status)
-})
-}
-
-
-fun `resolveHttps`(`publicKey`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_resolve_https(FfiConverterString.lower(`publicKey`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `restoreGrantAuthFlow`(`state`: GrantAuthFlowStateRecord): String {
-    return FfiConverterString.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_restore_grant_auth_flow(FfiConverterTypeGrantAuthFlowStateRecord.lower(`state`),_status)
-})
-}
-
-
-fun `revalidateSession`(`sessionSecret`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_revalidate_session(FfiConverterString.lower(`sessionSecret`),_status)
-})
-}
-
-
-fun `revokeGrant`(`sessionSecret`: String, `grantId`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_revoke_grant(FfiConverterString.lower(`sessionSecret`),FfiConverterString.lower(`grantId`),_status)
-})
-}
-
-
-fun `revokeOwnGrant`(`sessionSecret`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_revoke_own_grant(FfiConverterString.lower(`sessionSecret`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `saveGrantAuthFlow`(): GrantAuthFlowStateRecord {
-    return FfiConverterTypeGrantAuthFlowStateRecord.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_save_grant_auth_flow(_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `sessionDelete`(`pathOrAddress`: String, `sessionSecret`: String) =
+    )
+    }
     
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_session_delete(FfiConverterString.lower(`pathOrAddress`),FfiConverterString.lower(`sessionSecret`),_status)
+
+        /**
+         * Block for up to `timeout_secs` on a flow. Same shapes as the poll: a timeout answers
+         * `pending` and leaves the flow waiting, so the caller may block on it again.
+         */ fun `awaitGrantAuthFlowHandle`(`flowId`: kotlin.String, `timeoutSecs`: kotlin.UInt): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_await_grant_auth_flow_handle(
+        FfiConverterString.lower(`flowId`),FfiConverterUInt.lower(`timeoutSecs`),_status)
 }
-
-
-@Throws(PubkyCoreException::class)
-
-fun `sessionExists`(`pathOrAddress`: String, `sessionSecret`: String): Boolean {
-    return FfiConverterBoolean.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_session_exists(FfiConverterString.lower(`pathOrAddress`),FfiConverterString.lower(`sessionSecret`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `sessionGetBytes`(`pathOrAddress`: String, `sessionSecret`: String): ByteArray {
-    return FfiConverterByteArray.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_session_get_bytes(FfiConverterString.lower(`pathOrAddress`),FfiConverterString.lower(`sessionSecret`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `sessionList`(`pathOrAddress`: String, `sessionSecret`: String, `options`: StorageListOptions): StorageListPage {
-    return FfiConverterTypeStorageListPage.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_session_list(FfiConverterString.lower(`pathOrAddress`),FfiConverterString.lower(`sessionSecret`),FfiConverterTypeStorageListOptions.lower(`options`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `sessionLock`(`pathOrAddress`: String, `sessionSecret`: String, `timeoutSeconds`: ULong): PubkyStorageLock {
-    return FfiConverterTypePubkyStorageLock.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_session_lock(FfiConverterString.lower(`pathOrAddress`),FfiConverterString.lower(`sessionSecret`),FfiConverterULong.lower(`timeoutSeconds`),_status)
-})
-}
-
-@Throws(PubkyCoreException::class)
-
-fun `sessionPutBytes`(`pathOrAddress`: String, `content`: ByteArray, `sessionSecret`: String) =
+    )
+    }
     
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_session_put_bytes(FfiConverterString.lower(`pathOrAddress`),FfiConverterByteArray.lower(`content`),FfiConverterString.lower(`sessionSecret`),_status)
+
+        /**
+         * Cancel drops the flow *and* what `start_grant_auth_flow` saved for resuming it: the `PoP`
+         * client key and the relay URL with its secret must not outlive a sign-in nobody is waiting for.
+         */ fun `cancelGrantAuthFlow`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_cancel_grant_auth_flow(
+        _status)
 }
-
-
-@Throws(PubkyCoreException::class)
-
-fun `sessionStats`(`pathOrAddress`: String, `sessionSecret`: String): StorageResourceStats? {
-    return FfiConverterOptionalTypeStorageResourceStats.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_session_stats(FfiConverterString.lower(`pathOrAddress`),FfiConverterString.lower(`sessionSecret`),_status)
-})
-}
-
-
-fun `setEventListener`(`listener`: EventListener) =
     
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_set_event_listener(FfiConverterTypeEventListener.lower(`listener`),_status)
+    
+
+        /**
+         * Drop a flow and stop listening on its relay channel. An await blocked on it returns.
+         */ fun `cancelGrantAuthFlowHandle`(`flowId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_cancel_grant_auth_flow_handle(
+        FfiConverterString.lower(`flowId`),_status)
 }
+    )
+    }
+    
 
-
-
-fun `signIn`(`secretKey`: String, `clientId`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_sign_in(FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`clientId`),_status)
-})
+    @Throws(PubkyCoreException::class) fun `configureClient`(`config`: PubkyClientConfig)
+        = 
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_configure_client(
+        FfiConverterTypePubkyClientConfig.lower(`config`),_status)
 }
+    
+    
 
-
-fun `signInCookie`(`secretKey`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_sign_in_cookie(FfiConverterString.lower(`secretKey`),_status)
-})
+        /**
+         * Bound the flows kept pending at once, and how long each is kept. `ttl_secs` should not
+         * exceed what the relay holds an approval for (about five minutes). The cap is one budget for
+         * the whole process; a host serving many callers rate-limits `start_grant_auth_flow_handle` per
+         * caller itself, or one caller can fill it.
+         */ fun `configureGrantAuthFlows`(`maxConcurrent`: kotlin.UInt, `ttlSecs`: kotlin.UInt): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_configure_grant_auth_flows(
+        FfiConverterUInt.lower(`maxConcurrent`),FfiConverterUInt.lower(`ttlSecs`),_status)
 }
+    )
+    }
+    
 
-@Throws(PubkyCoreException::class)
-
-fun `signInCookieBlocking`(`secretKey`: String): String {
-    return FfiConverterString.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_sign_in_cookie_blocking(FfiConverterString.lower(`secretKey`),_status)
-})
+        /**
+         * Set how large a response body a byte-reading call (`get`, `get_bytes`, `public_get_bytes`,
+         * `session_get_bytes`) will accept, and answer with the limit now in force. Zero is not a limit
+         * and is ignored, so a caller can also use this to read the current value.
+         */ fun `configureMaxBodyBytes`(`maxBytes`: kotlin.ULong): kotlin.ULong {
+            return FfiConverterULong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_configure_max_body_bytes(
+        FfiConverterULong.lower(`maxBytes`),_status)
 }
+    )
+    }
+    
 
-
-fun `signInGrant`(`secretKey`: String, `clientId`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_sign_in_grant(FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`clientId`),_status)
-})
+        /**
+         * How many imported sessions to keep. A phone needs the default; a process serving many
+         * identities sets it to the number it expects to serve at once, because a session that has been
+         * evicted costs a grant exchange to get back.
+         */ fun `configureSessionCache`(`capacity`: kotlin.UInt): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_configure_session_cache(
+        FfiConverterUInt.lower(`capacity`),_status)
 }
+    )
+    }
+    
 
-@Throws(PubkyCoreException::class)
-
-fun `signInGrantBlocking`(`secretKey`: String, `clientId`: String): String {
-    return FfiConverterString.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_sign_in_grant_blocking(FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`clientId`),_status)
-})
+        /**
+         * Create an application-defined proof using a Grant session's proof-of-possession key.
+         * This operation is local and does not contact the homeserver.
+         */
+    @Throws(PubkyCoreException::class) fun `createCustomGrantProof`(`sessionSecret`: kotlin.String, `dataJson`: kotlin.String): CustomGrantProof {
+            return FfiConverterTypeCustomGrantProof.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_create_custom_grant_proof(
+        FfiConverterString.lower(`sessionSecret`),FfiConverterString.lower(`dataJson`),_status)
 }
-
-
-fun `signOut`(`sessionSecret`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_sign_out(FfiConverterString.lower(`sessionSecret`),_status)
-})
+    )
+    }
+    
+ fun `createRecoveryFile`(`secretKey`: kotlin.String, `passphrase`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_create_recovery_file(
+        FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`passphrase`),_status)
 }
+    )
+    }
+    
 
-
-fun `signUp`(`secretKey`: String, `homeserver`: String, `signupToken`: String?, `clientId`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_sign_up(FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`homeserver`),FfiConverterOptionalString.lower(`signupToken`),FfiConverterString.lower(`clientId`),_status)
-})
+        /**
+         * Derive a pubky-app-specs tag id: Crockford-base32 of the first half of
+         * blake3("{uri}:{label}"). Mirrors `HashId::create_id` in pubky-app-specs so
+         * records written to `/pub/pubky.app/tags/{id}` pass indexer validation.
+         * `label` must already be sanitized (trimmed, lowercase) per the spec.
+         */ fun `createTagId`(`uri`: kotlin.String, `label`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_create_tag_id(
+        FfiConverterString.lower(`uri`),FfiConverterString.lower(`label`),_status)
 }
-
-
-fun `signUpCookie`(`secretKey`: String, `homeserver`: String, `signupToken`: String?): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_sign_up_cookie(FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`homeserver`),FfiConverterOptionalString.lower(`signupToken`),_status)
-})
+    )
+    }
+    
+ fun `decryptRecoveryFile`(`recoveryFile`: kotlin.String, `passphrase`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_decrypt_recovery_file(
+        FfiConverterString.lower(`recoveryFile`),FfiConverterString.lower(`passphrase`),_status)
 }
-
-
-fun `signUpGrant`(`secretKey`: String, `homeserver`: String, `signupToken`: String?, `clientId`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_sign_up_grant(FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`homeserver`),FfiConverterOptionalString.lower(`signupToken`),FfiConverterString.lower(`clientId`),_status)
-})
+    )
+    }
+    
+ fun `deleteFile`(`url`: kotlin.String, `secretKey`: kotlin.String, `clientId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_delete_file(
+        FfiConverterString.lower(`url`),FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`clientId`),_status)
 }
-
-
-fun `startAuthFlow`(`capabilitiesStr`: String, `clientId`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_start_auth_flow(FfiConverterString.lower(`capabilitiesStr`),FfiConverterString.lower(`clientId`),_status)
-})
+    )
+    }
+    
+ fun `deleteWithSession`(`url`: kotlin.String, `sessionSecret`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_delete_with_session(
+        FfiConverterString.lower(`url`),FfiConverterString.lower(`sessionSecret`),_status)
 }
+    )
+    }
+    
 
-
-fun `startCookieAuthFlow`(`capabilitiesStr`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_start_cookie_auth_flow(FfiConverterString.lower(`capabilitiesStr`),_status)
-})
+        /**
+         * Derive a 32-byte content key for a file covered by an approved encryption-key scope.
+         * `None` identifies a legacy bare Grant that has no signed approval.
+         */
+    @Throws(PubkyCoreException::class) fun `deriveGrantEncryptionKey`(`sessionSecret`: kotlin.String, `path`: kotlin.String): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_derive_grant_encryption_key(
+        FfiConverterString.lower(`sessionSecret`),FfiConverterString.lower(`path`),_status)
 }
-
-@Throws(PubkyCoreException::class)
-
-fun `startEventStream`(`config`: EventStreamConfig, `listener`: PubkyEventStreamListener): String {
-    return FfiConverterString.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_start_event_stream(FfiConverterTypeEventStreamConfig.lower(`config`),FfiConverterTypePubkyEventStreamListener.lower(`listener`),_status)
-})
+    )
+    }
+    
+ fun `generateMnemonicPhrase`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_generate_mnemonic_phrase(
+        _status)
 }
-
-
-fun `startGrantAuthFlow`(`capabilitiesStr`: String, `clientId`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_start_grant_auth_flow(FfiConverterString.lower(`capabilitiesStr`),FfiConverterString.lower(`clientId`),_status)
-})
+    )
+    }
+    
+ fun `generateMnemonicPhraseAndKeypair`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_generate_mnemonic_phrase_and_keypair(
+        _status)
 }
-
-
-fun `startGrantAuthFlowHandle`(`capabilitiesStr`: String, `clientId`: String, `relay`: String?): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_start_grant_auth_flow_handle(FfiConverterString.lower(`capabilitiesStr`),FfiConverterString.lower(`clientId`),FfiConverterOptionalString.lower(`relay`),_status)
-})
+    )
+    }
+    
+ fun `generateSecretKey`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_generate_secret_key(
+        _status)
 }
-
-@Throws(PubkyCoreException::class)
-
-fun `startGrantAuthFlowWithConfig`(`config`: GrantAuthFlowConfig): GrantAuthFlowStateRecord {
-    return FfiConverterTypeGrantAuthFlowStateRecord.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_start_grant_auth_flow_with_config(FfiConverterTypeGrantAuthFlowConfig.lower(`config`),_status)
-})
+    )
+    }
+    
+ fun `get`(`url`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_get(
+        FfiConverterString.lower(`url`),_status)
 }
-
-
-fun `stopAllEventStreams`(): ULong {
-    return FfiConverterULong.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_stop_all_event_streams(_status)
-})
+    )
+    }
+    
+ fun `getBytes`(`url`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_get_bytes(
+        FfiConverterString.lower(`url`),_status)
 }
-
-
-fun `stopEventStream`(`subscriptionId`: String): Boolean {
-    return FfiConverterBoolean.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_stop_event_stream(FfiConverterString.lower(`subscriptionId`),_status)
-})
+    )
+    }
+    
+ fun `getHomeserver`(`pubky`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_get_homeserver(
+        FfiConverterString.lower(`pubky`),_status)
 }
-
-
-fun `switchNetwork`(`useTestnet`: Boolean): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_switch_network(FfiConverterBoolean.lower(`useTestnet`),_status)
-})
+    )
+    }
+    
+ fun `getPublicKeyFromSecretKey`(`secretKey`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_get_public_key_from_secret_key(
+        FfiConverterString.lower(`secretKey`),_status)
 }
-
-
-fun `validateMnemonicPhrase`(`mnemonicPhrase`: String): List<String> {
-    return FfiConverterSequenceString.lift(
-    rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_validate_mnemonic_phrase(FfiConverterString.lower(`mnemonicPhrase`),_status)
-})
+    )
+    }
+    
+ fun `getSignupToken`(`homeserverPubky`: kotlin.String, `adminPassword`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_get_signup_token(
+        FfiConverterString.lower(`homeserverPubky`),FfiConverterString.lower(`adminPassword`),_status)
 }
+    )
+    }
+    
 
-@Throws(PubkyCoreException::class)
-
-fun `verifyCustomGrantProof`(`proof`: CustomGrantProof, `clockSkewSeconds`: ULong): VerifiedCustomGrantProof {
-    return FfiConverterTypeVerifiedCustomGrantProof.lift(
-    rustCallWithError(PubkyCoreException) { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_verify_custom_grant_proof(FfiConverterTypeCustomGrantProof.lower(`proof`),FfiConverterULong.lower(`clockSkewSeconds`),_status)
-})
+        /**
+         * Check whether the user's homeserver supports parent and child grants.
+         * Returns `supported`, `unsupported`, or `unknown` when the check can be retried.
+         */
+    @Throws(PubkyCoreException::class) fun `grantDelegationSupport`(`userPublicKey`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_grant_delegation_support(
+        FfiConverterString.lower(`userPublicKey`),_status)
 }
+    )
+    }
+    
+
+        /**
+         * Return the approved encryption-key scopes stored in a Grant credential.
+         * `None` identifies a legacy bare Grant; an empty vector is a signed approval with no keys.
+         */
+    @Throws(PubkyCoreException::class) fun `grantEncryptionKeyScopes`(`sessionSecret`: kotlin.String): List<kotlin.String>? {
+            return FfiConverterOptionalSequenceString.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_grant_encryption_key_scopes(
+        FfiConverterString.lower(`sessionSecret`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Return the confidential signed approval embedded in a V2 Grant credential.
+         */
+    @Throws(PubkyCoreException::class) fun `grantSignedApproval`(`sessionSecret`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_grant_signed_approval(
+        FfiConverterString.lower(`sessionSecret`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Idempotently route the SDK's logs to the platform log sink. Safe to call multiple times.
+         */ fun `initLogging`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_init_logging(
+        _status)
+}
+    
+    
+ fun `list`(`url`: kotlin.String, `cursor`: kotlin.String?, `reverse`: kotlin.Boolean?, `limit`: kotlin.UShort?, `shallow`: kotlin.Boolean?): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_list(
+        FfiConverterString.lower(`url`),FfiConverterOptionalString.lower(`cursor`),FfiConverterOptionalBoolean.lower(`reverse`),FfiConverterOptionalUShort.lower(`limit`),FfiConverterOptionalBoolean.lower(`shallow`),_status)
+}
+    )
+    }
+    
+ fun `listGrants`(`sessionSecret`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_list_grants(
+        FfiConverterString.lower(`sessionSecret`),_status)
+}
+    )
+    }
+    
+ fun `mnemonicPhraseToKeypair`(`mnemonicPhrase`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_mnemonic_phrase_to_keypair(
+        FfiConverterString.lower(`mnemonicPhrase`),_status)
+}
+    )
+    }
+    
+ fun `parseAuthUrl`(`url`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_parse_auth_url(
+        FfiConverterString.lower(`url`),_status)
+}
+    )
+    }
+    
+ fun `parseDeepLink`(`url`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_parse_deep_link(
+        FfiConverterString.lower(`url`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Probe a pending Grant flow once without blocking the UI thread.
+         */
+    @Throws(PubkyCoreException::class) fun `pollGrantAuthFlow`(): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_poll_grant_auth_flow(
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * One non-blocking look at a flow: `{"status":"pending"}`, `{"status":"expired"}`, or
+         * `{"status":"approved", "session": {…}}` with the same session object
+         * `await_grant_auth_approval` returns. An approval ends the flow, so it is returned exactly
+         * once; so does `expired`, after which the id is unknown. A poll that overlaps another poll or an
+         * await on the same flow answers `pending`.
+         */ fun `pollGrantAuthFlowHandle`(`flowId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_poll_grant_auth_flow_handle(
+        FfiConverterString.lower(`flowId`),_status)
+}
+    )
+    }
+    
+
+    @Throws(PubkyCoreException::class) fun `publicExists`(`address`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_public_exists(
+        FfiConverterString.lower(`address`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Read a public resource as raw bytes.
+         */
+    @Throws(PubkyCoreException::class) fun `publicGetBytes`(`address`: kotlin.String): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_public_get_bytes(
+        FfiConverterString.lower(`address`),_status)
+}
+    )
+    }
+    
+
+    @Throws(PubkyCoreException::class) fun `publicList`(`address`: kotlin.String, `options`: StorageListOptions): StorageListPage {
+            return FfiConverterTypeStorageListPage.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_public_list(
+        FfiConverterString.lower(`address`),FfiConverterTypeStorageListOptions.lower(`options`),_status)
+}
+    )
+    }
+    
+
+    @Throws(PubkyCoreException::class) fun `publicStats`(`address`: kotlin.String): StorageResourceStats? {
+            return FfiConverterOptionalTypeStorageResourceStats.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_public_stats(
+        FfiConverterString.lower(`address`),_status)
+}
+    )
+    }
+    
+ fun `publish`(`recordName`: kotlin.String, `recordContent`: kotlin.String, `secretKey`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_publish(
+        FfiConverterString.lower(`recordName`),FfiConverterString.lower(`recordContent`),FfiConverterString.lower(`secretKey`),_status)
+}
+    )
+    }
+    
+ fun `publishHttps`(`recordName`: kotlin.String, `target`: kotlin.String, `secretKey`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_publish_https(
+        FfiConverterString.lower(`recordName`),FfiConverterString.lower(`target`),FfiConverterString.lower(`secretKey`),_status)
+}
+    )
+    }
+    
+ fun `put`(`url`: kotlin.String, `content`: kotlin.String, `secretKey`: kotlin.String, `clientId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_put(
+        FfiConverterString.lower(`url`),FfiConverterString.lower(`content`),FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`clientId`),_status)
+}
+    )
+    }
+    
+ fun `putBytes`(`url`: kotlin.String, `content`: kotlin.ByteArray, `secretKey`: kotlin.String, `clientId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_put_bytes(
+        FfiConverterString.lower(`url`),FfiConverterByteArray.lower(`content`),FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`clientId`),_status)
+}
+    )
+    }
+    
+ fun `putBytesWithSession`(`url`: kotlin.String, `content`: kotlin.ByteArray, `sessionSecret`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_put_bytes_with_session(
+        FfiConverterString.lower(`url`),FfiConverterByteArray.lower(`content`),FfiConverterString.lower(`sessionSecret`),_status)
+}
+    )
+    }
+    
+ fun `putWithSession`(`url`: kotlin.String, `content`: kotlin.String, `sessionSecret`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_put_with_session(
+        FfiConverterString.lower(`url`),FfiConverterString.lower(`content`),FfiConverterString.lower(`sessionSecret`),_status)
+}
+    )
+    }
+    
+ fun `removeEventListener`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_remove_event_listener(
+        _status)
+}
+    
+    
+ fun `republishHomeserver`(`secretKey`: kotlin.String, `homeserver`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_republish_homeserver(
+        FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`homeserver`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * * Resolve a signed packet from a public key
+         * * @param public_key The public key to resolve
+         * * @returns A vector with two elements: the first element is a boolean indicating success or failure,
+         * * and the second element is the response data (either an error message or the resolved signed packet)
+         * *
+         */ fun `resolve`(`publicKey`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_resolve(
+        FfiConverterString.lower(`publicKey`),_status)
+}
+    )
+    }
+    
+ fun `resolveHttps`(`publicKey`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_resolve_https(
+        FfiConverterString.lower(`publicKey`),_status)
+}
+    )
+    }
+    
+
+    @Throws(PubkyCoreException::class) fun `restoreGrantAuthFlow`(`state`: GrantAuthFlowStateRecord): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_restore_grant_auth_flow(
+        FfiConverterTypeGrantAuthFlowStateRecord.lower(`state`),_status)
+}
+    )
+    }
+    
+ fun `revalidateSession`(`sessionSecret`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_revalidate_session(
+        FfiConverterString.lower(`sessionSecret`),_status)
+}
+    )
+    }
+    
+ fun `revokeGrant`(`sessionSecret`: kotlin.String, `grantId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_revoke_grant(
+        FfiConverterString.lower(`sessionSecret`),FfiConverterString.lower(`grantId`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Revoke the grant behind `session_secret` at its homeserver, with nothing but the secret.
+         *
+         * For unlinking a stored credential: it needs no bearer, so it works after the last one
+         * expired, and it is the grant that is revoked — every session minted from it dies with it.
+         * The proof is signed from the stored `PoP` key (`DELETE /auth/grant/session`); a homeserver
+         * that predates proof logout is handled by minting one last bearer and signing out with it.
+         *
+         * A grant that is already gone — expired, or revoked from the signer — answers with the
+         * [`session_cache::SESSION_REJECTED`] marker, which for an unlink means "nothing left to do".
+         */ fun `revokeOwnGrant`(`sessionSecret`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_revoke_own_grant(
+        FfiConverterString.lower(`sessionSecret`),_status)
+}
+    )
+    }
+    
+
+    @Throws(PubkyCoreException::class) fun `saveGrantAuthFlow`(): GrantAuthFlowStateRecord {
+            return FfiConverterTypeGrantAuthFlowStateRecord.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_save_grant_auth_flow(
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Fetch the account behind a Grant session: storage used, whether it is
+         * disabled, and the quota that applies.
+         *
+         * The session needs read permission on the root scope (`/:r`, `/:rw`, ...);
+         * the homeserver answers path-scoped sessions with `403`. Cookie sessions fail
+         * with `Validation` before any network request, because the homeserver only
+         * serves this to Grant sessions.
+         */
+    @Throws(PubkyCoreException::class) fun `sessionAccount`(`sessionSecret`: kotlin.String): AccountInfo {
+            return FfiConverterTypeAccountInfo.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_session_account(
+        FfiConverterString.lower(`sessionSecret`),_status)
+}
+    )
+    }
+    
+
+    @Throws(PubkyCoreException::class) fun `sessionDelete`(`pathOrAddress`: kotlin.String, `sessionSecret`: kotlin.String)
+        = 
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_session_delete(
+        FfiConverterString.lower(`pathOrAddress`),FfiConverterString.lower(`sessionSecret`),_status)
+}
+    
+    
+
+    @Throws(PubkyCoreException::class) fun `sessionExists`(`pathOrAddress`: kotlin.String, `sessionSecret`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_session_exists(
+        FfiConverterString.lower(`pathOrAddress`),FfiConverterString.lower(`sessionSecret`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Read an owned public or private resource using a Grant or legacy cookie session.
+         */
+    @Throws(PubkyCoreException::class) fun `sessionGetBytes`(`pathOrAddress`: kotlin.String, `sessionSecret`: kotlin.String): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_session_get_bytes(
+        FfiConverterString.lower(`pathOrAddress`),FfiConverterString.lower(`sessionSecret`),_status)
+}
+    )
+    }
+    
+
+    @Throws(PubkyCoreException::class) fun `sessionList`(`pathOrAddress`: kotlin.String, `sessionSecret`: kotlin.String, `options`: StorageListOptions): StorageListPage {
+            return FfiConverterTypeStorageListPage.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_session_list(
+        FfiConverterString.lower(`pathOrAddress`),FfiConverterString.lower(`sessionSecret`),FfiConverterTypeStorageListOptions.lower(`options`),_status)
+}
+    )
+    }
+    
+
+    @Throws(PubkyCoreException::class) fun `sessionLock`(`pathOrAddress`: kotlin.String, `sessionSecret`: kotlin.String, `timeoutSeconds`: kotlin.ULong): PubkyStorageLock {
+            return FfiConverterTypePubkyStorageLock.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_session_lock(
+        FfiConverterString.lower(`pathOrAddress`),FfiConverterString.lower(`sessionSecret`),FfiConverterULong.lower(`timeoutSeconds`),_status)
+}
+    )
+    }
+    
+
+    @Throws(PubkyCoreException::class) fun `sessionPutBytes`(`pathOrAddress`: kotlin.String, `content`: kotlin.ByteArray, `sessionSecret`: kotlin.String)
+        = 
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_session_put_bytes(
+        FfiConverterString.lower(`pathOrAddress`),FfiConverterByteArray.lower(`content`),FfiConverterString.lower(`sessionSecret`),_status)
+}
+    
+    
+
+    @Throws(PubkyCoreException::class) fun `sessionStats`(`pathOrAddress`: kotlin.String, `sessionSecret`: kotlin.String): StorageResourceStats? {
+            return FfiConverterOptionalTypeStorageResourceStats.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_session_stats(
+        FfiConverterString.lower(`pathOrAddress`),FfiConverterString.lower(`sessionSecret`),_status)
+}
+    )
+    }
+    
+ fun `setEventListener`(`listener`: EventListener)
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_set_event_listener(
+        FfiConverterTypeEventListener.lower(`listener`),_status)
+}
+    
+    
+ fun `signIn`(`secretKey`: kotlin.String, `clientId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_sign_in(
+        FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`clientId`),_status)
+}
+    )
+    }
+    
+ fun `signInGrant`(`secretKey`: kotlin.String, `clientId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_sign_in_grant(
+        FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`clientId`),_status)
+}
+    )
+    }
+    
+
+    @Throws(PubkyCoreException::class) fun `signInGrantBlocking`(`secretKey`: kotlin.String, `clientId`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_sign_in_grant_blocking(
+        FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`clientId`),_status)
+}
+    )
+    }
+    
+ fun `signOut`(`sessionSecret`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_sign_out(
+        FfiConverterString.lower(`sessionSecret`),_status)
+}
+    )
+    }
+    
+ fun `signUp`(`secretKey`: kotlin.String, `homeserver`: kotlin.String, `signupToken`: kotlin.String?, `clientId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_sign_up(
+        FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`homeserver`),FfiConverterOptionalString.lower(`signupToken`),FfiConverterString.lower(`clientId`),_status)
+}
+    )
+    }
+    
+ fun `signUpGrant`(`secretKey`: kotlin.String, `homeserver`: kotlin.String, `signupToken`: kotlin.String?, `clientId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_sign_up_grant(
+        FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`homeserver`),FfiConverterOptionalString.lower(`signupToken`),FfiConverterString.lower(`clientId`),_status)
+}
+    )
+    }
+    
+ fun `startAuthFlow`(`capabilitiesStr`: kotlin.String, `clientId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_start_auth_flow(
+        FfiConverterString.lower(`capabilitiesStr`),FfiConverterString.lower(`clientId`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Start a historical or live homeserver event subscription.
+         *
+         * The returned ID owns the native stream task and must be passed to
+         * `stop_event_stream` when the caller no longer wants events.
+         */
+    @Throws(PubkyCoreException::class) fun `startEventStream`(`config`: EventStreamConfig, `listener`: PubkyEventStreamListener): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_start_event_stream(
+        FfiConverterTypeEventStreamConfig.lower(`config`),FfiConverterTypePubkyEventStreamListener.lower(`listener`),_status)
+}
+    )
+    }
+    
+ fun `startGrantAuthFlow`(`capabilitiesStr`: kotlin.String, `clientId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_start_grant_auth_flow(
+        FfiConverterString.lower(`capabilitiesStr`),FfiConverterString.lower(`clientId`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Start a grant sign-in that is addressed by id rather than through the process-wide slot.
+         *
+         * Returns `{"flow_id", "authorization_url"}`. `relay` overrides the SDK's default relay.
+         */ fun `startGrantAuthFlowHandle`(`capabilitiesStr`: kotlin.String, `clientId`: kotlin.String, `relay`: kotlin.String?): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_start_grant_auth_flow_handle(
+        FfiConverterString.lower(`capabilitiesStr`),FfiConverterString.lower(`clientId`),FfiConverterOptionalString.lower(`relay`),_status)
+}
+    )
+    }
+    
+
+    @Throws(PubkyCoreException::class) fun `startGrantAuthFlowWithConfig`(`config`: GrantAuthFlowConfig): GrantAuthFlowStateRecord {
+            return FfiConverterTypeGrantAuthFlowStateRecord.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_start_grant_auth_flow_with_config(
+        FfiConverterTypeGrantAuthFlowConfig.lower(`config`),_status)
+}
+    )
+    }
+    
+ fun `stopAllEventStreams`(): kotlin.ULong {
+            return FfiConverterULong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_stop_all_event_streams(
+        _status)
+}
+    )
+    }
+    
+ fun `stopEventStream`(`subscriptionId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_stop_event_stream(
+        FfiConverterString.lower(`subscriptionId`),_status)
+}
+    )
+    }
+    
+ fun `switchNetwork`(`useTestnet`: kotlin.Boolean): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_switch_network(
+        FfiConverterBoolean.lower(`useTestnet`),_status)
+}
+    )
+    }
+    
+ fun `validateMnemonicPhrase`(`mnemonicPhrase`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_validate_mnemonic_phrase(
+        FfiConverterString.lower(`mnemonicPhrase`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Verify a custom Grant proof without contacting a homeserver.
+         * The caller remains responsible for application-level freshness and replay checks.
+         */
+    @Throws(PubkyCoreException::class) fun `verifyCustomGrantProof`(`proof`: CustomGrantProof, `clockSkewSeconds`: kotlin.ULong): VerifiedCustomGrantProof {
+            return FfiConverterTypeVerifiedCustomGrantProof.lift(
+    uniffiRustCallWithError(PubkyCoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pubkycore_fn_func_verify_custom_grant_proof(
+        FfiConverterTypeCustomGrantProof.lower(`proof`),FfiConverterULong.lower(`clockSkewSeconds`),_status)
+}
+    )
+    }
+    
 
 
