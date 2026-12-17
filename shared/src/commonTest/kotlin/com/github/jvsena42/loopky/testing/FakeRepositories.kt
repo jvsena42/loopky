@@ -826,6 +826,13 @@ class FakeSrsRepository : SrsRepository {
 
     override suspend fun isStateLoaded(deckId: String): Boolean = deckId !in unreadDecks
 
+    /** Decks handed to [loadStates], in call order. */
+    val statesLoaded = mutableListOf<List<String>>()
+
+    override suspend fun loadStates(decks: List<Deck>) {
+        statesLoaded += decks.map { it.id }
+    }
+
     /**
      * Same rule the real repository uses: a queued card with review state is due, one without has
      * never been seen. Tests that want a *due* card therefore have to seed [states] for it — which

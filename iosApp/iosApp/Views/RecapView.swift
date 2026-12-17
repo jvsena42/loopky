@@ -33,6 +33,7 @@ struct RecapView: View {
                 ).tag(1)
                 RecapMessagePage(
                     emoji: recap.topDeck?.coverEmoji ?? "🗂️",
+                    cover: recap.topDeck,
                     title: RecapCopy.decksStudied(recap),
                     message: decksMessage
                 ).tag(2)
@@ -198,6 +199,7 @@ private struct RecapTargetMark: View {
 /// One centred statement: a mark, a headline, and a line under it.
 struct RecapMessagePage: View {
     var emoji: String?
+    var cover: RecapDeck?
     var showsFox = false
     let title: String
     var message: String?
@@ -207,7 +209,23 @@ struct RecapMessagePage: View {
             if showsFox {
                 FoxPlate(size: 96, glyphSize: 52, containerColor: LoopkyColor.foregroundOnAccent, cornerRadius: 28)
             }
-            if let emoji { Text(verbatim: emoji).font(.system(size: 64)) }
+            if let cover, cover.coverImage != nil {
+                // The emoji underneath, as in DeckTileView: shown while the picture loads or if it fails.
+                ZStack {
+                    LoopkyColor.foregroundOnAccent
+                    if let emoji { Text(verbatim: emoji).font(.system(size: 64)) }
+                    CardMediaImage(
+                        ref: cover.coverImage,
+                        authorPubky: cover.authorPubky,
+                        deckId: cover.deckId,
+                        contentMode: .fill
+                    )
+                }
+                .frame(width: 128, height: 128)
+                .clipShape(RoundedRectangle(cornerRadius: 28))
+            } else if let emoji {
+                Text(verbatim: emoji).font(.system(size: 64))
+            }
             // verbatim: these are finished sentences, and one holding a % must never be a key.
             Text(verbatim: title)
                 .font(.system(size: 38, weight: .heavy))
