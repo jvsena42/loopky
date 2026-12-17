@@ -32,16 +32,12 @@ interface PubkyClient {
      * Sign up / sign in with a secret key Loopky holds — the local alternative to the Ring
      * deeplink (#147).
      *
-     * [signIn] is grant, verified against staging on 2026-10-16 (sign in, write, read, delete,
-     * revalidate, sign out). [signUp] still binds to the cookie variant on the JVM — iOS is already
-     * grant for both — because nobody has driven a grant signup against a real account yet. A
-     * pubky whose record names a homeserver it has no account on gets the same 404 from either
-     * flow (measured 2026-10-16), which is what routes restore to the unregistered-key screen.
+     * Both are grant flows. A pubky whose record names a homeserver it has no account on gets a
+     * 404 from [signIn], which is what routes restore to the unregistered-key screen.
      *
-     * Mixing the two kinds is safe: `restore_session` sniffs which it was handed, so [signOut],
-     * [revalidateSession] and `put_with_session` take either.
-     *
-     * Upstream marks the cookie flow deprecated, so this is a hold rather than a destination.
+     * Accounts created before [signUp] moved to grant still hold a cookie session. That is safe:
+     * `restore_session` sniffs which it was handed, so [signOut], [revalidateSession] and
+     * `put_with_session` take either.
      */
     suspend fun signUp(
         secretKey: String,
