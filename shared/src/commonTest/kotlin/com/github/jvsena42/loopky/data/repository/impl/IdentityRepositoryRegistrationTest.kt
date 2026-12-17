@@ -1,13 +1,17 @@
 package com.github.jvsena42.loopky.data.repository.impl
 
 import com.github.jvsena42.loopky.data.pubky.PubkyError
+import com.github.jvsena42.loopky.data.storage.SecureSessionStore
 import com.github.jvsena42.loopky.domain.model.KeySource
+import com.github.jvsena42.loopky.domain.model.Session
 import com.github.jvsena42.loopky.testing.FakeLocalKeyStore
 import com.github.jvsena42.loopky.testing.FakePubkyClient
+import com.github.jvsena42.loopky.testing.NoopSessionStore
 import com.github.jvsena42.loopky.testing.SECOND_TEST_MNEMONIC
 import com.github.jvsena42.loopky.testing.VALID_TEST_MNEMONIC
 import com.github.jvsena42.loopky.testing.fakePubkyFor
 import com.github.jvsena42.loopky.testing.fakeSecretKeyFor
+import com.github.jvsena42.loopky.testing.homeserverLookupUnreachable
 import com.github.jvsena42.loopky.testing.identityRepository
 import com.github.jvsena42.loopky.testing.noHomeserverRecord
 import kotlinx.coroutines.CoroutineScope
@@ -161,14 +165,29 @@ class IdentityRepositoryRegistrationTest {
     }
 
     @Test
-    fun theKeyIsMarkedRegisteredAsSoonAsSignUpSucceeds() = runTest {
-        // Marked after signUp rather than after the session save: if persisting throws, a key
-        // reading `registered = false` would be re-registered next time, spending a second token
-        // on an account that already exists.
-        val repo = repository()
+    fun aKeyWhoseSessionCouldNotBeSavedIsKeptForTheRetry() = runTest {
+        // createLocalAccount mints over a registered key, so marking it before the session is saved
+        // would lose the identity on the next attempt.
+        var storeIsBroken = true
+        val store = object : SecureSessionStore by NoopSessionStore() {
+            override suspend fun save(session: Session) = check(!storeIsBroken) { "keystore unavailable" }
+        }
+        val repo = identityRepository(
+            pubky = pubky,
+            localKeyStore = keyStore,
+            sessionStore = store,
+            scope = backgroundScope,
+        )
+        assertTrue(repo.createLocalAccount("homeserver-z32", "token-1").isFailure)
+        val first = assertNotNull(keyStore.current())
+        assertFalse(first.registered)
+        storeIsBroken = false
+        pubky.signUpFailure = PubkyError(USER_EXISTS)
+        pubky.mintedMnemonic = SECOND_TEST_MNEMONIC
 
-        repo.createLocalAccount("homeserver-z32", "token-1").getOrThrow()
+        val account = repo.createLocalAccount("homeserver-z32", "token-1").getOrThrow()
 
+        assertEquals(first.pubky, account.pubky)
         assertTrue(assertNotNull(keyStore.current()).registered)
     }
 
@@ -261,6 +280,30 @@ class IdentityRepositoryRegistrationTest {
 
         val secretKey = assertNotNull(keyStore.current()).secretKeyHex
         assertEquals(listOf(secretKey to "homeserver-z32"), pubky.republishCalls)
+    }
+
+    @Test
+    fun anExistingHomeserverRecordIsNeverRepointed() = runTest {
+        pubky.signUpFailure = PubkyError(USER_EXISTS)
+        for (lookup in listOf(Result.success("another-homeserver"), Result.failure(homeserverLookupUnreachable()))) {
+            keyStore.clear()
+            pubky.defaultHomeserverLookup = lookup
+
+            repository().createLocalAccount("homeserver-z32", "token-1").getOrThrow()
+
+            assertTrue(pubky.republishCalls.isEmpty(), "lookup was $lookup")
+        }
+    }
+
+    @Test
+    fun aFailedRepublishLeavesTheKeyReadyForARetry() = runTest {
+        pubky.signUpFailure = PubkyError(USER_EXISTS)
+        pubky.republishFailure = PubkyError("Failed to republish homeserver: timed out")
+
+        assertTrue(repository().createLocalAccount("homeserver-z32", "token-1").isFailure)
+
+        assertFalse(assertNotNull(keyStore.current()).registered)
+        assertTrue(pubky.signInCalls.isEmpty(), "sign-in needs the record to find the homeserver")
     }
 
     @Test
