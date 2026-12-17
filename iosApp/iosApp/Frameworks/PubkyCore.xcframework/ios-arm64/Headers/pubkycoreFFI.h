@@ -24,24 +24,10 @@
 
 typedef struct RustBuffer
 {
-    int32_t capacity;
-    int32_t len;
+    uint64_t capacity;
+    uint64_t len;
     uint8_t *_Nullable data;
 } RustBuffer;
-
-typedef int32_t (*ForeignCallback)(uint64_t, int32_t, const uint8_t *_Nonnull, int32_t, RustBuffer *_Nonnull);
-
-// Task defined in Rust that Swift executes
-typedef void (*UniFfiRustTaskCallback)(const void * _Nullable, int8_t);
-
-// Callback to execute Rust tasks using a Swift Task
-//
-// Args:
-//   executor: ForeignExecutor lowered into a size_t value
-//   delay: Delay in MS
-//   task: UniFfiRustTaskCallback to call
-//   task_data: data to pass the task callback
-typedef int8_t (*UniFfiForeignExecutorCallback)(size_t, uint32_t, UniFfiRustTaskCallback _Nullable, const void * _Nullable);
 
 typedef struct ForeignBytes
 {
@@ -58,609 +44,1584 @@ typedef struct RustCallStatus {
 // ⚠️ Attention: If you change this #else block (ending in `#endif // def UNIFFI_SHARED_H`) you *must* ⚠️
 // ⚠️ increment the version suffix in all instances of UNIFFI_SHARED_HEADER_V4 in this file.           ⚠️
 #endif // def UNIFFI_SHARED_H
+// pubkycore: reject UniFFI headers with a different RustBuffer layout.
+// UniFFI 0.25 headers use the same UNIFFI_SHARED_HEADER_V4 guard with 32-bit
+// RustBuffer fields. Mixing them with this header in one C or Objective-C file
+// would silently pass buffers with the wrong layout, so it fails to compile.
+#ifdef __cplusplus
+static_assert(
+#else
+_Static_assert(
+#endif
+    sizeof(((RustBuffer *)0)->capacity) == sizeof(uint64_t) &&
+        sizeof(((RustBuffer *)0)->len) == sizeof(uint64_t),
+    "RustBuffer comes from a UniFFI header older than 0.26, which cannot be "
+    "combined with pubkycoreFFI.h (UniFFI 0.29.5)");
+// UniFFI 0.25 headers declare UniFfiRustFutureContinuation as a function
+// pointer. A "typedef redefinition with different types" error that points
+// here means such a header was included after this one.
+typedef struct pubkycore_requires_uniffi_0_26_or_newer_headers
+    *UniFfiRustFutureContinuation;
+#ifndef UNIFFI_FFIDEF_RUST_FUTURE_CONTINUATION_CALLBACK
+#define UNIFFI_FFIDEF_RUST_FUTURE_CONTINUATION_CALLBACK
+typedef void (*UniffiRustFutureContinuationCallback)(uint64_t, int8_t
+    );
 
-// Continuation callback for UniFFI Futures
-typedef void (*UniFfiRustFutureContinuation)(void * _Nonnull, int8_t);
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_FREE
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_FREE
+typedef void (*UniffiForeignFutureFree)(uint64_t
+    );
 
-// Scaffolding functions
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_FREE
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_FREE
+typedef void (*UniffiCallbackInterfaceFree)(uint64_t
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE
+typedef struct UniffiForeignFuture {
+    uint64_t handle;
+    UniffiForeignFutureFree _Nonnull free;
+} UniffiForeignFuture;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U8
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U8
+typedef struct UniffiForeignFutureStructU8 {
+    uint8_t returnValue;
+    RustCallStatus callStatus;
+} UniffiForeignFutureStructU8;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U8
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U8
+typedef void (*UniffiForeignFutureCompleteU8)(uint64_t, UniffiForeignFutureStructU8
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I8
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I8
+typedef struct UniffiForeignFutureStructI8 {
+    int8_t returnValue;
+    RustCallStatus callStatus;
+} UniffiForeignFutureStructI8;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I8
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I8
+typedef void (*UniffiForeignFutureCompleteI8)(uint64_t, UniffiForeignFutureStructI8
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U16
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U16
+typedef struct UniffiForeignFutureStructU16 {
+    uint16_t returnValue;
+    RustCallStatus callStatus;
+} UniffiForeignFutureStructU16;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U16
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U16
+typedef void (*UniffiForeignFutureCompleteU16)(uint64_t, UniffiForeignFutureStructU16
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I16
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I16
+typedef struct UniffiForeignFutureStructI16 {
+    int16_t returnValue;
+    RustCallStatus callStatus;
+} UniffiForeignFutureStructI16;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I16
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I16
+typedef void (*UniffiForeignFutureCompleteI16)(uint64_t, UniffiForeignFutureStructI16
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U32
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U32
+typedef struct UniffiForeignFutureStructU32 {
+    uint32_t returnValue;
+    RustCallStatus callStatus;
+} UniffiForeignFutureStructU32;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U32
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U32
+typedef void (*UniffiForeignFutureCompleteU32)(uint64_t, UniffiForeignFutureStructU32
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I32
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I32
+typedef struct UniffiForeignFutureStructI32 {
+    int32_t returnValue;
+    RustCallStatus callStatus;
+} UniffiForeignFutureStructI32;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I32
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I32
+typedef void (*UniffiForeignFutureCompleteI32)(uint64_t, UniffiForeignFutureStructI32
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U64
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U64
+typedef struct UniffiForeignFutureStructU64 {
+    uint64_t returnValue;
+    RustCallStatus callStatus;
+} UniffiForeignFutureStructU64;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U64
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U64
+typedef void (*UniffiForeignFutureCompleteU64)(uint64_t, UniffiForeignFutureStructU64
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I64
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I64
+typedef struct UniffiForeignFutureStructI64 {
+    int64_t returnValue;
+    RustCallStatus callStatus;
+} UniffiForeignFutureStructI64;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I64
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I64
+typedef void (*UniffiForeignFutureCompleteI64)(uint64_t, UniffiForeignFutureStructI64
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_F32
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_F32
+typedef struct UniffiForeignFutureStructF32 {
+    float returnValue;
+    RustCallStatus callStatus;
+} UniffiForeignFutureStructF32;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_F32
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_F32
+typedef void (*UniffiForeignFutureCompleteF32)(uint64_t, UniffiForeignFutureStructF32
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_F64
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_F64
+typedef struct UniffiForeignFutureStructF64 {
+    double returnValue;
+    RustCallStatus callStatus;
+} UniffiForeignFutureStructF64;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_F64
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_F64
+typedef void (*UniffiForeignFutureCompleteF64)(uint64_t, UniffiForeignFutureStructF64
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_POINTER
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_POINTER
+typedef struct UniffiForeignFutureStructPointer {
+    void*_Nonnull returnValue;
+    RustCallStatus callStatus;
+} UniffiForeignFutureStructPointer;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_POINTER
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_POINTER
+typedef void (*UniffiForeignFutureCompletePointer)(uint64_t, UniffiForeignFutureStructPointer
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_RUST_BUFFER
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_RUST_BUFFER
+typedef struct UniffiForeignFutureStructRustBuffer {
+    RustBuffer returnValue;
+    RustCallStatus callStatus;
+} UniffiForeignFutureStructRustBuffer;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_RUST_BUFFER
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_RUST_BUFFER
+typedef void (*UniffiForeignFutureCompleteRustBuffer)(uint64_t, UniffiForeignFutureStructRustBuffer
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_VOID
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_VOID
+typedef struct UniffiForeignFutureStructVoid {
+    RustCallStatus callStatus;
+} UniffiForeignFutureStructVoid;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_VOID
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_VOID
+typedef void (*UniffiForeignFutureCompleteVoid)(uint64_t, UniffiForeignFutureStructVoid
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_EVENT_LISTENER_METHOD0
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_EVENT_LISTENER_METHOD0
+typedef void (*UniffiCallbackInterfaceEventListenerMethod0)(uint64_t, RustBuffer, void* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_PUBKY_EVENT_STREAM_LISTENER_METHOD0
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_PUBKY_EVENT_STREAM_LISTENER_METHOD0
+typedef void (*UniffiCallbackInterfacePubkyEventStreamListenerMethod0)(uint64_t, RustBuffer, void* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_PUBKY_EVENT_STREAM_LISTENER_METHOD1
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_PUBKY_EVENT_STREAM_LISTENER_METHOD1
+typedef void (*UniffiCallbackInterfacePubkyEventStreamListenerMethod1)(uint64_t, RustBuffer, void* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_PUBKY_EVENT_STREAM_LISTENER_METHOD2
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_PUBKY_EVENT_STREAM_LISTENER_METHOD2
+typedef void (*UniffiCallbackInterfacePubkyEventStreamListenerMethod2)(uint64_t, void* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_EVENT_LISTENER
+#define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_EVENT_LISTENER
+typedef struct UniffiVTableCallbackInterfaceEventListener {
+    UniffiCallbackInterfaceEventListenerMethod0 _Nonnull onEventOccurred;
+    UniffiCallbackInterfaceFree _Nonnull uniffiFree;
+} UniffiVTableCallbackInterfaceEventListener;
+
+#endif
+#ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_PUBKY_EVENT_STREAM_LISTENER
+#define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_PUBKY_EVENT_STREAM_LISTENER
+typedef struct UniffiVTableCallbackInterfacePubkyEventStreamListener {
+    UniffiCallbackInterfacePubkyEventStreamListenerMethod0 _Nonnull onEvent;
+    UniffiCallbackInterfacePubkyEventStreamListenerMethod1 _Nonnull onError;
+    UniffiCallbackInterfacePubkyEventStreamListenerMethod2 _Nonnull onComplete;
+    UniffiCallbackInterfaceFree _Nonnull uniffiFree;
+} UniffiVTableCallbackInterfacePubkyEventStreamListener;
+
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_CLONE_EVENTNOTIFIER
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_CLONE_EVENTNOTIFIER
+void*_Nonnull uniffi_pubkycore_fn_clone_eventnotifier(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FREE_EVENTNOTIFIER
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FREE_EVENTNOTIFIER
 void uniffi_pubkycore_fn_free_eventnotifier(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_CLONE_PUBKYSTORAGELOCK
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_CLONE_PUBKYSTORAGELOCK
+void*_Nonnull uniffi_pubkycore_fn_clone_pubkystoragelock(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FREE_PUBKYSTORAGELOCK
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FREE_PUBKYSTORAGELOCK
 void uniffi_pubkycore_fn_free_pubkystoragelock(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_METHOD_PUBKYSTORAGELOCK_DELETE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_METHOD_PUBKYSTORAGELOCK_DELETE
 void uniffi_pubkycore_fn_method_pubkystoragelock_delete(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_METHOD_PUBKYSTORAGELOCK_INFO
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_METHOD_PUBKYSTORAGELOCK_INFO
 RustBuffer uniffi_pubkycore_fn_method_pubkystoragelock_info(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_METHOD_PUBKYSTORAGELOCK_PUT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_METHOD_PUBKYSTORAGELOCK_PUT
 void uniffi_pubkycore_fn_method_pubkystoragelock_put(void*_Nonnull ptr, RustBuffer content, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_METHOD_PUBKYSTORAGELOCK_REFRESH
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_METHOD_PUBKYSTORAGELOCK_REFRESH
 RustBuffer uniffi_pubkycore_fn_method_pubkystoragelock_refresh(void*_Nonnull ptr, uint64_t timeout_seconds, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_METHOD_PUBKYSTORAGELOCK_UNLOCK
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_METHOD_PUBKYSTORAGELOCK_UNLOCK
 void uniffi_pubkycore_fn_method_pubkystoragelock_unlock(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
-void uniffi_pubkycore_fn_init_callback_eventlistener(ForeignCallback _Nonnull callback_stub, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_INIT_CALLBACK_VTABLE_EVENTLISTENER
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_INIT_CALLBACK_VTABLE_EVENTLISTENER
+void uniffi_pubkycore_fn_init_callback_vtable_eventlistener(const UniffiVTableCallbackInterfaceEventListener* _Nonnull vtable
 );
-void uniffi_pubkycore_fn_init_callback_pubkyeventstreamlistener(ForeignCallback _Nonnull callback_stub, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_INIT_CALLBACK_VTABLE_PUBKYEVENTSTREAMLISTENER
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_INIT_CALLBACK_VTABLE_PUBKYEVENTSTREAMLISTENER
+void uniffi_pubkycore_fn_init_callback_vtable_pubkyeventstreamlistener(const UniffiVTableCallbackInterfacePubkyEventStreamListener* _Nonnull vtable
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_AUTH
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_AUTH
 RustBuffer uniffi_pubkycore_fn_func_auth(RustBuffer url, RustBuffer secret_key, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_AUTH_WITH_CAPABILITIES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_AUTH_WITH_CAPABILITIES
 RustBuffer uniffi_pubkycore_fn_func_auth_with_capabilities(RustBuffer url, RustBuffer secret_key, RustBuffer approved_capabilities, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_AWAIT_AUTH_APPROVAL
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_AWAIT_AUTH_APPROVAL
 RustBuffer uniffi_pubkycore_fn_func_await_auth_approval(RustCallStatus *_Nonnull out_status
     
 );
-RustBuffer uniffi_pubkycore_fn_func_await_cookie_auth_approval(RustCallStatus *_Nonnull out_status
-    
-);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_AWAIT_GRANT_AUTH_APPROVAL
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_AWAIT_GRANT_AUTH_APPROVAL
 RustBuffer uniffi_pubkycore_fn_func_await_grant_auth_approval(RustCallStatus *_Nonnull out_status
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_AWAIT_GRANT_AUTH_FLOW
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_AWAIT_GRANT_AUTH_FLOW
 RustBuffer uniffi_pubkycore_fn_func_await_grant_auth_flow(RustCallStatus *_Nonnull out_status
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_AWAIT_GRANT_AUTH_FLOW_HANDLE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_AWAIT_GRANT_AUTH_FLOW_HANDLE
 RustBuffer uniffi_pubkycore_fn_func_await_grant_auth_flow_handle(RustBuffer flow_id, uint32_t timeout_secs, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CANCEL_GRANT_AUTH_FLOW
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CANCEL_GRANT_AUTH_FLOW
 void uniffi_pubkycore_fn_func_cancel_grant_auth_flow(RustCallStatus *_Nonnull out_status
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CANCEL_GRANT_AUTH_FLOW_HANDLE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CANCEL_GRANT_AUTH_FLOW_HANDLE
 RustBuffer uniffi_pubkycore_fn_func_cancel_grant_auth_flow_handle(RustBuffer flow_id, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CONFIGURE_CLIENT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CONFIGURE_CLIENT
 void uniffi_pubkycore_fn_func_configure_client(RustBuffer config, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CONFIGURE_GRANT_AUTH_FLOWS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CONFIGURE_GRANT_AUTH_FLOWS
 RustBuffer uniffi_pubkycore_fn_func_configure_grant_auth_flows(uint32_t max_concurrent, uint32_t ttl_secs, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CONFIGURE_MAX_BODY_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CONFIGURE_MAX_BODY_BYTES
 uint64_t uniffi_pubkycore_fn_func_configure_max_body_bytes(uint64_t max_bytes, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CONFIGURE_SESSION_CACHE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CONFIGURE_SESSION_CACHE
 RustBuffer uniffi_pubkycore_fn_func_configure_session_cache(uint32_t capacity, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CREATE_CUSTOM_GRANT_PROOF
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CREATE_CUSTOM_GRANT_PROOF
 RustBuffer uniffi_pubkycore_fn_func_create_custom_grant_proof(RustBuffer session_secret, RustBuffer data_json, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CREATE_RECOVERY_FILE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CREATE_RECOVERY_FILE
 RustBuffer uniffi_pubkycore_fn_func_create_recovery_file(RustBuffer secret_key, RustBuffer passphrase, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CREATE_TAG_ID
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_CREATE_TAG_ID
 RustBuffer uniffi_pubkycore_fn_func_create_tag_id(RustBuffer uri, RustBuffer label, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_DECRYPT_RECOVERY_FILE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_DECRYPT_RECOVERY_FILE
 RustBuffer uniffi_pubkycore_fn_func_decrypt_recovery_file(RustBuffer recovery_file, RustBuffer passphrase, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_DELETE_FILE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_DELETE_FILE
 RustBuffer uniffi_pubkycore_fn_func_delete_file(RustBuffer url, RustBuffer secret_key, RustBuffer client_id, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_DELETE_WITH_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_DELETE_WITH_SESSION
 RustBuffer uniffi_pubkycore_fn_func_delete_with_session(RustBuffer url, RustBuffer session_secret, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_DERIVE_GRANT_ENCRYPTION_KEY
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_DERIVE_GRANT_ENCRYPTION_KEY
 RustBuffer uniffi_pubkycore_fn_func_derive_grant_encryption_key(RustBuffer session_secret, RustBuffer path, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GENERATE_MNEMONIC_PHRASE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GENERATE_MNEMONIC_PHRASE
 RustBuffer uniffi_pubkycore_fn_func_generate_mnemonic_phrase(RustCallStatus *_Nonnull out_status
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GENERATE_MNEMONIC_PHRASE_AND_KEYPAIR
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GENERATE_MNEMONIC_PHRASE_AND_KEYPAIR
 RustBuffer uniffi_pubkycore_fn_func_generate_mnemonic_phrase_and_keypair(RustCallStatus *_Nonnull out_status
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GENERATE_SECRET_KEY
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GENERATE_SECRET_KEY
 RustBuffer uniffi_pubkycore_fn_func_generate_secret_key(RustCallStatus *_Nonnull out_status
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GET
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GET
 RustBuffer uniffi_pubkycore_fn_func_get(RustBuffer url, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GET_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GET_BYTES
 RustBuffer uniffi_pubkycore_fn_func_get_bytes(RustBuffer url, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GET_HOMESERVER
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GET_HOMESERVER
 RustBuffer uniffi_pubkycore_fn_func_get_homeserver(RustBuffer pubky, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GET_PUBLIC_KEY_FROM_SECRET_KEY
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GET_PUBLIC_KEY_FROM_SECRET_KEY
 RustBuffer uniffi_pubkycore_fn_func_get_public_key_from_secret_key(RustBuffer secret_key, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GET_SIGNUP_TOKEN
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GET_SIGNUP_TOKEN
 RustBuffer uniffi_pubkycore_fn_func_get_signup_token(RustBuffer homeserver_pubky, RustBuffer admin_password, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GRANT_DELEGATION_SUPPORT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GRANT_DELEGATION_SUPPORT
+RustBuffer uniffi_pubkycore_fn_func_grant_delegation_support(RustBuffer user_public_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GRANT_ENCRYPTION_KEY_SCOPES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GRANT_ENCRYPTION_KEY_SCOPES
 RustBuffer uniffi_pubkycore_fn_func_grant_encryption_key_scopes(RustBuffer session_secret, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GRANT_SIGNED_APPROVAL
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_GRANT_SIGNED_APPROVAL
 RustBuffer uniffi_pubkycore_fn_func_grant_signed_approval(RustBuffer session_secret, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_INIT_LOGGING
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_INIT_LOGGING
 void uniffi_pubkycore_fn_func_init_logging(RustCallStatus *_Nonnull out_status
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_LIST
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_LIST
 RustBuffer uniffi_pubkycore_fn_func_list(RustBuffer url, RustBuffer cursor, RustBuffer reverse, RustBuffer limit, RustBuffer shallow, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_LIST_GRANTS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_LIST_GRANTS
 RustBuffer uniffi_pubkycore_fn_func_list_grants(RustBuffer session_secret, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_MNEMONIC_PHRASE_TO_KEYPAIR
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_MNEMONIC_PHRASE_TO_KEYPAIR
 RustBuffer uniffi_pubkycore_fn_func_mnemonic_phrase_to_keypair(RustBuffer mnemonic_phrase, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PARSE_AUTH_URL
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PARSE_AUTH_URL
 RustBuffer uniffi_pubkycore_fn_func_parse_auth_url(RustBuffer url, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PARSE_DEEP_LINK
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PARSE_DEEP_LINK
 RustBuffer uniffi_pubkycore_fn_func_parse_deep_link(RustBuffer url, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_POLL_GRANT_AUTH_FLOW
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_POLL_GRANT_AUTH_FLOW
 RustBuffer uniffi_pubkycore_fn_func_poll_grant_auth_flow(RustCallStatus *_Nonnull out_status
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_POLL_GRANT_AUTH_FLOW_HANDLE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_POLL_GRANT_AUTH_FLOW_HANDLE
 RustBuffer uniffi_pubkycore_fn_func_poll_grant_auth_flow_handle(RustBuffer flow_id, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUBLIC_EXISTS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUBLIC_EXISTS
 int8_t uniffi_pubkycore_fn_func_public_exists(RustBuffer address, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUBLIC_GET_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUBLIC_GET_BYTES
 RustBuffer uniffi_pubkycore_fn_func_public_get_bytes(RustBuffer address, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUBLIC_LIST
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUBLIC_LIST
 RustBuffer uniffi_pubkycore_fn_func_public_list(RustBuffer address, RustBuffer options, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUBLIC_STATS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUBLIC_STATS
 RustBuffer uniffi_pubkycore_fn_func_public_stats(RustBuffer address, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUBLISH
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUBLISH
 RustBuffer uniffi_pubkycore_fn_func_publish(RustBuffer record_name, RustBuffer record_content, RustBuffer secret_key, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUBLISH_HTTPS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUBLISH_HTTPS
 RustBuffer uniffi_pubkycore_fn_func_publish_https(RustBuffer record_name, RustBuffer target, RustBuffer secret_key, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUT
 RustBuffer uniffi_pubkycore_fn_func_put(RustBuffer url, RustBuffer content, RustBuffer secret_key, RustBuffer client_id, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUT_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUT_BYTES
 RustBuffer uniffi_pubkycore_fn_func_put_bytes(RustBuffer url, RustBuffer content, RustBuffer secret_key, RustBuffer client_id, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUT_BYTES_WITH_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUT_BYTES_WITH_SESSION
 RustBuffer uniffi_pubkycore_fn_func_put_bytes_with_session(RustBuffer url, RustBuffer content, RustBuffer session_secret, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUT_WITH_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_PUT_WITH_SESSION
 RustBuffer uniffi_pubkycore_fn_func_put_with_session(RustBuffer url, RustBuffer content, RustBuffer session_secret, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_REMOVE_EVENT_LISTENER
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_REMOVE_EVENT_LISTENER
 void uniffi_pubkycore_fn_func_remove_event_listener(RustCallStatus *_Nonnull out_status
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_REPUBLISH_HOMESERVER
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_REPUBLISH_HOMESERVER
 RustBuffer uniffi_pubkycore_fn_func_republish_homeserver(RustBuffer secret_key, RustBuffer homeserver, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_RESOLVE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_RESOLVE
 RustBuffer uniffi_pubkycore_fn_func_resolve(RustBuffer public_key, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_RESOLVE_HTTPS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_RESOLVE_HTTPS
 RustBuffer uniffi_pubkycore_fn_func_resolve_https(RustBuffer public_key, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_RESTORE_GRANT_AUTH_FLOW
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_RESTORE_GRANT_AUTH_FLOW
 RustBuffer uniffi_pubkycore_fn_func_restore_grant_auth_flow(RustBuffer state, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_REVALIDATE_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_REVALIDATE_SESSION
 RustBuffer uniffi_pubkycore_fn_func_revalidate_session(RustBuffer session_secret, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_REVOKE_GRANT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_REVOKE_GRANT
 RustBuffer uniffi_pubkycore_fn_func_revoke_grant(RustBuffer session_secret, RustBuffer grant_id, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_REVOKE_OWN_GRANT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_REVOKE_OWN_GRANT
 RustBuffer uniffi_pubkycore_fn_func_revoke_own_grant(RustBuffer session_secret, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SAVE_GRANT_AUTH_FLOW
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SAVE_GRANT_AUTH_FLOW
 RustBuffer uniffi_pubkycore_fn_func_save_grant_auth_flow(RustCallStatus *_Nonnull out_status
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_ACCOUNT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_ACCOUNT
+RustBuffer uniffi_pubkycore_fn_func_session_account(RustBuffer session_secret, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_DELETE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_DELETE
 void uniffi_pubkycore_fn_func_session_delete(RustBuffer path_or_address, RustBuffer session_secret, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_EXISTS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_EXISTS
 int8_t uniffi_pubkycore_fn_func_session_exists(RustBuffer path_or_address, RustBuffer session_secret, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_GET_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_GET_BYTES
 RustBuffer uniffi_pubkycore_fn_func_session_get_bytes(RustBuffer path_or_address, RustBuffer session_secret, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_LIST
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_LIST
 RustBuffer uniffi_pubkycore_fn_func_session_list(RustBuffer path_or_address, RustBuffer session_secret, RustBuffer options, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_LOCK
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_LOCK
 void*_Nonnull uniffi_pubkycore_fn_func_session_lock(RustBuffer path_or_address, RustBuffer session_secret, uint64_t timeout_seconds, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_PUT_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_PUT_BYTES
 void uniffi_pubkycore_fn_func_session_put_bytes(RustBuffer path_or_address, RustBuffer content, RustBuffer session_secret, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_STATS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SESSION_STATS
 RustBuffer uniffi_pubkycore_fn_func_session_stats(RustBuffer path_or_address, RustBuffer session_secret, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SET_EVENT_LISTENER
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SET_EVENT_LISTENER
 void uniffi_pubkycore_fn_func_set_event_listener(uint64_t listener, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SIGN_IN
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SIGN_IN
 RustBuffer uniffi_pubkycore_fn_func_sign_in(RustBuffer secret_key, RustBuffer client_id, RustCallStatus *_Nonnull out_status
 );
-RustBuffer uniffi_pubkycore_fn_func_sign_in_cookie(RustBuffer secret_key, RustCallStatus *_Nonnull out_status
-);
-RustBuffer uniffi_pubkycore_fn_func_sign_in_cookie_blocking(RustBuffer secret_key, RustCallStatus *_Nonnull out_status
-);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SIGN_IN_GRANT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SIGN_IN_GRANT
 RustBuffer uniffi_pubkycore_fn_func_sign_in_grant(RustBuffer secret_key, RustBuffer client_id, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SIGN_IN_GRANT_BLOCKING
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SIGN_IN_GRANT_BLOCKING
 RustBuffer uniffi_pubkycore_fn_func_sign_in_grant_blocking(RustBuffer secret_key, RustBuffer client_id, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SIGN_OUT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SIGN_OUT
 RustBuffer uniffi_pubkycore_fn_func_sign_out(RustBuffer session_secret, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SIGN_UP
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SIGN_UP
 RustBuffer uniffi_pubkycore_fn_func_sign_up(RustBuffer secret_key, RustBuffer homeserver, RustBuffer signup_token, RustBuffer client_id, RustCallStatus *_Nonnull out_status
 );
-RustBuffer uniffi_pubkycore_fn_func_sign_up_cookie(RustBuffer secret_key, RustBuffer homeserver, RustBuffer signup_token, RustCallStatus *_Nonnull out_status
-);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SIGN_UP_GRANT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SIGN_UP_GRANT
 RustBuffer uniffi_pubkycore_fn_func_sign_up_grant(RustBuffer secret_key, RustBuffer homeserver, RustBuffer signup_token, RustBuffer client_id, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_START_AUTH_FLOW
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_START_AUTH_FLOW
 RustBuffer uniffi_pubkycore_fn_func_start_auth_flow(RustBuffer capabilities_str, RustBuffer client_id, RustCallStatus *_Nonnull out_status
 );
-RustBuffer uniffi_pubkycore_fn_func_start_cookie_auth_flow(RustBuffer capabilities_str, RustCallStatus *_Nonnull out_status
-);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_START_EVENT_STREAM
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_START_EVENT_STREAM
 RustBuffer uniffi_pubkycore_fn_func_start_event_stream(RustBuffer config, uint64_t listener, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_START_GRANT_AUTH_FLOW
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_START_GRANT_AUTH_FLOW
 RustBuffer uniffi_pubkycore_fn_func_start_grant_auth_flow(RustBuffer capabilities_str, RustBuffer client_id, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_START_GRANT_AUTH_FLOW_HANDLE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_START_GRANT_AUTH_FLOW_HANDLE
 RustBuffer uniffi_pubkycore_fn_func_start_grant_auth_flow_handle(RustBuffer capabilities_str, RustBuffer client_id, RustBuffer relay, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_START_GRANT_AUTH_FLOW_WITH_CONFIG
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_START_GRANT_AUTH_FLOW_WITH_CONFIG
 RustBuffer uniffi_pubkycore_fn_func_start_grant_auth_flow_with_config(RustBuffer config, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_STOP_ALL_EVENT_STREAMS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_STOP_ALL_EVENT_STREAMS
 uint64_t uniffi_pubkycore_fn_func_stop_all_event_streams(RustCallStatus *_Nonnull out_status
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_STOP_EVENT_STREAM
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_STOP_EVENT_STREAM
 int8_t uniffi_pubkycore_fn_func_stop_event_stream(RustBuffer subscription_id, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SWITCH_NETWORK
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_SWITCH_NETWORK
 RustBuffer uniffi_pubkycore_fn_func_switch_network(int8_t use_testnet, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_VALIDATE_MNEMONIC_PHRASE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_VALIDATE_MNEMONIC_PHRASE
 RustBuffer uniffi_pubkycore_fn_func_validate_mnemonic_phrase(RustBuffer mnemonic_phrase, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_VERIFY_CUSTOM_GRANT_PROOF
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_FN_FUNC_VERIFY_CUSTOM_GRANT_PROOF
 RustBuffer uniffi_pubkycore_fn_func_verify_custom_grant_proof(RustBuffer proof, uint64_t clock_skew_seconds, RustCallStatus *_Nonnull out_status
 );
-RustBuffer ffi_pubkycore_rustbuffer_alloc(int32_t size, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUSTBUFFER_ALLOC
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUSTBUFFER_ALLOC
+RustBuffer ffi_pubkycore_rustbuffer_alloc(uint64_t size, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUSTBUFFER_FROM_BYTES
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUSTBUFFER_FROM_BYTES
 RustBuffer ffi_pubkycore_rustbuffer_from_bytes(ForeignBytes bytes, RustCallStatus *_Nonnull out_status
 );
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUSTBUFFER_FREE
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUSTBUFFER_FREE
 void ffi_pubkycore_rustbuffer_free(RustBuffer buf, RustCallStatus *_Nonnull out_status
 );
-RustBuffer ffi_pubkycore_rustbuffer_reserve(RustBuffer buf, int32_t additional, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUSTBUFFER_RESERVE
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUSTBUFFER_RESERVE
+RustBuffer ffi_pubkycore_rustbuffer_reserve(RustBuffer buf, uint64_t additional, RustCallStatus *_Nonnull out_status
 );
-void ffi_pubkycore_rust_future_continuation_callback_set(UniFfiRustFutureContinuation _Nonnull callback
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_U8
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_U8
+void ffi_pubkycore_rust_future_poll_u8(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
 );
-void ffi_pubkycore_rust_future_poll_u8(void* _Nonnull handle, void* _Nonnull uniffi_callback
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_U8
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_U8
+void ffi_pubkycore_rust_future_cancel_u8(uint64_t handle
 );
-void ffi_pubkycore_rust_future_cancel_u8(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_U8
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_U8
+void ffi_pubkycore_rust_future_free_u8(uint64_t handle
 );
-void ffi_pubkycore_rust_future_free_u8(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_U8
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_U8
+uint8_t ffi_pubkycore_rust_future_complete_u8(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
-uint8_t ffi_pubkycore_rust_future_complete_u8(void* _Nonnull handle, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_I8
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_I8
+void ffi_pubkycore_rust_future_poll_i8(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
 );
-void ffi_pubkycore_rust_future_poll_i8(void* _Nonnull handle, void* _Nonnull uniffi_callback
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_I8
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_I8
+void ffi_pubkycore_rust_future_cancel_i8(uint64_t handle
 );
-void ffi_pubkycore_rust_future_cancel_i8(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_I8
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_I8
+void ffi_pubkycore_rust_future_free_i8(uint64_t handle
 );
-void ffi_pubkycore_rust_future_free_i8(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_I8
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_I8
+int8_t ffi_pubkycore_rust_future_complete_i8(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
-int8_t ffi_pubkycore_rust_future_complete_i8(void* _Nonnull handle, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_U16
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_U16
+void ffi_pubkycore_rust_future_poll_u16(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
 );
-void ffi_pubkycore_rust_future_poll_u16(void* _Nonnull handle, void* _Nonnull uniffi_callback
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_U16
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_U16
+void ffi_pubkycore_rust_future_cancel_u16(uint64_t handle
 );
-void ffi_pubkycore_rust_future_cancel_u16(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_U16
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_U16
+void ffi_pubkycore_rust_future_free_u16(uint64_t handle
 );
-void ffi_pubkycore_rust_future_free_u16(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_U16
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_U16
+uint16_t ffi_pubkycore_rust_future_complete_u16(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
-uint16_t ffi_pubkycore_rust_future_complete_u16(void* _Nonnull handle, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_I16
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_I16
+void ffi_pubkycore_rust_future_poll_i16(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
 );
-void ffi_pubkycore_rust_future_poll_i16(void* _Nonnull handle, void* _Nonnull uniffi_callback
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_I16
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_I16
+void ffi_pubkycore_rust_future_cancel_i16(uint64_t handle
 );
-void ffi_pubkycore_rust_future_cancel_i16(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_I16
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_I16
+void ffi_pubkycore_rust_future_free_i16(uint64_t handle
 );
-void ffi_pubkycore_rust_future_free_i16(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_I16
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_I16
+int16_t ffi_pubkycore_rust_future_complete_i16(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
-int16_t ffi_pubkycore_rust_future_complete_i16(void* _Nonnull handle, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_U32
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_U32
+void ffi_pubkycore_rust_future_poll_u32(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
 );
-void ffi_pubkycore_rust_future_poll_u32(void* _Nonnull handle, void* _Nonnull uniffi_callback
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_U32
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_U32
+void ffi_pubkycore_rust_future_cancel_u32(uint64_t handle
 );
-void ffi_pubkycore_rust_future_cancel_u32(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_U32
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_U32
+void ffi_pubkycore_rust_future_free_u32(uint64_t handle
 );
-void ffi_pubkycore_rust_future_free_u32(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_U32
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_U32
+uint32_t ffi_pubkycore_rust_future_complete_u32(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
-uint32_t ffi_pubkycore_rust_future_complete_u32(void* _Nonnull handle, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_I32
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_I32
+void ffi_pubkycore_rust_future_poll_i32(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
 );
-void ffi_pubkycore_rust_future_poll_i32(void* _Nonnull handle, void* _Nonnull uniffi_callback
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_I32
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_I32
+void ffi_pubkycore_rust_future_cancel_i32(uint64_t handle
 );
-void ffi_pubkycore_rust_future_cancel_i32(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_I32
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_I32
+void ffi_pubkycore_rust_future_free_i32(uint64_t handle
 );
-void ffi_pubkycore_rust_future_free_i32(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_I32
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_I32
+int32_t ffi_pubkycore_rust_future_complete_i32(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
-int32_t ffi_pubkycore_rust_future_complete_i32(void* _Nonnull handle, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_U64
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_U64
+void ffi_pubkycore_rust_future_poll_u64(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
 );
-void ffi_pubkycore_rust_future_poll_u64(void* _Nonnull handle, void* _Nonnull uniffi_callback
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_U64
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_U64
+void ffi_pubkycore_rust_future_cancel_u64(uint64_t handle
 );
-void ffi_pubkycore_rust_future_cancel_u64(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_U64
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_U64
+void ffi_pubkycore_rust_future_free_u64(uint64_t handle
 );
-void ffi_pubkycore_rust_future_free_u64(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_U64
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_U64
+uint64_t ffi_pubkycore_rust_future_complete_u64(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
-uint64_t ffi_pubkycore_rust_future_complete_u64(void* _Nonnull handle, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_I64
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_I64
+void ffi_pubkycore_rust_future_poll_i64(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
 );
-void ffi_pubkycore_rust_future_poll_i64(void* _Nonnull handle, void* _Nonnull uniffi_callback
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_I64
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_I64
+void ffi_pubkycore_rust_future_cancel_i64(uint64_t handle
 );
-void ffi_pubkycore_rust_future_cancel_i64(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_I64
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_I64
+void ffi_pubkycore_rust_future_free_i64(uint64_t handle
 );
-void ffi_pubkycore_rust_future_free_i64(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_I64
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_I64
+int64_t ffi_pubkycore_rust_future_complete_i64(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
-int64_t ffi_pubkycore_rust_future_complete_i64(void* _Nonnull handle, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_F32
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_F32
+void ffi_pubkycore_rust_future_poll_f32(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
 );
-void ffi_pubkycore_rust_future_poll_f32(void* _Nonnull handle, void* _Nonnull uniffi_callback
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_F32
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_F32
+void ffi_pubkycore_rust_future_cancel_f32(uint64_t handle
 );
-void ffi_pubkycore_rust_future_cancel_f32(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_F32
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_F32
+void ffi_pubkycore_rust_future_free_f32(uint64_t handle
 );
-void ffi_pubkycore_rust_future_free_f32(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_F32
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_F32
+float ffi_pubkycore_rust_future_complete_f32(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
-float ffi_pubkycore_rust_future_complete_f32(void* _Nonnull handle, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_F64
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_F64
+void ffi_pubkycore_rust_future_poll_f64(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
 );
-void ffi_pubkycore_rust_future_poll_f64(void* _Nonnull handle, void* _Nonnull uniffi_callback
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_F64
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_F64
+void ffi_pubkycore_rust_future_cancel_f64(uint64_t handle
 );
-void ffi_pubkycore_rust_future_cancel_f64(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_F64
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_F64
+void ffi_pubkycore_rust_future_free_f64(uint64_t handle
 );
-void ffi_pubkycore_rust_future_free_f64(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_F64
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_F64
+double ffi_pubkycore_rust_future_complete_f64(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
-double ffi_pubkycore_rust_future_complete_f64(void* _Nonnull handle, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_POINTER
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_POINTER
+void ffi_pubkycore_rust_future_poll_pointer(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
 );
-void ffi_pubkycore_rust_future_poll_pointer(void* _Nonnull handle, void* _Nonnull uniffi_callback
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_POINTER
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_POINTER
+void ffi_pubkycore_rust_future_cancel_pointer(uint64_t handle
 );
-void ffi_pubkycore_rust_future_cancel_pointer(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_POINTER
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_POINTER
+void ffi_pubkycore_rust_future_free_pointer(uint64_t handle
 );
-void ffi_pubkycore_rust_future_free_pointer(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_POINTER
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_POINTER
+void*_Nonnull ffi_pubkycore_rust_future_complete_pointer(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
-void*_Nonnull ffi_pubkycore_rust_future_complete_pointer(void* _Nonnull handle, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_RUST_BUFFER
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_RUST_BUFFER
+void ffi_pubkycore_rust_future_poll_rust_buffer(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
 );
-void ffi_pubkycore_rust_future_poll_rust_buffer(void* _Nonnull handle, void* _Nonnull uniffi_callback
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_RUST_BUFFER
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_RUST_BUFFER
+void ffi_pubkycore_rust_future_cancel_rust_buffer(uint64_t handle
 );
-void ffi_pubkycore_rust_future_cancel_rust_buffer(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_RUST_BUFFER
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_RUST_BUFFER
+void ffi_pubkycore_rust_future_free_rust_buffer(uint64_t handle
 );
-void ffi_pubkycore_rust_future_free_rust_buffer(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_RUST_BUFFER
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_RUST_BUFFER
+RustBuffer ffi_pubkycore_rust_future_complete_rust_buffer(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
-RustBuffer ffi_pubkycore_rust_future_complete_rust_buffer(void* _Nonnull handle, RustCallStatus *_Nonnull out_status
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_VOID
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_POLL_VOID
+void ffi_pubkycore_rust_future_poll_void(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
 );
-void ffi_pubkycore_rust_future_poll_void(void* _Nonnull handle, void* _Nonnull uniffi_callback
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_VOID
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_CANCEL_VOID
+void ffi_pubkycore_rust_future_cancel_void(uint64_t handle
 );
-void ffi_pubkycore_rust_future_cancel_void(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_VOID
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_FREE_VOID
+void ffi_pubkycore_rust_future_free_void(uint64_t handle
 );
-void ffi_pubkycore_rust_future_free_void(void* _Nonnull handle
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_VOID
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_RUST_FUTURE_COMPLETE_VOID
+void ffi_pubkycore_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
-void ffi_pubkycore_rust_future_complete_void(void* _Nonnull handle, RustCallStatus *_Nonnull out_status
-);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_AUTH
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_AUTH
 uint16_t uniffi_pubkycore_checksum_func_auth(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_AUTH_WITH_CAPABILITIES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_AUTH_WITH_CAPABILITIES
 uint16_t uniffi_pubkycore_checksum_func_auth_with_capabilities(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_AWAIT_AUTH_APPROVAL
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_AWAIT_AUTH_APPROVAL
 uint16_t uniffi_pubkycore_checksum_func_await_auth_approval(void
     
 );
-uint16_t uniffi_pubkycore_checksum_func_await_cookie_auth_approval(void
-    
-);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_AWAIT_GRANT_AUTH_APPROVAL
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_AWAIT_GRANT_AUTH_APPROVAL
 uint16_t uniffi_pubkycore_checksum_func_await_grant_auth_approval(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_AWAIT_GRANT_AUTH_FLOW
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_AWAIT_GRANT_AUTH_FLOW
 uint16_t uniffi_pubkycore_checksum_func_await_grant_auth_flow(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_AWAIT_GRANT_AUTH_FLOW_HANDLE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_AWAIT_GRANT_AUTH_FLOW_HANDLE
 uint16_t uniffi_pubkycore_checksum_func_await_grant_auth_flow_handle(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CANCEL_GRANT_AUTH_FLOW
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CANCEL_GRANT_AUTH_FLOW
 uint16_t uniffi_pubkycore_checksum_func_cancel_grant_auth_flow(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CANCEL_GRANT_AUTH_FLOW_HANDLE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CANCEL_GRANT_AUTH_FLOW_HANDLE
 uint16_t uniffi_pubkycore_checksum_func_cancel_grant_auth_flow_handle(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CONFIGURE_CLIENT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CONFIGURE_CLIENT
 uint16_t uniffi_pubkycore_checksum_func_configure_client(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CONFIGURE_GRANT_AUTH_FLOWS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CONFIGURE_GRANT_AUTH_FLOWS
 uint16_t uniffi_pubkycore_checksum_func_configure_grant_auth_flows(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CONFIGURE_MAX_BODY_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CONFIGURE_MAX_BODY_BYTES
 uint16_t uniffi_pubkycore_checksum_func_configure_max_body_bytes(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CONFIGURE_SESSION_CACHE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CONFIGURE_SESSION_CACHE
 uint16_t uniffi_pubkycore_checksum_func_configure_session_cache(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CREATE_CUSTOM_GRANT_PROOF
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CREATE_CUSTOM_GRANT_PROOF
 uint16_t uniffi_pubkycore_checksum_func_create_custom_grant_proof(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CREATE_RECOVERY_FILE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CREATE_RECOVERY_FILE
 uint16_t uniffi_pubkycore_checksum_func_create_recovery_file(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CREATE_TAG_ID
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_CREATE_TAG_ID
 uint16_t uniffi_pubkycore_checksum_func_create_tag_id(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_DECRYPT_RECOVERY_FILE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_DECRYPT_RECOVERY_FILE
 uint16_t uniffi_pubkycore_checksum_func_decrypt_recovery_file(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_DELETE_FILE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_DELETE_FILE
 uint16_t uniffi_pubkycore_checksum_func_delete_file(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_DELETE_WITH_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_DELETE_WITH_SESSION
 uint16_t uniffi_pubkycore_checksum_func_delete_with_session(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_DERIVE_GRANT_ENCRYPTION_KEY
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_DERIVE_GRANT_ENCRYPTION_KEY
 uint16_t uniffi_pubkycore_checksum_func_derive_grant_encryption_key(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GENERATE_MNEMONIC_PHRASE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GENERATE_MNEMONIC_PHRASE
 uint16_t uniffi_pubkycore_checksum_func_generate_mnemonic_phrase(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GENERATE_MNEMONIC_PHRASE_AND_KEYPAIR
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GENERATE_MNEMONIC_PHRASE_AND_KEYPAIR
 uint16_t uniffi_pubkycore_checksum_func_generate_mnemonic_phrase_and_keypair(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GENERATE_SECRET_KEY
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GENERATE_SECRET_KEY
 uint16_t uniffi_pubkycore_checksum_func_generate_secret_key(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GET
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GET
 uint16_t uniffi_pubkycore_checksum_func_get(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GET_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GET_BYTES
 uint16_t uniffi_pubkycore_checksum_func_get_bytes(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GET_HOMESERVER
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GET_HOMESERVER
 uint16_t uniffi_pubkycore_checksum_func_get_homeserver(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GET_PUBLIC_KEY_FROM_SECRET_KEY
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GET_PUBLIC_KEY_FROM_SECRET_KEY
 uint16_t uniffi_pubkycore_checksum_func_get_public_key_from_secret_key(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GET_SIGNUP_TOKEN
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GET_SIGNUP_TOKEN
 uint16_t uniffi_pubkycore_checksum_func_get_signup_token(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GRANT_DELEGATION_SUPPORT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GRANT_DELEGATION_SUPPORT
+uint16_t uniffi_pubkycore_checksum_func_grant_delegation_support(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GRANT_ENCRYPTION_KEY_SCOPES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GRANT_ENCRYPTION_KEY_SCOPES
 uint16_t uniffi_pubkycore_checksum_func_grant_encryption_key_scopes(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GRANT_SIGNED_APPROVAL
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_GRANT_SIGNED_APPROVAL
 uint16_t uniffi_pubkycore_checksum_func_grant_signed_approval(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_INIT_LOGGING
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_INIT_LOGGING
 uint16_t uniffi_pubkycore_checksum_func_init_logging(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_LIST
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_LIST
 uint16_t uniffi_pubkycore_checksum_func_list(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_LIST_GRANTS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_LIST_GRANTS
 uint16_t uniffi_pubkycore_checksum_func_list_grants(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_MNEMONIC_PHRASE_TO_KEYPAIR
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_MNEMONIC_PHRASE_TO_KEYPAIR
 uint16_t uniffi_pubkycore_checksum_func_mnemonic_phrase_to_keypair(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PARSE_AUTH_URL
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PARSE_AUTH_URL
 uint16_t uniffi_pubkycore_checksum_func_parse_auth_url(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PARSE_DEEP_LINK
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PARSE_DEEP_LINK
 uint16_t uniffi_pubkycore_checksum_func_parse_deep_link(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_POLL_GRANT_AUTH_FLOW
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_POLL_GRANT_AUTH_FLOW
 uint16_t uniffi_pubkycore_checksum_func_poll_grant_auth_flow(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_POLL_GRANT_AUTH_FLOW_HANDLE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_POLL_GRANT_AUTH_FLOW_HANDLE
 uint16_t uniffi_pubkycore_checksum_func_poll_grant_auth_flow_handle(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUBLIC_EXISTS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUBLIC_EXISTS
 uint16_t uniffi_pubkycore_checksum_func_public_exists(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUBLIC_GET_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUBLIC_GET_BYTES
 uint16_t uniffi_pubkycore_checksum_func_public_get_bytes(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUBLIC_LIST
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUBLIC_LIST
 uint16_t uniffi_pubkycore_checksum_func_public_list(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUBLIC_STATS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUBLIC_STATS
 uint16_t uniffi_pubkycore_checksum_func_public_stats(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUBLISH
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUBLISH
 uint16_t uniffi_pubkycore_checksum_func_publish(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUBLISH_HTTPS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUBLISH_HTTPS
 uint16_t uniffi_pubkycore_checksum_func_publish_https(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUT
 uint16_t uniffi_pubkycore_checksum_func_put(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUT_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUT_BYTES
 uint16_t uniffi_pubkycore_checksum_func_put_bytes(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUT_BYTES_WITH_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUT_BYTES_WITH_SESSION
 uint16_t uniffi_pubkycore_checksum_func_put_bytes_with_session(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUT_WITH_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_PUT_WITH_SESSION
 uint16_t uniffi_pubkycore_checksum_func_put_with_session(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_REMOVE_EVENT_LISTENER
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_REMOVE_EVENT_LISTENER
 uint16_t uniffi_pubkycore_checksum_func_remove_event_listener(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_REPUBLISH_HOMESERVER
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_REPUBLISH_HOMESERVER
 uint16_t uniffi_pubkycore_checksum_func_republish_homeserver(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_RESOLVE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_RESOLVE
 uint16_t uniffi_pubkycore_checksum_func_resolve(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_RESOLVE_HTTPS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_RESOLVE_HTTPS
 uint16_t uniffi_pubkycore_checksum_func_resolve_https(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_RESTORE_GRANT_AUTH_FLOW
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_RESTORE_GRANT_AUTH_FLOW
 uint16_t uniffi_pubkycore_checksum_func_restore_grant_auth_flow(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_REVALIDATE_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_REVALIDATE_SESSION
 uint16_t uniffi_pubkycore_checksum_func_revalidate_session(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_REVOKE_GRANT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_REVOKE_GRANT
 uint16_t uniffi_pubkycore_checksum_func_revoke_grant(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_REVOKE_OWN_GRANT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_REVOKE_OWN_GRANT
 uint16_t uniffi_pubkycore_checksum_func_revoke_own_grant(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SAVE_GRANT_AUTH_FLOW
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SAVE_GRANT_AUTH_FLOW
 uint16_t uniffi_pubkycore_checksum_func_save_grant_auth_flow(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_ACCOUNT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_ACCOUNT
+uint16_t uniffi_pubkycore_checksum_func_session_account(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_DELETE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_DELETE
 uint16_t uniffi_pubkycore_checksum_func_session_delete(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_EXISTS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_EXISTS
 uint16_t uniffi_pubkycore_checksum_func_session_exists(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_GET_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_GET_BYTES
 uint16_t uniffi_pubkycore_checksum_func_session_get_bytes(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_LIST
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_LIST
 uint16_t uniffi_pubkycore_checksum_func_session_list(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_LOCK
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_LOCK
 uint16_t uniffi_pubkycore_checksum_func_session_lock(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_PUT_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_PUT_BYTES
 uint16_t uniffi_pubkycore_checksum_func_session_put_bytes(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_STATS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SESSION_STATS
 uint16_t uniffi_pubkycore_checksum_func_session_stats(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SET_EVENT_LISTENER
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SET_EVENT_LISTENER
 uint16_t uniffi_pubkycore_checksum_func_set_event_listener(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SIGN_IN
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SIGN_IN
 uint16_t uniffi_pubkycore_checksum_func_sign_in(void
     
 );
-uint16_t uniffi_pubkycore_checksum_func_sign_in_cookie(void
-    
-);
-uint16_t uniffi_pubkycore_checksum_func_sign_in_cookie_blocking(void
-    
-);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SIGN_IN_GRANT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SIGN_IN_GRANT
 uint16_t uniffi_pubkycore_checksum_func_sign_in_grant(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SIGN_IN_GRANT_BLOCKING
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SIGN_IN_GRANT_BLOCKING
 uint16_t uniffi_pubkycore_checksum_func_sign_in_grant_blocking(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SIGN_OUT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SIGN_OUT
 uint16_t uniffi_pubkycore_checksum_func_sign_out(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SIGN_UP
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SIGN_UP
 uint16_t uniffi_pubkycore_checksum_func_sign_up(void
     
 );
-uint16_t uniffi_pubkycore_checksum_func_sign_up_cookie(void
-    
-);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SIGN_UP_GRANT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SIGN_UP_GRANT
 uint16_t uniffi_pubkycore_checksum_func_sign_up_grant(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_START_AUTH_FLOW
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_START_AUTH_FLOW
 uint16_t uniffi_pubkycore_checksum_func_start_auth_flow(void
     
 );
-uint16_t uniffi_pubkycore_checksum_func_start_cookie_auth_flow(void
-    
-);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_START_EVENT_STREAM
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_START_EVENT_STREAM
 uint16_t uniffi_pubkycore_checksum_func_start_event_stream(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_START_GRANT_AUTH_FLOW
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_START_GRANT_AUTH_FLOW
 uint16_t uniffi_pubkycore_checksum_func_start_grant_auth_flow(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_START_GRANT_AUTH_FLOW_HANDLE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_START_GRANT_AUTH_FLOW_HANDLE
 uint16_t uniffi_pubkycore_checksum_func_start_grant_auth_flow_handle(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_START_GRANT_AUTH_FLOW_WITH_CONFIG
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_START_GRANT_AUTH_FLOW_WITH_CONFIG
 uint16_t uniffi_pubkycore_checksum_func_start_grant_auth_flow_with_config(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_STOP_ALL_EVENT_STREAMS
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_STOP_ALL_EVENT_STREAMS
 uint16_t uniffi_pubkycore_checksum_func_stop_all_event_streams(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_STOP_EVENT_STREAM
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_STOP_EVENT_STREAM
 uint16_t uniffi_pubkycore_checksum_func_stop_event_stream(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SWITCH_NETWORK
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_SWITCH_NETWORK
 uint16_t uniffi_pubkycore_checksum_func_switch_network(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_VALIDATE_MNEMONIC_PHRASE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_VALIDATE_MNEMONIC_PHRASE
 uint16_t uniffi_pubkycore_checksum_func_validate_mnemonic_phrase(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_VERIFY_CUSTOM_GRANT_PROOF
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_FUNC_VERIFY_CUSTOM_GRANT_PROOF
 uint16_t uniffi_pubkycore_checksum_func_verify_custom_grant_proof(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYSTORAGELOCK_DELETE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYSTORAGELOCK_DELETE
 uint16_t uniffi_pubkycore_checksum_method_pubkystoragelock_delete(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYSTORAGELOCK_INFO
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYSTORAGELOCK_INFO
 uint16_t uniffi_pubkycore_checksum_method_pubkystoragelock_info(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYSTORAGELOCK_PUT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYSTORAGELOCK_PUT
 uint16_t uniffi_pubkycore_checksum_method_pubkystoragelock_put(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYSTORAGELOCK_REFRESH
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYSTORAGELOCK_REFRESH
 uint16_t uniffi_pubkycore_checksum_method_pubkystoragelock_refresh(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYSTORAGELOCK_UNLOCK
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYSTORAGELOCK_UNLOCK
 uint16_t uniffi_pubkycore_checksum_method_pubkystoragelock_unlock(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_EVENTLISTENER_ON_EVENT_OCCURRED
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_EVENTLISTENER_ON_EVENT_OCCURRED
 uint16_t uniffi_pubkycore_checksum_method_eventlistener_on_event_occurred(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYEVENTSTREAMLISTENER_ON_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYEVENTSTREAMLISTENER_ON_EVENT
 uint16_t uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_event(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYEVENTSTREAMLISTENER_ON_ERROR
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYEVENTSTREAMLISTENER_ON_ERROR
 uint16_t uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_error(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYEVENTSTREAMLISTENER_ON_COMPLETE
+#define UNIFFI_FFIDEF_UNIFFI_PUBKYCORE_CHECKSUM_METHOD_PUBKYEVENTSTREAMLISTENER_ON_COMPLETE
 uint16_t uniffi_pubkycore_checksum_method_pubkyeventstreamlistener_on_complete(void
     
 );
+#endif
+#ifndef UNIFFI_FFIDEF_FFI_PUBKYCORE_UNIFFI_CONTRACT_VERSION
+#define UNIFFI_FFIDEF_FFI_PUBKYCORE_UNIFFI_CONTRACT_VERSION
 uint32_t ffi_pubkycore_uniffi_contract_version(void
     
 );
+#endif
 
