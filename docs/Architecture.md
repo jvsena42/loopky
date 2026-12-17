@@ -896,7 +896,9 @@ Two consequences worth knowing before touching this:
   asserts the pubky that comes back **is the key it registered**, and a mismatch is a failure to
   surface rather than a session to keep. Only then is the token cleared.
 - **The key is stored before it is registered.** If `signUp` fails half way, the key is still
-  there, so a retry registers the *same* pubky. Minting again on retry is precisely the Pubky Ring
+  there, so a retry registers the *same* pubky. If the account was already created by then, the
+  homeserver answers 409 and `registerKey` signs in to it instead, publishing the homeserver record
+  first when there is none. Minting again on retry is precisely the Pubky Ring
   behaviour (`signupAction.ts` reuses a key only when the signup token matches) that strands a
   user's first identity — and `registerHeldKey` exists so the adopt-a-held-key path never mints at
   all.

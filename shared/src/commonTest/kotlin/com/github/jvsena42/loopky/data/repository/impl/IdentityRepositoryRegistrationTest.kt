@@ -223,4 +223,58 @@ class IdentityRepositoryRegistrationTest {
         repo.discardUnregisteredKey()
         assertNotNull(keyStore.current(), "and is never discarded, because nothing else holds it")
     }
+
+    @Test
+    fun anAccountCreatedBeforeItsSignInFailedIsSignedInTo() = runTest {
+        pubky.signUpFailure = PubkyError("signup succeeded but sign in failed: HTTP transport error")
+
+        repository().createLocalAccount("homeserver-z32", "token-1").getOrThrow()
+
+        val held = assertNotNull(keyStore.current())
+        assertTrue(held.registered)
+        assertEquals(listOf(held.secretKeyHex), pubky.signInCalls)
+    }
+
+    @Test
+    fun retryingAfterTheAccountWasCreatedSignsInToTheSamePubky() = runTest {
+        pubky.signUpFailure = PubkyError("signup succeeded but sign in failed: HTTP transport error")
+        pubky.signInFailure = PubkyError("Failed to sign in: HTTP transport error")
+        val repo = repository()
+        assertTrue(repo.createLocalAccount("homeserver-z32", "token-1").isFailure)
+        val first = assertNotNull(keyStore.current())
+        assertFalse(first.registered, "a retry must still be able to pick this key up")
+        pubky.signUpFailure = PubkyError(USER_EXISTS)
+        pubky.signInFailure = null
+
+        val account = repo.createLocalAccount("homeserver-z32", "token-1").getOrThrow()
+
+        assertEquals(first.pubky, account.pubky)
+        assertTrue(assertNotNull(keyStore.current()).registered)
+    }
+
+    @Test
+    fun anAccountWithNoHomeserverRecordHasItPublishedBeforeSigningIn() = runTest {
+        pubky.signUpFailure = PubkyError(USER_EXISTS)
+        pubky.defaultHomeserverLookup = Result.failure(noHomeserverRecord())
+
+        repository().createLocalAccount("homeserver-z32", "token-1").getOrThrow()
+
+        val secretKey = assertNotNull(keyStore.current()).secretKeyHex
+        assertEquals(listOf(secretKey to "homeserver-z32"), pubky.republishCalls)
+    }
+
+    @Test
+    fun aSignUpThatNeverCreatedTheAccountDoesNotTryToSignIn() = runTest {
+        pubky.signUpFailure = PubkyError("signup failure: 401 Unauthorized - Invalid token")
+
+        assertTrue(repository().createLocalAccount("homeserver-z32", "token-1").isFailure)
+
+        assertTrue(pubky.signInCalls.isEmpty())
+        assertTrue(pubky.republishCalls.isEmpty())
+    }
+
+    private companion object {
+        const val USER_EXISTS =
+            "signup failure: Request failed: Server responded with an error: 409 Conflict - User already exists"
+    }
 }

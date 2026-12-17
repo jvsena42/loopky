@@ -82,7 +82,7 @@ internal class SessionRevalidatorImpl(
             val json = pubky.revalidateSession(current.sessionSecret)
                 .recoverRejection(current)
                 .getOrThrow()
-            // Neither payload carries the homeserver or the profile, and neither moved.
+            // No payload carries the profile, and a cookie one carries no homeserver. Neither moved.
             val refreshed = parseSessionPayload(json, loopkyJson).let {
                 it.copy(
                     identity = current.identity,

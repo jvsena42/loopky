@@ -48,6 +48,15 @@ internal fun Throwable.isNoHomeserverRecord(): Boolean =
     message?.lowercase()?.contains("no homeserver found") == true
 
 /**
+ * A sign-up failed, but the account is there: either the FFI's own sign-in step failed after
+ * creating it, or an earlier attempt created it and this one was answered 409.
+ */
+internal fun Throwable.isAccountAlreadyCreated(): Boolean {
+    val msg = message?.lowercase() ?: return false
+    return "signup succeeded but sign in failed" in msg || "user already exists" in msg
+}
+
+/**
  * pkarr could not turn the homeserver's key into an address: both relays timed out, or the DHT
  * did not answer (#389). Two wordings reach here. The fork's own, from a sign-in that resolves
  * before it spends Ring's approval. And a proxy refusing to tunnel to a `_pubky.<key>` or bare-key

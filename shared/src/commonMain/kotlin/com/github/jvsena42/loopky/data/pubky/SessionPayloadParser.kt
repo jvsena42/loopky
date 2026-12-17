@@ -15,7 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
  *
  * Payload shape (from `utils::session_to_json_with_grant_secret`):
  * ```json
- * { "pubky": "...", "capabilities": ["/pub/loopky/:rw"], "grant_secret": "..." }
+ * { "pubky": "...", "homeserver": "...", "capabilities": ["/:rw"], "grant_secret": "..." }
  * ```
  *
  * Extra/aliased field names are tolerated so a future FFI bump continues to work. Every sign-in
