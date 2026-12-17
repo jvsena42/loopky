@@ -484,7 +484,7 @@ jobs:
           grep -q '"install":' update.json
 
           # The FFI, which is the whole of the difficulty and the one thing a JVM run cannot
-          # vouch for: this reaches `_UniFFILib.INSTANCE`, so it loads `libpubkycore` out of the
+          # vouch for: this reaches `UniffiLib.INSTANCE`, so it loads `libpubkycore` out of the
           # binary's own resources, checks its API checksums and registers a JNA callback. A
           # missing reachability registration dies here and nowhere earlier.
           #
@@ -693,7 +693,7 @@ jobs:
           set +e; "$BIN" frobnicate --json > /dev/null; CODE=$?; set -e
           test "$CODE" -eq 2
 
-          # The FFI, which is the whole of the difficulty: this reaches `_UniFFILib.INSTANCE`, so
+          # The FFI, which is the whole of the difficulty: this reaches `UniffiLib.INSTANCE`, so
           # it loads `libpubkycore.dylib` out of the binary's own resources, checks its API
           # checksums and registers a JNA callback. A missing reachability registration dies here
           # and nowhere earlier — and the registrations are exactly what differs between the rows.
