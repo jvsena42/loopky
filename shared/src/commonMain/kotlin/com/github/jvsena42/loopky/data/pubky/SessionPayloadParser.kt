@@ -13,17 +13,15 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * Parses the session JSON payload returned by `pubky-core-ffi-fork` into a [Session].
  *
- * Payload shape (from `utils::session_to_json_with_cookie_secret`):
+ * Payload shape (from `utils::session_to_json_with_grant_secret`):
  * ```json
- * { "pubky": "...", "capabilities": ["/pub/loopky/:rw"], "session_secret": "..." }
+ * { "pubky": "...", "capabilities": ["/pub/loopky/:rw"], "grant_secret": "..." }
  * ```
  *
- * Extra/aliased field names are tolerated so a future FFI bump continues to work. `grant_secret`
- * is no longer one of the dormant ones: since #130 the Ring deeplink asks for the grant flow (see
- * [PubkyClient.startAuthFlow]), which names the field that, so this is the alias every sign-in
- * now arrives on. `session_secret` stays first because [PubkyClient.signIn]/[PubkyClient.signUp]
- * still take the cookie flow. The two are interchangeable downstream — the FFI's `restore_session`
- * sniffs which kind of token it was handed.
+ * Extra/aliased field names are tolerated so a future FFI bump continues to work. Every sign-in
+ * and sign-up is a grant flow and arrives as `grant_secret`; `session_secret` is what revalidating
+ * a cookie session from an older build still returns. The two are interchangeable downstream — the
+ * FFI's `restore_session` sniffs which kind of token it was handed.
  */
 internal fun parseSessionPayload(payload: String, json: Json): Session {
     val obj: JsonObject = json.parseToJsonElement(payload).jsonObject
