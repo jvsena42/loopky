@@ -212,10 +212,25 @@ final class IosPubkyClient: NSObject, RawPubkyClient {
     private func typed(_ call: () throws -> String) -> [String] {
         do {
             return ["false", try call()]
-        } catch PubkyCoreError.Server(let status, let details) {
+        } catch PubkyCoreError.Server(let status, let details, _) {
             return ["true", "Server responded with an error: \(status) - \(details)"]
+        } catch PubkyCoreError.CredentialRefresh(let status) {
+            return ["true", refreshFailure(status)]
         } catch {
             return ["true", "\(error)"]
+        }
+    }
+
+    /// Same wording as `CredentialRefresh.toPubkyError` on the JVM. A refusal leaves the status out,
+    /// because a 404 in the message would read as an absent record.
+    private func refreshFailure(_ status: UInt16?) -> String {
+        switch status {
+        case nil:
+            return "HTTP transport error: the session could not be refreshed"
+        case 401, 403, 404:
+            return "Session rejected: the homeserver refused to refresh this session"
+        case let code?:
+            return "Server responded with an error: \(code) - the session could not be refreshed"
         }
     }
 

@@ -148,7 +148,7 @@ val hostNativeRow: NativeRow? = run {
  * - the `.so`/`.dylib` itself as an embedded **resource**, so there is something to extract;
  * - JNA's `Structure` subclasses and `Callback` interfaces for **reflection**, because JNA reads
  *   their fields and synthesises their implementations;
- * - `_UniFFILib` as a **dynamic proxy**, which is what `Native.load(name, Interface::class.java)`
+ * - `UniffiLib` as a **dynamic proxy**, which is what `Native.load(name, Interface::class.java)`
  *   actually returns.
  *
  * Everything else here is ordinary: kotlinx.serialization is compile-time, Koin's DSL is explicit

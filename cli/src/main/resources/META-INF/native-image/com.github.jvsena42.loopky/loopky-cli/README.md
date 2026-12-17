@@ -4,9 +4,9 @@ What `native-image` cannot see by reading the code (#210). Three files, one job 
 
 | File | Covers |
 | --- | --- |
-| `reflect-config.json` | JNA's `Structure` subclasses and the UniFFI ones — `RustBuffer`, `ForeignBytes`, `RustCallStatus` and their `ByValue`/`ByReference` forms — whose *fields* JNA reads reflectively to lay out a C struct; plus the TLS providers `HttpURLConnection` instantiates by name. |
-| `jni-config.json` | The other direction: what `libjnidispatch` calls **back into Java**, which is how a `com.sun.jna.Callback` works at all. `ForeignCallbackTypeEventListener` is the one this client actually uses. |
-| `proxy-config.json` | `uniffi.pubkycore._UniFFILib`. `Native.load(name, Interface::class.java)` returns a **dynamic proxy**, and a closed-world image builds no proxy class it was not told about. |
+| `reflect-config.json` | JNA's `Structure` subclasses and the UniFFI ones — `RustBuffer`, `ForeignBytes`, `UniffiRustCallStatus`, the two callback vtables and their by-value/by-reference forms — whose *fields* JNA reads reflectively to lay out a C struct; plus the TLS providers `HttpURLConnection` instantiates by name. |
+| `jni-config.json` | The other direction: what `libjnidispatch` calls **back into Java**, which is how a `com.sun.jna.Callback` works at all. The `uniffiCallbackInterface*` objects the vtables point at are registered as the library loads; their classes are in `reflect-config.json`. |
+| `proxy-config.json` | `uniffi.pubkycore.IntegrityCheckingUniffiLib` and `UniffiLib`: UniFFI 0.29 loads the library once to check it and once to use it. `Native.load(name, Interface::class.java)` returns a **dynamic proxy**, and a closed-world image builds no proxy class it was not told about. |
 
 ## Where it came from, and how to regenerate it
 
@@ -20,7 +20,7 @@ JAVA_HOME=$GRAALVM_HOME \
   cli/build/install/loopky/bin/loopky login --url-only     # ^C once the URL is printed
 ```
 
-`login` is the command to run because it is the one that reaches `_UniFFILib.INSTANCE` — loading
+`login` is the command to run because it is the one that reaches `UniffiLib.INSTANCE` — loading
 the library, checking the API checksums and registering the event-listener callback — before it
 touches the network. Add `tag trending` for the TLS rows. Then merge the output here by hand
 rather than copying it wholesale: the agent records everything the JVM did, including the parts a
