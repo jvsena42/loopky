@@ -2520,7 +2520,7 @@ reflective resource loading, which is the one thing a closed-world image has to 
 explicitly. Three registrations carry it, in
 `cli/src/main/resources/META-INF/native-image/…/loopky-cli/`: the `.so`/`.dylib` as an embedded
 resource, JNA's `Structure` subclasses and `Callback` interfaces for reflection and JNI, and
-`_UniFFILib` as a **dynamic proxy** — which is what `Native.load(name, Interface::class.java)`
+`UniffiLib` as a **dynamic proxy** — which is what `Native.load(name, Interface::class.java)`
 actually returns. They were collected with the tracing agent against a *real* homeserver, since
 `FakePubkyClient` never loads a library. Everything else was ordinary: kotlinx.serialization is
 compile-time, Koin's DSL is explicit constructor calls, and nothing scans the classpath.
