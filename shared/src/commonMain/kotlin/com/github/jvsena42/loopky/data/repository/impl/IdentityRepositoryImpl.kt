@@ -449,14 +449,17 @@ internal class IdentityRepositoryImpl(
             "signUp returned a different pubky than the key we registered"
         }
 
-        // Marked here, not after persistSession. The account exists the moment signUp returns for the
-        // right pubky; if the save or profile fetch below throws, a key left reading
-        // `registered = false` would be re-registered — spending a second token on an existing account.
-        localKeyStore.markRegistered()
-
         // Filled from the value we registered against if the payload ever omits it, rather than left
         // blank for Settings to render as "Unknown".
-        return persistSession(session.copy(homeserver = session.homeserver.ifBlank { homeserverPubky }))
+        val registered = session.copy(homeserver = session.homeserver.ifBlank { homeserverPubky })
+
+        // Saved before the key is marked. `createLocalAccount` mints over a registered key, so one
+        // marked with no session saved would be lost on the next attempt; an unmarked one is picked
+        // up again and signed in to the account it already has.
+        sessionStore.save(registered)
+        localKeyStore.markRegistered()
+
+        return persistSession(registered)
     }
 
     /**

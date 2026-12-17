@@ -490,9 +490,11 @@ class FakePubkyClient : PubkyClient {
 
     /** Each republish as `(secretKey, homeserver)`. */
     val republishCalls = mutableListOf<Pair<String, String>>()
+    var republishFailure: Throwable? = null
 
     override suspend fun republishHomeserver(secretKey: String, homeserver: String): Result<String> {
         republishCalls += secretKey to homeserver
+        republishFailure?.let { return Result.failure(it) }
         return Result.success("Homeserver republished successfully")
     }
 
