@@ -212,7 +212,7 @@ final class IosPubkyClient: NSObject, RawPubkyClient {
     private func typed(_ call: () throws -> String) -> [String] {
         do {
             return ["false", try call()]
-        } catch PubkyCoreError.Server(let status, let details) {
+        } catch PubkyCoreError.Server(let status, let details, _) {
             return ["true", "Server responded with an error: \(status) - \(details)"]
         } catch {
             return ["true", "\(error)"]
