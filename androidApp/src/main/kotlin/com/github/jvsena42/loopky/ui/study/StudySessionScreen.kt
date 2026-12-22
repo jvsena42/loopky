@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -143,6 +144,7 @@ fun StudySessionRoute(
     val currentClose by rememberUpdatedState(onClose)
     val currentSignIn by rememberUpdatedState(onSignIn)
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val hapticPlayer = remember(context, haptics) { StudyHapticPlayer(context, haptics) }
     val chimePlayer = remember(context) { SpeakChimePlayer(context) }
     DisposableEffect(chimePlayer) { onDispose { chimePlayer.release() } }
@@ -180,6 +182,7 @@ fun StudySessionRoute(
                 StudySessionEffect.FinishSpeechRecognition -> speechRecognizer.finish()
                 is StudySessionEffect.Haptic -> hapticPlayer.play(effect.pattern)
                 StudySessionEffect.SpeakCorrectChime -> chimePlayer.play()
+                StudySessionEffect.RequestStoreRating -> activity?.requestStoreRating()
 
                 StudySessionEffect.Close -> currentClose()
                 StudySessionEffect.NavigateSignIn -> currentSignIn()

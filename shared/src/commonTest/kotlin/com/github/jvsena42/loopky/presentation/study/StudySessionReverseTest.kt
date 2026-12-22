@@ -12,6 +12,7 @@ import com.github.jvsena42.loopky.testing.FakeSettingsRepository
 import com.github.jvsena42.loopky.testing.FakeSrsRepository
 import com.github.jvsena42.loopky.testing.testCard
 import com.github.jvsena42.loopky.testing.testDeck
+import com.github.jvsena42.loopky.testing.testStoreRatingGate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
@@ -66,6 +67,7 @@ class StudySessionReverseTest {
         identityRepository = FakeIdentityRepository(),
         discoveryRepository = discoveryRepo,
         appPreferences = preferences,
+        storeRatingGate = testStoreRatingGate(preferences),
     )
 
     /** Two cards in a deck opted into both directions, with a language pair declared. */

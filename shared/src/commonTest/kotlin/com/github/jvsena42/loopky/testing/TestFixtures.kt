@@ -25,6 +25,7 @@ import com.github.jvsena42.loopky.data.storage.DeckCacheStore
 import com.github.jvsena42.loopky.data.storage.LocalKeyStore
 import com.github.jvsena42.loopky.data.storage.PendingReviewStore
 import com.github.jvsena42.loopky.data.storage.SecureSessionStore
+import com.github.jvsena42.loopky.data.storage.StoreRatingGate
 import com.github.jvsena42.loopky.data.storage.StudyProgressStore
 import com.github.jvsena42.loopky.data.storage.UnsplashKeyStore
 import com.github.jvsena42.loopky.domain.model.Capability
@@ -291,3 +292,9 @@ class NoopSessionStore : SecureSessionStore {
     override suspend fun load(): Session? = null
     override suspend fun clear() = Unit
 }
+
+internal fun testStoreRatingGate(
+    preferences: AppPreferences = FakeAppPreferences(),
+    kidsMode: KidsModeRepository = KidsModeRepositoryImpl(FakeKidsModeStore()),
+    today: () -> Int = { 0 },
+) = StoreRatingGate(preferences, kidsMode, today)

@@ -191,6 +191,7 @@ dependencies {
     implementation(libs.koin.android)
     implementation(libs.play.services.code.scanner)
     implementation(libs.play.app.update.ktx)
+    implementation(libs.play.review.ktx)
     // The Play-services flavour: the recognition models are fetched on first use instead of adding
     // several megabytes a script to every download.
     implementation(libs.play.services.text.recognition)

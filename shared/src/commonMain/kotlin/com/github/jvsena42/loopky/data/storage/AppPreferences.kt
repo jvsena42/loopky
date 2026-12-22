@@ -147,6 +147,11 @@ interface AppPreferences {
 
     suspend fun setUpdatePromptDay(day: Int)
 
+    /** What [StoreRatingGate] remembers on this device, which is its only reader and writer. */
+    val storeRatingHistory: Flow<StoreRatingHistory>
+
+    suspend fun setStoreRatingHistory(history: StoreRatingHistory)
+
     /**
      * The speed Listen starts every card at, as a [ListenSpeed] multiplier. Device-local: it is a reading-comfort choice, not a scheduling one, so it has no
      * business in the synced study settings.
@@ -208,6 +213,9 @@ internal const val KEY_BACKUP_REMINDER_DAY = "backup_reminder_day"
 const val NO_BACKUP_REMINDER_DAY = Int.MIN_VALUE
 internal const val KEY_UPDATE_PROMPT_DAY = "update_prompt_day"
 const val NO_UPDATE_PROMPT_DAY = Int.MIN_VALUE
+internal const val KEY_FINISHED_SESSIONS = "finished_sessions"
+internal const val KEY_STORE_RATING_DAY = "store_rating_day"
+const val NO_STORE_RATING_DAY = Int.MIN_VALUE
 internal const val KEY_RECAP_DISMISSAL = "recap_dismissal"
 internal const val DEFAULT_RECAP_DISMISSAL = ""
 internal const val KEY_LISTEN_SPEED = "listen_speed"

@@ -47,6 +47,7 @@ import com.github.jvsena42.loopky.data.repository.impl.SignupRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.SocialMigrator
 import com.github.jvsena42.loopky.data.repository.impl.SrsRepositoryImpl
 import com.github.jvsena42.loopky.data.repository.impl.TagRepositoryImpl
+import com.github.jvsena42.loopky.data.storage.StoreRatingGate
 import com.github.jvsena42.loopky.data.storage.UpdatePromptGate
 import com.github.jvsena42.loopky.domain.model.Deck
 import com.github.jvsena42.loopky.domain.model.PubkyUri
@@ -135,6 +136,7 @@ fun sharedModule(): Module = module {
     single(REPOSITORY_SCOPE) { CoroutineScope(SupervisorJob()) } onClose { it?.cancel() }
     single { MutableSessionProvider() }
     single { UpdatePromptGate(appPreferences = get()) }
+    single { StoreRatingGate(appPreferences = get(), kidsMode = get()) }
     single { ClientCompatibility() }
     single { RecapClock(systemNow = ::epochMillis) }
     single<SessionProvider> { get<MutableSessionProvider>() }
@@ -354,6 +356,7 @@ fun sharedModule(): Module = module {
             identityRepository = get(),
             discoveryRepository = get(),
             appPreferences = get(),
+            storeRatingGate = get(),
             // A preview samples a deck nobody has kept — no grading, no session. See the VM.
             isPreview = params.values.getOrNull(1) as? Boolean == true,
             previewAuthorPubky = params.values.getOrNull(2) as? String,

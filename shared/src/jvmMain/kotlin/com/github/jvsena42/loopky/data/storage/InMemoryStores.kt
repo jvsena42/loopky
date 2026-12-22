@@ -74,6 +74,11 @@ class InMemoryAppPreferences : AppPreferences {
     override val updatePromptDay: Flow<Int> = _updatePromptDay.asStateFlow()
     override suspend fun setUpdatePromptDay(day: Int) = _updatePromptDay.update { day }
 
+    private val _storeRatingHistory = MutableStateFlow(StoreRatingHistory())
+    override val storeRatingHistory: Flow<StoreRatingHistory> = _storeRatingHistory.asStateFlow()
+    override suspend fun setStoreRatingHistory(history: StoreRatingHistory) =
+        _storeRatingHistory.update { history }
+
     private val _listenSpeed = MutableStateFlow(ListenSpeed.DEFAULT)
     override val listenSpeed: Flow<Float> = _listenSpeed.asStateFlow()
     override suspend fun setListenSpeed(rate: Float) = _listenSpeed.update { ListenSpeed.sanitized(rate) }
