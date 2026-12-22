@@ -142,8 +142,8 @@ a line when you close it.
   a build whose `MARKETING_VERSION` is below the live one, and has not been driven.
 - **The store rating prompt on Android:** Play's card needs a build from a Play track (internal
   testing has no quota). A debug build only shows that asking changes nothing on "All done!" or Home.
-- **iOS, written on Linux and not driven:** Discover paging and its error state (04, 13), the
-  several-topic filter, the deck-detail feature badges, preview → sign in auto-follow, and the
+- **iOS, written on Linux and not driven:** the store rating prompt (03),
+  Discover paging and its error state (04, 13), the several-topic filter, the deck-detail feature badges, preview → sign in auto-follow, and the
   de/es/fr/it/vi/ja/ko/zh catalogs — the ja pass should include the study grade row, which clipped
   "もう一度" on Android.
 - **Tablets:** 04's two-pane browse grid full of decks, in both orientations; the study screen's
