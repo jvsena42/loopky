@@ -33,8 +33,10 @@ import java.security.GeneralSecurityException
  * sign out everyone who took the update. Those files are intact and a fixed build reads them.
  *
  * Returns null if the reset fails, or if the vault would not open for a reason that is not the
- * file's; every caller degrades to "no stored value". An [Error] is thrown: a missing class or
- * method is a broken build, and has to be seen in testing rather than read as "signed out".
+ * file's, a Keystore that never works included; every caller degrades to "no stored value".
+ *
+ * A [LinkageError] is thrown: a missing class or method is a broken build, and has to be seen in
+ * testing rather than read as "signed out".
  */
 internal fun openVaultOrNull(context: Context, service: String): KVault? = synchronized(vaultLock) {
     openOrReset(
@@ -72,7 +74,7 @@ internal fun <T : Any> openOrReset(service: String, open: () -> T, reset: () -> 
 
 private fun <T> attempt(service: String, open: () -> T): Result<T> =
     runCatching(open).onFailure {
-        if (it is Error) throw it
+        if (it is LinkageError) throw it
         Log.e(TAG, "vault '$service' would not open", it)
     }
 
