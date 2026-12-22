@@ -65,6 +65,11 @@ class HomeViewModel(
     private var recommendationsFor: String? = null
 
     init {
+        // The save that fails is usually the one started as the study screen closed, so that screen
+        // is no longer there to withdraw the goal.
+        viewModelScope.launch {
+            srsRepository.flushFailures.collect { storeRatingGate.withdrawGoal() }
+        }
         load()
         // Publishing and deleting happen on other destinations while this tab stays composed,
         // so without this a new deck doesn't show up until the process restarts.
