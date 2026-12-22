@@ -658,7 +658,7 @@ jobs:
             "loopky-linux-x86-64" "loopky-linux-x86-64.sha256" \
             "loopky-macos-aarch64" "loopky-macos-aarch64.sha256" \
             "loopky_${NUM}_amd64.deb" "install.sh" "install.ps1" "latest.json" \
-            "Loopky-${NUM}.apk"
+            "Loopky-${NUM}.apk" "Loopky-${NUM}-mapping.txt.gz"
           do
             printf '%s\n' "$HAVE" | grep -qxF "$want" ||
               { echo "::error::missing release asset: $want" >&2; MISSING=1; }
