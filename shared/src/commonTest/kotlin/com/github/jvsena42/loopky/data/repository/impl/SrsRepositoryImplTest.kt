@@ -756,6 +756,10 @@ class SrsRepositoryImplTest {
         // Replayed, so a collector attaching after the fact still sees it — the flush that fails
         // is usually the one started as the study screen goes away.
         assertEquals(ErrorReason.StorageFull, repo.flushFailures.first())
+
+        pubky.failAllSessionCallsWith = null
+        repo.flush().getOrThrow()
+        assertEquals(emptyList(), repo.flushFailures.replayCache, "still reported once it was saved")
     }
 
     /** A whole deck — manifest plus chunk records — on someone else's homeserver. */
