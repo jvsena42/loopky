@@ -3,6 +3,8 @@ package com.github.jvsena42.loopky.data.storage
 import android.content.Context
 import com.github.jvsena42.loopky.util.Log
 import com.liftric.kvault.KVault
+import java.io.IOException
+import java.security.GeneralSecurityException
 
 /**
  * Open the keystore-backed vault named [service], recovering from an undecryptable one.
@@ -26,33 +28,63 @@ import com.liftric.kvault.KVault
  * them, so the discriminator is to ask twice. An undecryptable file answers the same way every
  * time; a Keystore that was busy does not.
  *
- * Returns null only if even the reset fails, and every caller degrades to "no stored value" rather
- * than throwing.
+ * **Only a failure to decrypt earns the reset** ([isUndecryptable]). A bug in our own packaging —
+ * a class R8 removed or renamed — also answers the same way every time, and resetting for it would
+ * sign out everyone who took the update. Those files are intact and a fixed build reads them.
+ *
+ * Returns null if the reset fails, or if the vault would not open for a reason that is not the
+ * file's; every caller degrades to "no stored value". An [Error] is thrown: a missing class or
+ * method is a broken build, and has to be seen in testing rather than read as "signed out".
  */
 internal fun openVaultOrNull(context: Context, service: String): KVault? = synchronized(vaultLock) {
-    openVault(context, service)?.let { return it }
+    openOrReset(
+        service = service,
+        open = { KVault(context, service) },
+        reset = { context.deleteSharedPreferences(service) },
+    )
+}
+
+/** [openVaultOrNull] without the platform, so which failures reach [reset] can be tested. */
+internal fun <T : Any> openOrReset(service: String, open: () -> T, reset: () -> Unit): T? {
+    attempt(service, open).onSuccess { return it }
     // The one transient cause with a name: `androidx.security.crypto` generates the master key on
     // first use and is not safe to do so concurrently, and Loopky builds four vaults from Koin
     // field initialisers that a worker and the UI can resolve at the same moment. [vaultLock] keeps
     // ours apart; this second attempt is what an interrupted first one needs to succeed.
-    openVault(context, service)?.let {
-        Log.w(TAG, "vault '$service' opened on the second attempt; the first failure was transient")
-        return it
+    val failure = attempt(service, open)
+        .onSuccess {
+            Log.w(TAG, "vault '$service' opened on the second attempt; the first failure was transient")
+            return it
+        }
+        .exceptionOrNull()
+
+    if (failure == null || !failure.isUndecryptable()) {
+        Log.e(TAG, "vault '$service' unavailable, and not because of its contents; leaving it alone")
+        return null
     }
 
     Log.e(TAG, "vault '$service' unreadable twice, resetting it")
-    return runCatching {
-        context.deleteSharedPreferences(service)
-        KVault(context, service)
-    }.onFailure {
-        Log.e(TAG, "vault '$service' unavailable even after reset", it)
+    return attempt(service) {
+        reset()
+        open()
     }.getOrNull()
 }
 
-private fun openVault(context: Context, service: String): KVault? =
-    runCatching { KVault(context, service) }
-        .onFailure { Log.e(TAG, "vault '$service' would not open", it) }
-        .getOrNull()
+private fun <T> attempt(service: String, open: () -> T): Result<T> =
+    runCatching(open).onFailure {
+        if (it is Error) throw it
+        Log.e(TAG, "vault '$service' would not open", it)
+    }
+
+/**
+ * Whether the file is what failed: the Keystore key does not match it ([GeneralSecurityException])
+ * or its keyset does not parse ([IOException]). Looks through causes, because either can arrive
+ * wrapped.
+ */
+private fun Throwable.isUndecryptable(): Boolean =
+    generateSequence(this) { it.cause }
+        .take(MAX_CAUSES)
+        .any { it is GeneralSecurityException || it is IOException }
 
 /**
  * Serializes vault construction across the four stores.
@@ -73,3 +105,6 @@ internal fun KVault?.stringOrNull(key: String): String? =
     this?.let { runCatching { it.string(key) }.getOrNull() }
 
 private const val TAG = "Loopky/Vaults"
+
+/** Bounds the walk, since a cause chain can be cyclic. */
+private const val MAX_CAUSES = 10
