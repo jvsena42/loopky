@@ -1,6 +1,6 @@
 # Loopky Privacy Policy
 
-**Last updated:** 12 November 2026
+**Last updated:** 22 December 2026
 
 Loopky is a flashcards app built on [Pubky](https://pubky.org). This policy describes what happens
 to your information when you use it.
@@ -106,7 +106,9 @@ to another device. They live under your own key and are not published to any ind
 they are subject to whatever access rules your homeserver applies.
 
 Some information is kept only on your device and is never uploaded: your study counters for the
-current day, unsent reviews waiting to be written, and your app preferences.
+current day, unsent reviews waiting to be written, and your app preferences. If you turn on Kids
+mode, its PIN stays on your device too, as a salted hash in the same secure storage as your session
+secret, and is deleted when you turn Kids mode off or sign out.
 
 ---
 
