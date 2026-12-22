@@ -18,6 +18,7 @@
     <action>Verify a session-complete state is shown (summary or return affordance)</action>
     <action>Verify the session ended on a single Confirm (constant=16) and that the LAST grade did not also tick — the final tap's acknowledgement is the completion's own buzz, because two a few milliseconds apart read as one smeared one</action>
     <action>On the third session finished on this device, wait two seconds on "All done!" and verify the store was asked for its rating prompt: on Android, `adb logcat -d | grep "ReviewService : requestInAppReview"` has one entry, and the card itself appears only on a build from a Play track. Verify nothing asked before the last card was graded, and that the screen still works whether or not a prompt appeared</action>
+    <action>With no ask spent yet (a fresh install, or 122 days later) and at least two finished sessions, set the daily goal low, start a session from Home, meet the goal with cards left (it counts new cards only, and overdue reviews come first in the queue), and tap Back to home (study_goal_done). Verify nothing asked during the session, and the store was asked about a second after Home came back. Relaunch the app and verify Home does not ask again</action>
     <action>Tap the element with resource-id "study_close" and verify the app returns to the previous screen</action>
 
     <action>Open the deck editor (deck_edit), turn on "Type the answer" (publish_type_toggle), Save, and start a session again</action>
