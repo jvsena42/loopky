@@ -164,6 +164,7 @@ fun MainScreen(
                         onStartStudy = { onNavigateStudy(null) },
                         onOpenRecap = onNavigateRecap,
                         onSignedOut = onSignOut,
+                        isVisible = pagerState.settledPage == page,
                     )
                     LoopkyTab.DECKS -> DecksRoute(
                         onDeckClick = onNavigateDeckDetail,

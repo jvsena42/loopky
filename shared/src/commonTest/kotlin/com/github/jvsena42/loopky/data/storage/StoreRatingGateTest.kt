@@ -65,6 +65,8 @@ class StoreRatingGateTest {
         day = 2000
         gate.markAsked()
 
+        day = 1999
+        assertFalse(gate.isOpen(), "flying west asked twice")
         day = 100
         assertTrue(gate.isOpen())
     }

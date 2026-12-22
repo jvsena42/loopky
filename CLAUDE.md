@@ -473,7 +473,7 @@ Kotlin lint is detekt (`config/detekt/detekt.yml`, with `detekt-formatting` + `d
 - **The store rating prompt follows a finished study session, and `StoreRatingGate` says when.**
   Finished means out of cards or the day's goal met, three times, then at most one ask every 122
   days, never in Kids mode. It has two places: "All done!", and Home when a session that met the
-  goal was left with cards to go. Never mid-session, over the goal celebration, over a sync error,
+  goal was left with cards to go. Never mid-session, over the goal celebration, over a known sync error,
   or on Home at launch, which is why the goal half is kept in memory only. The ViewModels emit
   `RequestStoreRating`, and a platform calls its store's API only while the app is in front, and
   `onStoreRatingAsked` right before it: that spends the ask, so doing it earlier loses one nobody
