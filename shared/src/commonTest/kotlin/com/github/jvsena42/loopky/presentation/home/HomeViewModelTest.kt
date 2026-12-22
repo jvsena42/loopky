@@ -822,6 +822,21 @@ class HomeViewModelTest {
         assertTrue(ratingGate.isOpenAfterGoal(), "the ask was spent unseen")
     }
 
+    @Test
+    fun aSaveThatFailsAfterTheSessionClosedCallsTheRatingOff() = runTest(mainDispatcher) {
+        repeat(StoreRatingGate.SESSIONS_BEFORE_ASKING) { ratingGate.recordFinishedSession() }
+        ratingGate.noteGoalReached()
+        val vm = viewModel()
+        val effects = collectEffects(vm)
+
+        vm.onShown()
+        runCurrent()
+        srsRepo.emitFlushFailure(ErrorReason.Offline)
+        advanceUntilIdle()
+
+        assertEquals(0, effects.count { it == HomeEffect.RequestStoreRating })
+    }
+
     private companion object {
         const val DEC_20_2026 = 1_797_724_800_000L
     }

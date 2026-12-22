@@ -64,6 +64,11 @@ class StudySessionStoreRatingTest {
         Dispatchers.resetMain()
     }
 
+    /** With the gate already open, a test that expects no ask would catch one made too early. */
+    private suspend fun openTheGate() {
+        preferences.setStoreRatingHistory(StoreRatingHistory(finishedSessions = SESSIONS_BEFORE_ASKING))
+    }
+
     private fun viewModel(isPreview: Boolean = false) = StudySessionViewModel(
         deckId = "deck1",
         srsRepository = srsRepo,
@@ -94,6 +99,7 @@ class StudySessionStoreRatingTest {
 
     @Test
     fun finishingASessionAsksOnceTheSummaryHasBeenSeen() = runTest(mainDispatcher) {
+        openTheGate()
         seedDeck(cards = 2)
         val vm = viewModel()
         advanceUntilIdle()
@@ -234,6 +240,7 @@ class StudySessionStoreRatingTest {
 
     @Test
     fun aFinishedPreviewIsNotAFinishedSession() = runTest(mainDispatcher) {
+        openTheGate()
         deckRepo.decks["deck1"] = testDeck(id = "deck1", authorPubky = "author")
         cardRepo.seed(testCard("c1", front = "hola", back = "hello", deckId = "deck1"))
         val vm = viewModel(isPreview = true)
@@ -245,16 +252,17 @@ class StudySessionStoreRatingTest {
 
         assertIs<StudySessionUiState.Complete>(vm.state.value)
         assertEquals(0, effects.asks())
-        assertEquals(SESSIONS_BEFORE_ASKING - 1, preferences.storeRatingHistoryValue.finishedSessions)
+        assertEquals(SESSIONS_BEFORE_ASKING, preferences.storeRatingHistoryValue.finishedSessions)
     }
 
     @Test
     fun anEmptyQueueIsNotAFinishedSession() = runTest(mainDispatcher) {
+        openTheGate()
         seedDeck(cards = 0)
         val effects = recordEffects(viewModel())
         advanceUntilIdle()
 
         assertEquals(0, effects.asks())
-        assertEquals(SESSIONS_BEFORE_ASKING - 1, preferences.storeRatingHistoryValue.finishedSessions)
+        assertEquals(SESSIONS_BEFORE_ASKING, preferences.storeRatingHistoryValue.finishedSessions)
     }
 }

@@ -70,7 +70,7 @@ fun HomeRoute(
     onOpenDeck: (String, String?) -> Unit = { _, _ -> },
     onSignedOut: () -> Unit = {},
     onOpenRecap: (Int) -> Unit = {},
-    /** False while the pager keeps this page composed behind another tab. */
+    /** False while another tab is showing or on its way in. */
     isVisible: Boolean = true,
 ) {
     val viewModel = koinViewModel<HomeViewModel>()
@@ -84,7 +84,8 @@ fun HomeRoute(
     val activity = LocalActivity.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var showCreateSheet by rememberSaveable { mutableStateOf(false) }
-    val isUncovered by rememberUpdatedState(isVisible && !showCreateSheet)
+    val deckRequest = rememberDeckRequestLauncher()
+    val isUncovered by rememberUpdatedState(isVisible && !showCreateSheet && !deckRequest.isOpen)
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collectLatest { effect ->
@@ -109,7 +110,6 @@ fun HomeRoute(
     }
 
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val deckRequest = rememberDeckRequestLauncher()
     DeckRequestHost(launcher = deckRequest, onSignIn = currentSignedOut)
     if (showCreateSheet) {
         CreateDeckSheet(
