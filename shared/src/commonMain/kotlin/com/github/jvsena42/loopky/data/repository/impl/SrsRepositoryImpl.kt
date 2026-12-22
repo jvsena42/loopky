@@ -552,8 +552,9 @@ class SrsRepositoryImpl(
         outcome.deferred.entries.firstOrNull()?.let { (target, cause) ->
             throw ReviewStateUnavailableException(target.second, cause)
         }
-        // Everything is saved, so a screen opened from here on must not be told otherwise.
-        _flushFailures.resetReplayCache()
+        // Once nothing is waiting, a screen opened from here on must not be told a save failed. An
+        // overlapping flush may have put its own reviews back, and its failure still stands.
+        withCaches { if (dirty.isEmpty()) _flushFailures.resetReplayCache() }
     }
 
     private class FlushOutcome(

@@ -154,6 +154,29 @@ class StudySessionStoreRatingTest {
     }
 
     @Test
+    fun aDismissedSyncErrorIsStillNoMomentToAsk() = runTest(mainDispatcher) {
+        settingsRepo.setStudySettings(StudySettings(newCardsPerDayGoal = 1))
+        openTheGate()
+        seedDeck(cards = 2)
+        val vm = viewModel()
+        advanceUntilIdle()
+        val effects = recordEffects(vm)
+        srsRepo.emitFlushFailure(ErrorReason.Offline)
+        runCurrent()
+        vm.onDismissSyncError()
+
+        vm.onGrade(SrsGrade.Good)
+        advanceUntilIdle()
+        assertFalse(ratingGate.isOpenAfterGoal(), "home was left owing the ask")
+
+        vm.onContinueAfterGoal()
+        vm.onGrade(SrsGrade.Good)
+        advanceUntilIdle()
+        assertIs<StudySessionUiState.Complete>(vm.state.value)
+        assertEquals(0, effects.asks())
+    }
+
+    @Test
     fun theCelebrationGoingAwayLateStillLeavesTheSummaryItsSecond() = runTest(mainDispatcher) {
         settingsRepo.setStudySettings(StudySettings(newCardsPerDayGoal = 1))
         seedDeck(cards = 1)
