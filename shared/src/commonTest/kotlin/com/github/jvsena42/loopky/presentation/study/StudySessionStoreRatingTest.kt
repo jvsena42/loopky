@@ -172,6 +172,22 @@ class StudySessionStoreRatingTest {
     }
 
     @Test
+    fun closingTheSummaryWithinItsSecondCallsTheAskOff() = runTest(mainDispatcher) {
+        seedDeck(cards = 1)
+        val vm = viewModel()
+        advanceUntilIdle()
+        val effects = recordEffects(vm)
+
+        vm.onGrade(SrsGrade.Good)
+        advanceTimeBy(900.milliseconds)
+        vm.onClose()
+        advanceUntilIdle()
+
+        assertEquals(0, effects.asks())
+        assertTrue(ratingGate.isOpen(), "the ask was spent unseen")
+    }
+
+    @Test
     fun aGoalMetOnTheLastCardIsCelebratedBeforeAsking() = runTest(mainDispatcher) {
         settingsRepo.setStudySettings(StudySettings(newCardsPerDayGoal = 1))
         seedDeck(cards = 1)

@@ -740,6 +740,8 @@ class StudySessionViewModel(
     }
 
     fun onClose() {
+        // iOS keeps this ViewModel until the screen has finished sliding away.
+        ratingJob?.cancel()
         // flushAsync, not a launch here: viewModelScope is cancelled in onCleared(), so a flush
         // started as this screen goes away would be killed before it saved the reviews it exists
         // for. A preview has graded nothing and has no session to flush under.

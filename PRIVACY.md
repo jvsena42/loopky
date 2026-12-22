@@ -126,8 +126,8 @@ has its own operator and its own privacy practices.
 | **Unsplash** (`api.unsplash.com`) | Only when you search for a picture from the web | Your search terms and your IP address, under [Unsplash's privacy policy](https://unsplash.com/privacy) |
 | **Google Play** or the **App Store** | If you tap to install Pubky Ring from the backup screen, to check for a new version of Loopky, and now and then after a study session, to offer the store's own rating prompt | A standard store request, to whichever store your device uses. A rating or review you leave goes to the store, not to Loopky |
 
-Loopky does not contact any of these to report on you. It contacts them to do the thing you asked
-for.
+Loopky does not contact any of these to report on you. Apart from the version check and the rating
+prompt, it contacts them to do the thing you asked for.
 
 ---
 
