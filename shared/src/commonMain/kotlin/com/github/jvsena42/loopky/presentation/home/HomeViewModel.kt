@@ -11,6 +11,7 @@ import com.github.jvsena42.loopky.data.repository.RecommendedDeck
 import com.github.jvsena42.loopky.data.repository.SettingsRepository
 import com.github.jvsena42.loopky.data.repository.SrsRepository
 import com.github.jvsena42.loopky.data.storage.AppPreferences
+import com.github.jvsena42.loopky.data.storage.StoreRatingGate
 import com.github.jvsena42.loopky.domain.model.DEFAULT_NEW_CARDS_PER_DAY
 import com.github.jvsena42.loopky.domain.model.Deck
 import com.github.jvsena42.loopky.domain.model.DeckCounts
@@ -23,6 +24,7 @@ import com.github.jvsena42.loopky.util.Log
 import com.github.jvsena42.loopky.util.deviceLanguageTag
 import com.github.jvsena42.loopky.util.runSuspendCatching
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 // LongParameterList: the empty state's recommendations brought Discovery and the device language in.
 @Suppress("TooManyFunctions", "LongParameterList")
@@ -43,6 +46,7 @@ class HomeViewModel(
     private val appPreferences: AppPreferences,
     private val recapClock: RecapClock,
     private val discoveryRepository: DiscoveryRepository,
+    private val storeRatingGate: StoreRatingGate,
     private val languageTag: String? = deviceLanguageTag(),
 ) : ViewModel() {
     private val _state = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
@@ -98,6 +102,25 @@ class HomeViewModel(
     }
 
     fun onRefresh() = load()
+
+    private var ratingJob: Job? = null
+
+    /**
+     * Home is on screen. After a session that met the day's goal it asks for a store rating, once
+     * the reader has had a moment to land; [onHidden] calls that off, so it cannot open over
+     * whatever they went to next.
+     */
+    fun onShown() {
+        ratingJob?.cancel()
+        ratingJob = viewModelScope.launch {
+            delay(RATING_PROMPT_DELAY)
+            if (storeRatingGate.tryAcquireAfterGoal()) _effects.emit(HomeEffect.RequestStoreRating)
+        }
+    }
+
+    fun onHidden() {
+        ratingJob?.cancel()
+    }
 
     /** [silent] keeps existing content on screen while a background refresh runs. */
     private fun load(silent: Boolean = false) {
@@ -410,6 +433,7 @@ class HomeViewModel(
 
     companion object {
         private const val TAG = "Loopky/HomeVM"
+        private val RATING_PROMPT_DELAY = 1.seconds
     }
 }
 
@@ -535,6 +559,9 @@ sealed interface HomeEffect {
     data class NavigateDeck(val deckId: String, val authorPubky: String? = null) : HomeEffect
 
     data class NavigateRecap(val year: Int) : HomeEffect
+
+    /** Ask the store for its own rating prompt, which it may decline to show without saying so. */
+    data object RequestStoreRating : HomeEffect
 
     /** The stored session can no longer be used — the user must sign in again. */
     data object NavigateToOnboarding : HomeEffect

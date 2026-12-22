@@ -11,6 +11,7 @@ import com.github.jvsena42.loopky.testing.FakeSettingsRepository
 import com.github.jvsena42.loopky.testing.FakeSrsRepository
 import com.github.jvsena42.loopky.testing.fakeSession
 import com.github.jvsena42.loopky.testing.testDeck
+import com.github.jvsena42.loopky.testing.testStoreRatingGate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,6 +67,7 @@ class HomeViewModelRecommendedEdgeTest {
         appPreferences = FakeAppPreferences(),
         recapClock = RecapClock(systemNow = { 1_792_454_400_000L }),
         discoveryRepository = discovery,
+        storeRatingGate = testStoreRatingGate(),
         languageTag = languageTag,
     )
 

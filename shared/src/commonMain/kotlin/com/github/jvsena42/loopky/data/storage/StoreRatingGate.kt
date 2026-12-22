@@ -16,7 +16,8 @@ data class StoreRatingHistory(
 /**
  * Decides when Loopky may ask for a store rating, on both platforms: after
  * [SESSIONS_BEFORE_ASKING] finished study sessions, then at most once every [DAYS_BETWEEN_ASKS]
- * days, and never in Kids mode.
+ * days, and never in Kids mode. A session is finished when it runs out of cards or meets the
+ * day's goal: someone working through a big deck may never see its last card.
  *
  * Neither store says whether its prompt appeared or what was answered, so the day is spent on
  * *asking*. Both also apply a quota of their own, which this one stays under.
@@ -27,6 +28,9 @@ class StoreRatingGate(
     private val today: () -> Int = { localDayIndex(epochMillis()) },
 ) {
     private val lock = Mutex()
+
+    /** In memory on purpose: a goal met before a restart must not turn into a prompt at launch. */
+    private var goalJustReached = false
 
     suspend fun recordFinishedSession(): Unit = lock.withLock {
         if (kidsMode.isOn.value) return
@@ -46,6 +50,15 @@ class StoreRatingGate(
         if (lastAsked != NO_STORE_RATING_DAY && day - lastAsked < DAYS_BETWEEN_ASKS) return false
         appPreferences.setStoreRatingHistory(history.copy(lastAskedDay = day))
         true
+    }
+
+    /** The goal was met in a session that may be left with cards to go, so Home asks instead. */
+    suspend fun noteGoalReached(): Unit = lock.withLock { goalJustReached = true }
+
+    /** [tryAcquire] for Home: also needs a goal met since the last time it asked here. */
+    suspend fun tryAcquireAfterGoal(): Boolean {
+        val isOwed = lock.withLock { goalJustReached.also { goalJustReached = false } }
+        return isOwed && tryAcquire()
     }
 
     companion object {

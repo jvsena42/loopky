@@ -112,6 +112,7 @@ import com.github.jvsena42.loopky.ui.layout.contentPane
 import com.github.jvsena42.loopky.ui.layout.screenEdges
 import com.github.jvsena42.loopky.ui.layout.windowWidthClass
 import com.github.jvsena42.loopky.ui.theme.LoopkyTheme
+import com.github.jvsena42.loopky.ui.util.requestStoreRating
 import com.github.jvsena42.loopky.ui.util.toast
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest

@@ -33,6 +33,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /** When a finished session asks for a store rating. How often is `StoreRatingGateTest`'s. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -47,6 +48,7 @@ class StudySessionStoreRatingTest {
     private val preferences = FakeAppPreferences(
         storeRatingHistory = StoreRatingHistory(finishedSessions = SESSIONS_BEFORE_ASKING - 1),
     )
+    private val ratingGate = testStoreRatingGate(preferences)
     private val mainDispatcher = StandardTestDispatcher()
 
     @BeforeTest
@@ -68,7 +70,7 @@ class StudySessionStoreRatingTest {
         identityRepository = FakeIdentityRepository(),
         discoveryRepository = FakeDiscoveryRepository(),
         appPreferences = preferences,
-        storeRatingGate = testStoreRatingGate(preferences),
+        storeRatingGate = ratingGate,
         isPreview = isPreview,
         previewAuthorPubky = "author".takeIf { isPreview },
     )
@@ -138,6 +140,24 @@ class StudySessionStoreRatingTest {
         advanceUntilIdle()
 
         assertEquals(0, effects.asks())
+        assertTrue(ratingGate.tryAcquireAfterGoal(), "Home was not left owing the ask")
+    }
+
+    @Test
+    fun meetingTheGoalAndThenFinishingIsOneSession() = runTest(mainDispatcher) {
+        preferences.setStoreRatingHistory(StoreRatingHistory())
+        settingsRepo.setStudySettings(StudySettings(newCardsPerDayGoal = 1))
+        seedDeck(cards = 2)
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        repeat(2) {
+            vm.onGrade(SrsGrade.Good)
+            advanceUntilIdle()
+        }
+
+        assertIs<StudySessionUiState.Complete>(vm.state.value)
+        assertEquals(1, preferences.storeRatingHistoryValue.finishedSessions)
     }
 
     @Test

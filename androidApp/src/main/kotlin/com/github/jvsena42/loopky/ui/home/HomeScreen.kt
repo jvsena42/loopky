@@ -1,5 +1,6 @@
 package com.github.jvsena42.loopky.ui.home
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.jvsena42.loopky.R
 import com.github.jvsena42.loopky.domain.model.PubkyIdentity
@@ -53,6 +55,7 @@ import com.github.jvsena42.loopky.ui.request.DeckRequestHost
 import com.github.jvsena42.loopky.ui.request.rememberDeckRequestLauncher
 import com.github.jvsena42.loopky.ui.theme.LoopkyTheme
 import com.github.jvsena42.loopky.ui.util.labelOrFallback
+import com.github.jvsena42.loopky.ui.util.requestStoreRating
 import kotlinx.coroutines.flow.collectLatest
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -74,6 +77,7 @@ fun HomeRoute(
     val currentOpen by rememberUpdatedState(onOpenDeck)
     val currentSignedOut by rememberUpdatedState(onSignedOut)
     val currentRecap by rememberUpdatedState(onOpenRecap)
+    val activity = LocalActivity.current
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collectLatest { effect ->
@@ -84,8 +88,14 @@ fun HomeRoute(
                 is HomeEffect.NavigateDeck -> currentOpen(effect.deckId, effect.authorPubky)
                 HomeEffect.NavigateToOnboarding -> currentSignedOut()
                 is HomeEffect.NavigateRecap -> currentRecap(effect.year)
+                HomeEffect.RequestStoreRating -> activity?.requestStoreRating()
             }
         }
+    }
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onShown()
+        onPauseOrDispose { viewModel.onHidden() }
     }
 
     val state by viewModel.state.collectAsStateWithLifecycle()

@@ -1,4 +1,4 @@
-package com.github.jvsena42.loopky.ui.study
+package com.github.jvsena42.loopky.ui.util
 
 import android.app.Activity
 import android.util.Log

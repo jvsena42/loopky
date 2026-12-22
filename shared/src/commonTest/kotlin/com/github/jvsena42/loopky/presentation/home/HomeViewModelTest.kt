@@ -4,6 +4,7 @@ import com.github.jvsena42.loopky.data.pubky.PubkyError
 import com.github.jvsena42.loopky.data.repository.CachedDecks
 import com.github.jvsena42.loopky.data.repository.RecommendedDeck
 import com.github.jvsena42.loopky.data.repository.SettingsOrigin
+import com.github.jvsena42.loopky.data.storage.StoreRatingGate
 import com.github.jvsena42.loopky.domain.model.ErrorReason
 import com.github.jvsena42.loopky.domain.model.PubkyIdentity
 import com.github.jvsena42.loopky.domain.model.RecapClock
@@ -21,6 +22,7 @@ import com.github.jvsena42.loopky.testing.fakeSession
 import com.github.jvsena42.loopky.testing.testCard
 import com.github.jvsena42.loopky.testing.testCoverImage
 import com.github.jvsena42.loopky.testing.testDeck
+import com.github.jvsena42.loopky.testing.testStoreRatingGate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,6 +32,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -71,10 +74,12 @@ class HomeViewModelTest {
         appPreferences = preferences,
         recapClock = RecapClock(systemNow = { now }),
         discoveryRepository = discoveryRepo,
+        storeRatingGate = ratingGate,
         languageTag = "pt-BR",
     )
 
     private val preferences = FakeAppPreferences()
+    private val ratingGate = testStoreRatingGate(preferences)
 
     /** 20 October 2026 unless a test moves it: outside the recap window. */
     private var now = 1_792_454_400_000L
@@ -769,5 +774,39 @@ class HomeViewModelTest {
 
     private companion object {
         const val DEC_20_2026 = 1_797_724_800_000L
+    }
+
+    @Test
+    fun homeAsksForARatingOnlyAfterAGoalWasJustReached() = runTest(mainDispatcher) {
+        repeat(StoreRatingGate.SESSIONS_BEFORE_ASKING) { ratingGate.recordFinishedSession() }
+        val vm = viewModel()
+        val effects = collectEffects(vm)
+
+        vm.onShown()
+        advanceUntilIdle()
+        assertEquals(0, effects.count { it == HomeEffect.RequestStoreRating }, "asked on a plain launch")
+
+        ratingGate.noteGoalReached()
+        vm.onShown()
+        advanceUntilIdle()
+        assertEquals(1, effects.count { it == HomeEffect.RequestStoreRating })
+    }
+
+    @Test
+    fun leavingHomeKeepsTheRatingForTheNextVisit() = runTest(mainDispatcher) {
+        repeat(StoreRatingGate.SESSIONS_BEFORE_ASKING) { ratingGate.recordFinishedSession() }
+        ratingGate.noteGoalReached()
+        val vm = viewModel()
+        val effects = collectEffects(vm)
+
+        vm.onShown()
+        runCurrent()
+        vm.onHidden()
+        advanceUntilIdle()
+        assertEquals(0, effects.count { it == HomeEffect.RequestStoreRating }, "asked over the next screen")
+
+        vm.onShown()
+        advanceUntilIdle()
+        assertEquals(1, effects.count { it == HomeEffect.RequestStoreRating })
     }
 }

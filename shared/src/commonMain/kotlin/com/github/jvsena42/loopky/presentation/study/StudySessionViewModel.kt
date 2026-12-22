@@ -232,6 +232,7 @@ class StudySessionViewModel(
                     revealed = false
                     resetListen()
                     gradedCardIds.clear()
+                    isRecordedFinished = false
                     pairs.clear()
                     resetTyping()
                     emitCurrent()
@@ -396,6 +397,8 @@ class StudySessionViewModel(
             newCardsToday = srsRepository.dailyProgress.value.newCards,
             goal = goal,
         )
+        recordFinishedOnce()
+        if (syncError == null) storeRatingGate.noteGoalReached()
         runSuspendCatching { srsRepository.markGoalCelebrated() }
             .onFailure { Log.e(TAG, "markGoalCelebrated: FAILED — ${it.message}", it) }
     }
@@ -414,6 +417,15 @@ class StudySessionViewModel(
         }
         if (coveredSummary) viewModelScope.launch { askForRatingOverSummary() }
     }
+
+    /** Meeting the goal and then running out of cards is still one session. */
+    private suspend fun recordFinishedOnce() {
+        if (isRecordedFinished) return
+        isRecordedFinished = true
+        storeRatingGate.recordFinishedSession()
+    }
+
+    private var isRecordedFinished = false
 
     /**
      * Asks once "All done!" has been up for a moment, and only if nothing else is on it: a rating
@@ -837,7 +849,7 @@ class StudySessionViewModel(
             )
         }
         viewModelScope.launch {
-            storeRatingGate.recordFinishedSession()
+            recordFinishedOnce()
             askForRatingOverSummary()
         }
         // After the state, not before: the congrats screen must not wait on a lookup, and nextDueAt
