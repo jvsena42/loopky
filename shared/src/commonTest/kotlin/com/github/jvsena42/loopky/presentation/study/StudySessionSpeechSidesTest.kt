@@ -9,6 +9,7 @@ import com.github.jvsena42.loopky.testing.FakeSettingsRepository
 import com.github.jvsena42.loopky.testing.FakeSrsRepository
 import com.github.jvsena42.loopky.testing.testCard
 import com.github.jvsena42.loopky.testing.testDeck
+import com.github.jvsena42.loopky.testing.testStoreRatingGate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
@@ -53,6 +54,7 @@ class StudySessionSpeechSidesTest {
         identityRepository = FakeIdentityRepository(),
         discoveryRepository = FakeDiscoveryRepository(),
         appPreferences = FakeAppPreferences(),
+        storeRatingGate = testStoreRatingGate(),
     )
 
     private fun seedSpeechDeck(bothSides: Boolean) {

@@ -44,6 +44,7 @@ import com.github.jvsena42.loopky.util.epochMillis
 import com.github.jvsena42.loopky.util.localDayIndex
 import com.github.jvsena42.loopky.util.runSuspendCatching
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -507,6 +508,7 @@ class SrsRepositoryImpl(
         if (shouldFlush) flush().getOrThrow()
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override suspend fun flush(): Result<Unit> = runSuspendCatching {
         restoreJournal()
         val (pending, pendingStates) = withCaches {
@@ -550,7 +552,9 @@ class SrsRepositoryImpl(
         outcome.deferred.entries.firstOrNull()?.let { (target, cause) ->
             throw ReviewStateUnavailableException(target.second, cause)
         }
-        Unit
+        // Once nothing is waiting, a screen opened from here on must not be told a save failed. An
+        // overlapping flush may have put its own reviews back, and its failure still stands.
+        withCaches { if (dirty.isEmpty()) _flushFailures.resetReplayCache() }
     }
 
     private class FlushOutcome(

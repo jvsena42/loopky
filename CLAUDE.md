@@ -470,6 +470,17 @@ Kotlin lint is detekt (`config/detekt/detekt.yml`, with `detekt-formatting` + `d
   `IdentityRepository.signOut` **clears it**, so it never follows the device to the next account
   and signing out is the documented answer to a forgotten PIN. And wrong attempts are counted
   **in the stored record**, so killing the app does not reset the lockout.
+- **The store rating prompt follows a finished study session, and `StoreRatingGate` says when.**
+  Finished means out of cards or the day's goal met, three times, then at most one ask every 122
+  days, never in Kids mode. It has two places: "All done!", and Home when a session that met the
+  goal was left with cards to go. Never mid-session, over the goal celebration, over a known sync
+  error, or on Home at launch, which is why the goal half is kept in memory only. The ViewModels
+  emit `RequestStoreRating`, and a platform launches the prompt only while that screen is in front,
+  and `onStoreRatingAsked` right before it: that spends the ask, so doing it earlier loses one
+  nobody saw. On iOS the screen half is the ViewModel's: a new sheet over Home has to call
+  `onHidden()`. Neither store reports whether its card appeared, so nothing may wait on it, and no
+  button may promise one. Do not ask "Do you like Loopky?" first: Google forbids any question before
+  the card, and Apple disallows custom review prompts.
 - **Announcing a deck is opt-in, per action.** `DiscoveryRepository.announceDeck` writes a `pubky.app` post so a create/follow/clone reaches the user's followers, gated by `AppPreferences.shareOnPubky` (default on) *and* a confirm prompt each time. Off means never asked and never posted — the gate is on the write itself, not only in the ViewModels. **"Share" here means announcing, never visibility**: published decks are public either way (spec §11), and copy that blurs the two describes a privacy control Loopky does not have. Announcing is best-effort: a failed post must never roll back the deck, follow or clone. See Architecture.md §7.7 for the two things the post record has to get right.
 - **A block is pubky.app's mute record, and a blocked account is not shown anywhere (#577).**
   `blockUser` writes `/pub/pubky.app/mutes/{pubky}` (`created_at` in **microseconds**, as

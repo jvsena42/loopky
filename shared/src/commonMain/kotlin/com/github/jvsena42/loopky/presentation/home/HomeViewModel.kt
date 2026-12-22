@@ -11,6 +11,7 @@ import com.github.jvsena42.loopky.data.repository.RecommendedDeck
 import com.github.jvsena42.loopky.data.repository.SettingsRepository
 import com.github.jvsena42.loopky.data.repository.SrsRepository
 import com.github.jvsena42.loopky.data.storage.AppPreferences
+import com.github.jvsena42.loopky.data.storage.StoreRatingGate
 import com.github.jvsena42.loopky.domain.model.DEFAULT_NEW_CARDS_PER_DAY
 import com.github.jvsena42.loopky.domain.model.Deck
 import com.github.jvsena42.loopky.domain.model.DeckCounts
@@ -23,6 +24,7 @@ import com.github.jvsena42.loopky.util.Log
 import com.github.jvsena42.loopky.util.deviceLanguageTag
 import com.github.jvsena42.loopky.util.runSuspendCatching
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 // LongParameterList: the empty state's recommendations brought Discovery and the device language in.
 @Suppress("TooManyFunctions", "LongParameterList")
@@ -43,6 +46,7 @@ class HomeViewModel(
     private val appPreferences: AppPreferences,
     private val recapClock: RecapClock,
     private val discoveryRepository: DiscoveryRepository,
+    private val storeRatingGate: StoreRatingGate,
     private val languageTag: String? = deviceLanguageTag(),
 ) : ViewModel() {
     private val _state = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
@@ -61,6 +65,11 @@ class HomeViewModel(
     private var recommendationsFor: String? = null
 
     init {
+        // The save that fails is usually the one started as the study screen closed, so that screen
+        // is no longer there to withdraw the goal.
+        viewModelScope.launch {
+            srsRepository.flushFailures.collect { storeRatingGate.withdrawGoal() }
+        }
         load()
         // Publishing and deleting happen on other destinations while this tab stays composed,
         // so without this a new deck doesn't show up until the process restarts.
@@ -98,6 +107,31 @@ class HomeViewModel(
     }
 
     fun onRefresh() = load()
+
+    private var ratingJob: Job? = null
+
+    /**
+     * Home is on screen. After a session that met the day's goal it asks for a store rating, once
+     * the reader has had a moment to land; [onHidden] calls that off, so it cannot open over
+     * whatever they went to next.
+     */
+    fun onShown() {
+        ratingJob?.cancel()
+        ratingJob = viewModelScope.launch {
+            delay(RATING_PROMPT_DELAY)
+            if (storeRatingGate.isOpenAfterGoal()) _effects.emit(HomeEffect.RequestStoreRating)
+        }
+    }
+
+    /** Also for a sheet opening over Home. */
+    fun onHidden() {
+        ratingJob?.cancel()
+    }
+
+    /** The platform is about to launch the store's prompt. Until this, the ask is not spent. */
+    fun onStoreRatingAsked() {
+        viewModelScope.launch { storeRatingGate.markAsked() }
+    }
 
     /** [silent] keeps existing content on screen while a background refresh runs. */
     private fun load(silent: Boolean = false) {
@@ -346,9 +380,15 @@ class HomeViewModel(
 
     private fun recapDismissalKey(year: Int, identity: PubkyIdentity) = "$year:${identity.pubky}"
 
+    /** Calls the rating off at the tap: iOS reports Home hidden only once the push has finished. */
+    private fun navigate(effect: HomeEffect) {
+        onHidden()
+        viewModelScope.launch { _effects.emit(effect) }
+    }
+
     fun onRecapClick() {
         val year = _state.value.recapYear ?: return
-        viewModelScope.launch { _effects.emit(HomeEffect.NavigateRecap(year)) }
+        navigate(HomeEffect.NavigateRecap(year))
     }
 
     fun onRecapDismiss() {
@@ -362,20 +402,20 @@ class HomeViewModel(
     }
 
     fun onStartStudyClick() {
-        viewModelScope.launch { _effects.emit(HomeEffect.NavigateStartStudy) }
+        navigate(HomeEffect.NavigateStartStudy)
     }
 
     fun onDiscoverClick() {
-        viewModelScope.launch { _effects.emit(HomeEffect.NavigateDiscover) }
+        navigate(HomeEffect.NavigateDiscover)
     }
 
     fun onSeeAllDecksClick() {
-        viewModelScope.launch { _effects.emit(HomeEffect.NavigateAllDecks) }
+        navigate(HomeEffect.NavigateAllDecks)
     }
 
     /** By author as well as id: two authors can publish the same deck id. */
     fun onRecommendedDeckClick(deckId: String, authorPubky: String) {
-        viewModelScope.launch { _effects.emit(HomeEffect.NavigateDeck(deckId, authorPubky)) }
+        navigate(HomeEffect.NavigateDeck(deckId, authorPubky))
     }
 
     fun onDeckClick(deckId: String) {
@@ -383,7 +423,7 @@ class HomeViewModel(
         // homeserver, so deck detail cannot fetch it from an id alone on a cold cache.
         val author = (_state.value as? HomeUiState.Content)
             ?.decks?.firstOrNull { it.id == deckId }?.authorPubky
-        viewModelScope.launch { _effects.emit(HomeEffect.NavigateDeck(deckId, author)) }
+        navigate(HomeEffect.NavigateDeck(deckId, author))
     }
 
     private fun Deck.toSummary(counts: DeckCounts, countsKnown: Boolean = true): DeckSummary = DeckSummary(
@@ -410,6 +450,7 @@ class HomeViewModel(
 
     companion object {
         private const val TAG = "Loopky/HomeVM"
+        private val RATING_PROMPT_DELAY = 1.seconds
     }
 }
 
@@ -535,6 +576,9 @@ sealed interface HomeEffect {
     data class NavigateDeck(val deckId: String, val authorPubky: String? = null) : HomeEffect
 
     data class NavigateRecap(val year: Int) : HomeEffect
+
+    /** Ask the store for its own rating prompt, which it may decline to show without saying so. */
+    data object RequestStoreRating : HomeEffect
 
     /** The stored session can no longer be used — the user must sign in again. */
     data object NavigateToOnboarding : HomeEffect

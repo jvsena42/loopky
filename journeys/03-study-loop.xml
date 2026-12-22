@@ -17,7 +17,8 @@
     <action>Reveal each remaining card (study_card) and grade it with study_good</action>
     <action>Verify a session-complete state is shown (summary or return affordance)</action>
     <action>Verify the session ended on a single Confirm (constant=16) and that the LAST grade did not also tick — the final tap's acknowledgement is the completion's own buzz, because two a few milliseconds apart read as one smeared one</action>
-    <action>Tap the element with resource-id "study_close" and verify the app returns to the previous screen</action>
+    <action>On the third session finished on this device, wait two seconds on "All done!" and verify the store was asked for its rating prompt: on Android, `adb logcat -d | grep "ReviewService : requestInAppReview"` has one entry, and the card itself appears only on a build from a Play track. Verify nothing asked before the last card was graded, and that the screen still works whether or not a prompt appeared</action>
+    <action>Tap Done on "All done!" and verify the app returns to the previous screen</action>
 
     <action>Open the deck editor (deck_edit), turn on "Type the answer" (publish_type_toggle), Save, and start a session again</action>
     <action>Tap the card to flip it and verify the answer input (study_type_input) is on the card back with Check (study_type_check) and Give up (study_give_up) under it, and that the keyboard is up — `adb shell dumpsys input_method | grep mInputShown` reads true</action>
@@ -27,5 +28,7 @@
     <action>Verify the keyboard comes up only once the card has finished turning, not halfway through it, and that the turn itself does not judder — `adb shell dumpsys gfxinfo com.github.jvsena42.loopky reset`, flip, and after ~750 ms expect ~44 frames rendered rather than ~21, with no frame near 400 ms</action>
     <action>Verify the card does not move: read `study_card`'s bounds with `adb shell uiautomator dump` on the front, while answering with the keyboard up, and again once the grades are shown — all three must be identical. Check the input, Check and Give up all sit above the keyboard while answering</action>
     <action>Turn "Type the answer" back off</action>
+
+    <action>With no ask spent yet (a fresh install, or 122 days later), at least two finished sessions, and today's goal not celebrated yet, set the daily goal low, start a session from Home, meet the goal with cards left (it counts new cards only, and overdue reviews come first in the queue), and tap Back to home (study_goal_done). Verify nothing asked during the session, and the store was asked about a second after Home came back. Relaunch the app and verify Home does not ask again</action>
   </actions>
 </journey>

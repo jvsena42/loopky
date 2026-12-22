@@ -39,6 +39,7 @@ import com.github.jvsena42.loopky.data.storage.PendingReview
 import com.github.jvsena42.loopky.data.storage.PendingReviewStore
 import com.github.jvsena42.loopky.data.storage.PendingSignup
 import com.github.jvsena42.loopky.data.storage.SignupTokenStore
+import com.github.jvsena42.loopky.data.storage.StoreRatingHistory
 import com.github.jvsena42.loopky.data.storage.StudyProgressStore
 import com.github.jvsena42.loopky.data.storage.TopicScreen
 import com.github.jvsena42.loopky.data.storage.UnsplashKeyStore
@@ -1587,6 +1588,7 @@ class FakeAppPreferences(
     backupReminderDay: Int = NO_BACKUP_REMINDER_DAY,
     recapDismissal: String = "",
     updatePromptDay: Int = NO_UPDATE_PROMPT_DAY,
+    storeRatingHistory: StoreRatingHistory = StoreRatingHistory(),
     listenSpeed: Float = ListenSpeed.DEFAULT,
     recentTopics: Map<TopicScreen, List<Tag>> = emptyMap(),
 ) : AppPreferences {
@@ -1685,6 +1687,16 @@ class FakeAppPreferences(
 
     override suspend fun setUpdatePromptDay(day: Int) {
         _updatePromptDay.update { day }
+    }
+
+    private val _storeRatingHistory = MutableStateFlow(storeRatingHistory)
+    override val storeRatingHistory: Flow<StoreRatingHistory> = _storeRatingHistory.asStateFlow()
+
+    /** The current value, for a test that asserts on it without collecting. */
+    val storeRatingHistoryValue: StoreRatingHistory get() = _storeRatingHistory.value
+
+    override suspend fun setStoreRatingHistory(history: StoreRatingHistory) {
+        _storeRatingHistory.update { history }
     }
 
     private val _listenSpeed = MutableStateFlow(listenSpeed)

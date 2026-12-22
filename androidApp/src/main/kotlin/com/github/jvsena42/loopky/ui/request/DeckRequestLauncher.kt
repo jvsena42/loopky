@@ -60,6 +60,8 @@ class DeckRequestLauncher internal constructor() {
     internal var prefill by mutableStateOf<String?>(null)
     internal var signInPrompt by mutableStateOf(false)
 
+    val isOpen: Boolean get() = prefill != null || signInPrompt
+
     /** [prefill] is whatever came up empty — the query, the topic — or blank. */
     fun launch(prefill: String = "", isGuest: Boolean) {
         if (isGuest) signInPrompt = true else this.prefill = prefill
