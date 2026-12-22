@@ -114,12 +114,18 @@ class HomeViewModel(
         ratingJob?.cancel()
         ratingJob = viewModelScope.launch {
             delay(RATING_PROMPT_DELAY)
-            if (storeRatingGate.tryAcquireAfterGoal()) _effects.emit(HomeEffect.RequestStoreRating)
+            if (storeRatingGate.isOpenAfterGoal()) _effects.emit(HomeEffect.RequestStoreRating)
         }
     }
 
+    /** Also for a sheet opening over Home. */
     fun onHidden() {
         ratingJob?.cancel()
+    }
+
+    /** The platform is about to launch the store's prompt. Until this, the ask is not spent. */
+    fun onStoreRatingAsked() {
+        viewModelScope.launch { storeRatingGate.markAsked() }
     }
 
     /** [silent] keeps existing content on screen while a background refresh runs. */
@@ -369,9 +375,15 @@ class HomeViewModel(
 
     private fun recapDismissalKey(year: Int, identity: PubkyIdentity) = "$year:${identity.pubky}"
 
+    /** Calls the rating off at the tap: iOS reports Home hidden only once the push has finished. */
+    private fun navigate(effect: HomeEffect) {
+        onHidden()
+        viewModelScope.launch { _effects.emit(effect) }
+    }
+
     fun onRecapClick() {
         val year = _state.value.recapYear ?: return
-        viewModelScope.launch { _effects.emit(HomeEffect.NavigateRecap(year)) }
+        navigate(HomeEffect.NavigateRecap(year))
     }
 
     fun onRecapDismiss() {
@@ -385,20 +397,20 @@ class HomeViewModel(
     }
 
     fun onStartStudyClick() {
-        viewModelScope.launch { _effects.emit(HomeEffect.NavigateStartStudy) }
+        navigate(HomeEffect.NavigateStartStudy)
     }
 
     fun onDiscoverClick() {
-        viewModelScope.launch { _effects.emit(HomeEffect.NavigateDiscover) }
+        navigate(HomeEffect.NavigateDiscover)
     }
 
     fun onSeeAllDecksClick() {
-        viewModelScope.launch { _effects.emit(HomeEffect.NavigateAllDecks) }
+        navigate(HomeEffect.NavigateAllDecks)
     }
 
     /** By author as well as id: two authors can publish the same deck id. */
     fun onRecommendedDeckClick(deckId: String, authorPubky: String) {
-        viewModelScope.launch { _effects.emit(HomeEffect.NavigateDeck(deckId, authorPubky)) }
+        navigate(HomeEffect.NavigateDeck(deckId, authorPubky))
     }
 
     fun onDeckClick(deckId: String) {
@@ -406,7 +418,7 @@ class HomeViewModel(
         // homeserver, so deck detail cannot fetch it from an id alone on a cold cache.
         val author = (_state.value as? HomeUiState.Content)
             ?.decks?.firstOrNull { it.id == deckId }?.authorPubky
-        viewModelScope.launch { _effects.emit(HomeEffect.NavigateDeck(deckId, author)) }
+        navigate(HomeEffect.NavigateDeck(deckId, author))
     }
 
     private fun Deck.toSummary(counts: DeckCounts, countsKnown: Boolean = true): DeckSummary = DeckSummary(

@@ -1,5 +1,6 @@
 package com.github.jvsena42.loopky.ui.home
 
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -77,7 +78,7 @@ fun HomeRoute(
     val currentOpen by rememberUpdatedState(onOpenDeck)
     val currentSignedOut by rememberUpdatedState(onSignedOut)
     val currentRecap by rememberUpdatedState(onOpenRecap)
-    val activity = LocalActivity.current
+    val activity = LocalActivity.current as? ComponentActivity
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collectLatest { effect ->
@@ -88,7 +89,7 @@ fun HomeRoute(
                 is HomeEffect.NavigateDeck -> currentOpen(effect.deckId, effect.authorPubky)
                 HomeEffect.NavigateToOnboarding -> currentSignedOut()
                 is HomeEffect.NavigateRecap -> currentRecap(effect.year)
-                HomeEffect.RequestStoreRating -> activity?.requestStoreRating()
+                HomeEffect.RequestStoreRating -> activity?.requestStoreRating(viewModel::onStoreRatingAsked)
             }
         }
     }
@@ -114,7 +115,10 @@ fun HomeRoute(
     HomeScreen(
         state = state,
         onStartStudyClick = viewModel::onStartStudyClick,
-        onCreateClick = { showCreateSheet = true },
+        onCreateClick = {
+            viewModel.onHidden()
+            showCreateSheet = true
+        },
         onDiscoverClick = viewModel::onDiscoverClick,
         onSeeAllDecksClick = viewModel::onSeeAllDecksClick,
         onDeckClick = viewModel::onDeckClick,

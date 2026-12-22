@@ -19,8 +19,10 @@ data class StoreRatingHistory(
  * days, and never in Kids mode. A session is finished when it runs out of cards or meets the
  * day's goal: someone working through a big deck may never see its last card.
  *
- * Neither store says whether its prompt appeared or what was answered, so the day is spent on
- * *asking*. Both also apply a quota of their own, which this one stays under.
+ * Asking is two steps, because the store may be unreachable or the reader gone by the time it
+ * answers: [isOpen] spends nothing, and [markAsked] is called right before the prompt is launched.
+ * Neither store says whether the prompt then appeared, or what was answered. Both also apply a
+ * quota of their own, which this one stays under.
  */
 class StoreRatingGate(
     private val appPreferences: AppPreferences,
@@ -30,7 +32,7 @@ class StoreRatingGate(
     private val lock = Mutex()
 
     /** In memory on purpose: a goal met before a restart must not turn into a prompt at launch. */
-    private var goalJustReached = false
+    private var goalDay: Int? = null
 
     suspend fun recordFinishedSession(): Unit = lock.withLock {
         if (kidsMode.isOn.value) return
@@ -40,25 +42,32 @@ class StoreRatingGate(
         appPreferences.setStoreRatingHistory(history.copy(finishedSessions = history.finishedSessions + 1))
     }
 
-    /** Call it only when the prompt would be shown right away: true spends the ask. */
-    suspend fun tryAcquire(): Boolean = lock.withLock {
+    suspend fun isOpen(): Boolean = lock.withLock { isOpenLocked() }
+
+    /** The goal was met in a session that may be left with cards to go, so Home asks instead. */
+    suspend fun noteGoalReached(): Unit = lock.withLock {
+        if (!kidsMode.isOn.value) goalDay = today()
+    }
+
+    /** The session went on to fail at saving, which is no moment to ask about. */
+    suspend fun withdrawGoal(): Unit = lock.withLock { goalDay = null }
+
+    /** [isOpen] for Home, which also needs a goal met today that has not been asked about. */
+    suspend fun isOpenAfterGoal(): Boolean = lock.withLock { goalDay == today() && isOpenLocked() }
+
+    suspend fun markAsked(): Unit = lock.withLock {
+        goalDay = null
+        val history = appPreferences.storeRatingHistory.first()
+        appPreferences.setStoreRatingHistory(history.copy(lastAskedDay = today()))
+    }
+
+    private suspend fun isOpenLocked(): Boolean {
         if (kidsMode.isOn.value) return false
         val history = appPreferences.storeRatingHistory.first()
         if (history.finishedSessions < SESSIONS_BEFORE_ASKING) return false
-        val day = today()
-        val lastAsked = history.lastAskedDay
-        if (lastAsked != NO_STORE_RATING_DAY && day - lastAsked < DAYS_BETWEEN_ASKS) return false
-        appPreferences.setStoreRatingHistory(history.copy(lastAskedDay = day))
-        true
-    }
-
-    /** The goal was met in a session that may be left with cards to go, so Home asks instead. */
-    suspend fun noteGoalReached(): Unit = lock.withLock { goalJustReached = true }
-
-    /** [tryAcquire] for Home: also needs a goal met since the last time it asked here. */
-    suspend fun tryAcquireAfterGoal(): Boolean {
-        val isOwed = lock.withLock { goalJustReached.also { goalJustReached = false } }
-        return isOwed && tryAcquire()
+        // A range, so a day recorded while the clock was set ahead does not shut this for years.
+        return history.lastAskedDay == NO_STORE_RATING_DAY ||
+            today() - history.lastAskedDay !in 0 until DAYS_BETWEEN_ASKS
     }
 
     companion object {

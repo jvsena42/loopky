@@ -772,10 +772,6 @@ class HomeViewModelTest {
         assertEquals(listOf<HomeEffect>(HomeEffect.NavigateRecap(2026)), effects)
     }
 
-    private companion object {
-        const val DEC_20_2026 = 1_797_724_800_000L
-    }
-
     @Test
     fun homeAsksForARatingOnlyAfterAGoalWasJustReached() = runTest(mainDispatcher) {
         repeat(StoreRatingGate.SESSIONS_BEFORE_ASKING) { ratingGate.recordFinishedSession() }
@@ -808,5 +804,25 @@ class HomeViewModelTest {
         vm.onShown()
         advanceUntilIdle()
         assertEquals(1, effects.count { it == HomeEffect.RequestStoreRating })
+    }
+
+    @Test
+    fun startingToStudyCallsTheRatingOffAtTheTap() = runTest(mainDispatcher) {
+        repeat(StoreRatingGate.SESSIONS_BEFORE_ASKING) { ratingGate.recordFinishedSession() }
+        ratingGate.noteGoalReached()
+        val vm = viewModel()
+        val effects = collectEffects(vm)
+
+        vm.onShown()
+        runCurrent()
+        vm.onStartStudyClick()
+        advanceUntilIdle()
+
+        assertEquals(0, effects.count { it == HomeEffect.RequestStoreRating })
+        assertTrue(ratingGate.isOpenAfterGoal(), "the ask was spent unseen")
+    }
+
+    private companion object {
+        const val DEC_20_2026 = 1_797_724_800_000L
     }
 }
