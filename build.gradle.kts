@@ -118,6 +118,7 @@ tasks.register("ciCheck") {
         ":cli:test",
         ":mcp:test",
         ":androidApp:assembleDebug",
+        ":androidApp:minifyReleaseWithR8",
         ":cli:installDist",
         "checkStringPlurals",
     )

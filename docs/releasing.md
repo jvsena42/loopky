@@ -10,6 +10,7 @@ runbook that walks it.
 | Artifact | Where it ends up |
 | --- | --- |
 | `Loopky-<version>.apk` | attached to the GitHub release |
+| `Loopky-<version>-mapping.txt.gz` | attached to the GitHub release. Reads stack traces from that build — see [Minified builds](#minified-builds) |
 | `Loopky-<version>.aab` | the **`play-bundle` workflow artifact** on the run — never a release asset, because an AAB cannot be installed. Download it from the run page and upload it to the Play Console. |
 | `loopky-linux-x86-64`, `loopky-macos-aarch64`, their `.sha256`s | attached to the release |
 | `loopky_<version>_amd64.deb` | attached to the release |
@@ -138,6 +139,21 @@ nowhere. The run summary says so on every release where the token is missing.
   every asset name `cli/install.sh` fetches and downloads-and-runs the published Linux binary
   before moving `latest`, so a release that reached `latest` has been checked; one that did not is
   visible as a red run with the previous version still installable.
+
+## Minified builds
+
+The release build runs R8, so code reached only by name can fail at runtime while the debug build and
+every test pass. When a change adds a library or calls something reflectively, over JNA or over JNI,
+install `./gradlew :androidApp:assembleRelease` on a device and use the feature. Rules live in
+`androidApp/proguard-rules.pro`.
+
+Play decodes its own crash reports from the mapping inside the bundle. For a trace from anywhere
+else, use the mapping of the same version:
+
+```shell
+gh release download v1.19.0 --pattern '*-mapping.txt.gz' && gunzip Loopky-1.19.0-mapping.txt.gz
+"$ANDROID_HOME"/cmdline-tools/latest/bin/retrace Loopky-1.19.0-mapping.txt trace.txt
+```
 
 ## Store listing as code
 
