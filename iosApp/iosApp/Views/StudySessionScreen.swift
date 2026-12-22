@@ -196,8 +196,7 @@ struct StudySessionScreen: View {
             case is StudySessionEffectSpeakCorrectChime:
                 SpeakChime.shared.play()
             case is StudySessionEffectRequestStoreRating:
-                // The system decides whether its prompt appears, and never says.
-                requestReview()
+                requestReview.callIfActive { vm.onStoreRatingAsked() }
             case is StudySessionEffectClose:
                 onClose()
             case is StudySessionEffectNavigateSignIn:

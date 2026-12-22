@@ -56,6 +56,7 @@ struct GoalCelebrationView: View {
                     Button("study_goal_done", action: onDone)
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(LoopkyColor.foregroundMuted)
+                        .accessibilityIdentifier("study_goal_done")
                 }
             }
             .padding(.horizontal, 32)
