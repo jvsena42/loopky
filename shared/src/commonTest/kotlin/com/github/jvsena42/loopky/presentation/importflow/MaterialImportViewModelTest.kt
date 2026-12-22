@@ -194,6 +194,9 @@ class MaterialImportViewModelTest {
 
         assertEquals("Spanish verbs, 20 cards", viewModel.state.value.agentRequest)
         viewModel.onCreateCards()
+        // The parse runs on Dispatchers.Default. Left running, it resumes on a Main that teardown
+        // already reset, and the crash is blamed on whichever test comes next.
+        viewModel.settled()
 
         assertEquals("Request:\nSpanish verbs, 20 cards", model.requests.single().prompt)
     }
