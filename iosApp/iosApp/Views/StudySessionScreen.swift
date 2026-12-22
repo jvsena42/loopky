@@ -1,5 +1,6 @@
-import SwiftUI
 import Shared
+import StoreKit
+import SwiftUI
 
 /// VM-driven wrapper around `StudySessionView` — the SRS review loop.
 ///
@@ -21,6 +22,7 @@ struct StudySessionScreen: View {
     var onSignIn: () -> Void = {}
     var onClose: () -> Void = {}
 
+    @Environment(\.requestReview) private var requestReview
     @State private var viewModel: StudySessionViewModel?
     @State private var uiState: Any?
     @State private var stateSink: FlowEffectSink?
@@ -193,6 +195,9 @@ struct StudySessionScreen: View {
                 Haptics.play(haptic.pattern)
             case is StudySessionEffectSpeakCorrectChime:
                 SpeakChime.shared.play()
+            case is StudySessionEffectRequestStoreRating:
+                // The system decides whether its prompt appears, and never says.
+                requestReview()
             case is StudySessionEffectClose:
                 onClose()
             case is StudySessionEffectNavigateSignIn:
