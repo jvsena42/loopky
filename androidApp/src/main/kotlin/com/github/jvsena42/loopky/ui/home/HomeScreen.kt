@@ -1,5 +1,6 @@
 package com.github.jvsena42.loopky.ui.home
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.jvsena42.loopky.R
 import com.github.jvsena42.loopky.domain.model.PubkyIdentity
@@ -53,6 +57,7 @@ import com.github.jvsena42.loopky.ui.request.DeckRequestHost
 import com.github.jvsena42.loopky.ui.request.rememberDeckRequestLauncher
 import com.github.jvsena42.loopky.ui.theme.LoopkyTheme
 import com.github.jvsena42.loopky.ui.util.labelOrFallback
+import com.github.jvsena42.loopky.ui.util.requestStoreRating
 import kotlinx.coroutines.flow.collectLatest
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -65,6 +70,8 @@ fun HomeRoute(
     onOpenDeck: (String, String?) -> Unit = { _, _ -> },
     onSignedOut: () -> Unit = {},
     onOpenRecap: (Int) -> Unit = {},
+    /** False while another tab is showing or on its way in. */
+    isVisible: Boolean = true,
 ) {
     val viewModel = koinViewModel<HomeViewModel>()
 
@@ -74,6 +81,11 @@ fun HomeRoute(
     val currentOpen by rememberUpdatedState(onOpenDeck)
     val currentSignedOut by rememberUpdatedState(onSignedOut)
     val currentRecap by rememberUpdatedState(onOpenRecap)
+    val activity = LocalActivity.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var showCreateSheet by rememberSaveable { mutableStateOf(false) }
+    val deckRequest = rememberDeckRequestLauncher()
+    val isUncovered by rememberUpdatedState(isVisible && !showCreateSheet && !deckRequest.isOpen)
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collectLatest { effect ->
@@ -84,14 +96,21 @@ fun HomeRoute(
                 is HomeEffect.NavigateDeck -> currentOpen(effect.deckId, effect.authorPubky)
                 HomeEffect.NavigateToOnboarding -> currentSignedOut()
                 is HomeEffect.NavigateRecap -> currentRecap(effect.year)
+                HomeEffect.RequestStoreRating -> activity?.requestStoreRating(
+                    canShow = { isUncovered && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) },
+                    onAsk = viewModel::onStoreRatingAsked,
+                )
             }
         }
     }
 
+    LifecycleResumeEffect(viewModel, isUncovered) {
+        if (isUncovered) viewModel.onShown()
+        onPauseOrDispose { viewModel.onHidden() }
+    }
+
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val deckRequest = rememberDeckRequestLauncher()
     DeckRequestHost(launcher = deckRequest, onSignIn = currentSignedOut)
-    var showCreateSheet by rememberSaveable { mutableStateOf(false) }
     if (showCreateSheet) {
         CreateDeckSheet(
             navigation = createDeck,

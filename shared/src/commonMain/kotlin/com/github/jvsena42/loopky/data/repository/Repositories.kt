@@ -1397,7 +1397,8 @@ interface SrsRepository {
      * every retry hit the same 507, and the set died with the process — the user studied a whole
      * session, watched the counters move, and lost it with no error at any point (#91).
      *
-     * Replayed, because the failing flush is usually the one started as the screen goes away.
+     * Replayed, because the failing flush is usually the one started as the screen goes away, until
+     * a later flush saves everything.
      */
     val flushFailures: SharedFlow<ErrorReason>
 

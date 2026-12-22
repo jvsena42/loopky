@@ -21,6 +21,7 @@ import com.github.jvsena42.loopky.testing.fakeSession
 import com.github.jvsena42.loopky.testing.testCard
 import com.github.jvsena42.loopky.testing.testCoverImage
 import com.github.jvsena42.loopky.testing.testDeck
+import com.github.jvsena42.loopky.testing.testStoreRatingGate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -71,6 +72,7 @@ class HomeViewModelTest {
         appPreferences = preferences,
         recapClock = RecapClock(systemNow = { now }),
         discoveryRepository = discoveryRepo,
+        storeRatingGate = testStoreRatingGate(preferences),
         languageTag = "pt-BR",
     )
 

@@ -133,6 +133,25 @@ class IosAppPreferences : AppPreferences {
         _updatePromptDay.update { day }
     }
 
+    private val _storeRatingHistory = MutableStateFlow(
+        StoreRatingHistory(
+            // `integerForKey` answers 0 for a key never written, which is the right count here.
+            finishedSessions = defaults.integerForKey(KEY_FINISHED_SESSIONS).toInt(),
+            lastAskedDay = if (defaults.objectForKey(KEY_STORE_RATING_DAY) == null) {
+                NO_STORE_RATING_DAY
+            } else {
+                defaults.integerForKey(KEY_STORE_RATING_DAY).toInt()
+            },
+        ),
+    )
+    override val storeRatingHistory: Flow<StoreRatingHistory> = _storeRatingHistory.asStateFlow()
+
+    override suspend fun setStoreRatingHistory(history: StoreRatingHistory) {
+        defaults.setInteger(history.finishedSessions.toLong(), KEY_FINISHED_SESSIONS)
+        defaults.setInteger(history.lastAskedDay.toLong(), KEY_STORE_RATING_DAY)
+        _storeRatingHistory.update { history }
+    }
+
     // `floatForKey` answers 0 for a key never written, which is not the default — so probe.
     private val _listenSpeed = MutableStateFlow(
         if (defaults.objectForKey(KEY_LISTEN_SPEED) == null) {
