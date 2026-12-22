@@ -164,6 +164,9 @@ class StudySessionViewModel(
      */
     private var syncError: ErrorReason? = null
 
+    /** Outlives [syncError], which the reader can dismiss without anything having been saved. */
+    private var hasSaveFailed = false
+
     /**
      * Resolved once for a preview, unused otherwise. It decides what the end of a preview *offers*
      * — an account for a guest, follow-or-clone for a signed-in reader — not whether it runs.
@@ -314,6 +317,7 @@ class StudySessionViewModel(
                     // quota becomes visible mid-session rather than only when the screen closes.
                     // The grade is buffered either way and the card still advances (#91).
                     syncError = err.toErrorReason()
+                    hasSaveFailed = true
                     storeRatingGate.withdrawGoal()
                 }
             gradedCardIds += presentation.card.id
@@ -399,7 +403,7 @@ class StudySessionViewModel(
             goal = goal,
         )
         recordFinishedOnce()
-        if (syncError == null) storeRatingGate.noteGoalReached()
+        if (!hasSaveFailed) storeRatingGate.noteGoalReached()
         runSuspendCatching { srsRepository.markGoalCelebrated() }
             .onFailure { Log.e(TAG, "markGoalCelebrated: FAILED — ${it.message}", it) }
     }
@@ -439,7 +443,7 @@ class StudySessionViewModel(
         ratingJob = viewModelScope.launch {
             delay(RATING_PROMPT_DELAY)
             val summary = _state.value as? StudySessionUiState.Complete ?: return@launch
-            if (summary.canAskForRating && storeRatingGate.isOpen()) _effects.emit(StudySessionEffect.RequestStoreRating)
+            if (summary.canAskForRating && !hasSaveFailed && storeRatingGate.isOpen()) _effects.emit(StudySessionEffect.RequestStoreRating)
         }
     }
 
@@ -757,6 +761,7 @@ class StudySessionViewModel(
 
     private fun setSyncError(reason: ErrorReason) {
         syncError = reason
+        hasSaveFailed = true
         viewModelScope.launch { storeRatingGate.withdrawGoal() }
         _state.update { current ->
             when (current) {
