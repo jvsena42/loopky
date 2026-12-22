@@ -27,7 +27,10 @@ struct HomeScreen: View {
         HomeView(
             greetingName: greetingName,
             state: viewState,
-            onCreate: { isCreatingDeck = true },
+            onCreate: {
+                viewModel?.onHidden()
+                isCreatingDeck = true
+            },
             onDiscover: { viewModel?.onDiscoverClick() },
             onStartStudy: { viewModel?.onStartStudyClick() },
             onOpenDeck: { viewModel?.onDeckClick(deckId: $0) },
@@ -125,7 +128,7 @@ struct HomeScreen: View {
             case let recap as HomeEffectNavigateRecap:
                 onOpenRecap(Int(recap.year))
             case is HomeEffectRequestStoreRating:
-                requestReview()
+                requestReview.callIfActive { vm.onStoreRatingAsked() }
             default:
                 break
             }
