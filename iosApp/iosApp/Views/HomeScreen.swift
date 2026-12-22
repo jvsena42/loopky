@@ -38,9 +38,10 @@ struct HomeScreen: View {
             onDismissRecap: { viewModel?.onRecapDismiss() }
         )
         .createDeckSheet(isPresented: $isCreatingDeck, navigation: createDeck)
-        // A sheet does not make Home disappear, so the pending rating ask is told about it here.
+        // A sheet does not make Home disappear, so the pending rating ask is told about it here. The
+        // next visit asks instead: closing this sheet may open another sheet or screen.
         .onChange(of: isCreatingDeck) { _, isOpen in
-            if isOpen { viewModel?.onHidden() } else { viewModel?.onShown() }
+            if isOpen { viewModel?.onHidden() }
         }
         .onAppear { attach() }
         .onDisappear { detach() }
