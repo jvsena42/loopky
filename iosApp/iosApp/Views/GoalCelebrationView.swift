@@ -67,6 +67,8 @@ struct GoalCelebrationView: View {
         // Swallows taps so a stray press does not reach the card underneath.
         .contentShape(Rectangle())
         .onTapGesture {}
+        // Without this the identifier below replaces the buttons' own.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("study_goal_reached")
     }
 }
