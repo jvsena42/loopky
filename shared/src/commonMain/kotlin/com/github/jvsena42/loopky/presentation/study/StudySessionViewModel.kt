@@ -10,6 +10,7 @@ import com.github.jvsena42.loopky.data.repository.IdentityRepository
 import com.github.jvsena42.loopky.data.repository.SettingsRepository
 import com.github.jvsena42.loopky.data.repository.SrsRepository
 import com.github.jvsena42.loopky.data.storage.AppPreferences
+import com.github.jvsena42.loopky.data.storage.StoreRatingGate
 import com.github.jvsena42.loopky.domain.model.AnswerMatcher
 import com.github.jvsena42.loopky.domain.model.Card
 import com.github.jvsena42.loopky.domain.model.CardSide
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Drives the spaced-repetition study loop.
@@ -63,6 +65,7 @@ class StudySessionViewModel(
     private val identityRepository: IdentityRepository,
     private val discoveryRepository: DiscoveryRepository,
     private val appPreferences: AppPreferences,
+    private val storeRatingGate: StoreRatingGate,
     private val isPreview: Boolean = false,
     /**
      * Whose homeserver the previewed deck lives on. Only a preview needs it: a real session studies
@@ -400,6 +403,7 @@ class StudySessionViewModel(
     private var goalCelebration: GoalCelebration? = null
 
     fun onContinueAfterGoal() {
+        val coveredSummary = (_state.value as? StudySessionUiState.Complete)?.goalCelebration != null
         goalReached = false
         _state.update { current ->
             when (current) {
@@ -408,6 +412,19 @@ class StudySessionViewModel(
                 else -> current
             }
         }
+        if (coveredSummary) viewModelScope.launch { askForRatingOverSummary() }
+    }
+
+    /**
+     * Asks once "All done!" has been up for a moment, and only if nothing else is on it: a rating
+     * prompt over the goal celebration spoils it, and one over a sync error asks at the worst time.
+     * Leaving first cancels this with the scope, before the ask is spent.
+     */
+    private suspend fun askForRatingOverSummary() {
+        delay(RATING_PROMPT_DELAY)
+        val summary = _state.value as? StudySessionUiState.Complete ?: return
+        if (summary.goalCelebration != null || summary.syncError != null) return
+        if (storeRatingGate.tryAcquire()) _effects.emit(StudySessionEffect.RequestStoreRating)
     }
 
     // ── Type the answer (#115) ───────────────────────────────────────────────
@@ -819,6 +836,10 @@ class StudySessionViewModel(
                 goalCelebration = goalCelebration.takeIf { goalReached },
             )
         }
+        viewModelScope.launch {
+            storeRatingGate.recordFinishedSession()
+            askForRatingOverSummary()
+        }
         // After the state, not before: the congrats screen must not wait on a lookup, and nextDueAt
         // is cache-only but still suspending.
         viewModelScope.launch {
@@ -901,6 +922,9 @@ class StudySessionViewModel(
 
         /** Long enough for a sentence at the slowest rate; only reached if no end is reported. */
         internal const val LISTEN_TIMEOUT_MILLIS = 15_000L
+
+        /** Long enough to read "All done!", short enough to beat most taps on Done. */
+        internal val RATING_PROMPT_DELAY = 1.seconds
     }
 }
 
@@ -1139,6 +1163,9 @@ sealed interface StudySessionEffect {
      * silent. `tryEmit`ed like a haptic, for the same reason.
      */
     data object SpeakCorrectChime : StudySessionEffect
+
+    /** Ask the store for its own rating prompt, which it may decline to show without saying so. */
+    data object RequestStoreRating : StudySessionEffect
 }
 
 /**

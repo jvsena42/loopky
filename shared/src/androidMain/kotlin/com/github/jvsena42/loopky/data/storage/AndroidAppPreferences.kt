@@ -144,6 +144,24 @@ class AndroidAppPreferences(context: Context) : AppPreferences {
         _updatePromptDay.update { day }
     }
 
+    private val _storeRatingHistory = MutableStateFlow(
+        StoreRatingHistory(
+            finishedSessions = prefs.getInt(KEY_FINISHED_SESSIONS, 0),
+            lastAskedDay = prefs.getInt(KEY_STORE_RATING_DAY, NO_STORE_RATING_DAY),
+        ),
+    )
+    override val storeRatingHistory: Flow<StoreRatingHistory> = _storeRatingHistory.asStateFlow()
+
+    override suspend fun setStoreRatingHistory(history: StoreRatingHistory) {
+        withContext(Dispatchers.IO) {
+            prefs.edit()
+                .putInt(KEY_FINISHED_SESSIONS, history.finishedSessions)
+                .putInt(KEY_STORE_RATING_DAY, history.lastAskedDay)
+                .apply()
+        }
+        _storeRatingHistory.update { history }
+    }
+
     private val _listenSpeed = MutableStateFlow(
         ListenSpeed.sanitized(prefs.getFloat(KEY_LISTEN_SPEED, ListenSpeed.DEFAULT)),
     )

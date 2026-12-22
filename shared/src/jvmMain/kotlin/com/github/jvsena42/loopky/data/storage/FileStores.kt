@@ -146,6 +146,22 @@ internal class FileAppPreferences(private val store: JsonFileStore) : AppPrefere
         _updatePromptDay.update { day }
     }
 
+    private val _storeRatingHistory = MutableStateFlow(
+        StoreRatingHistory(
+            finishedSessions = store.string(KEY_FINISHED_SESSIONS)?.toIntOrNull() ?: 0,
+            lastAskedDay = store.string(KEY_STORE_RATING_DAY)?.toIntOrNull() ?: NO_STORE_RATING_DAY,
+        ),
+    )
+    override val storeRatingHistory: Flow<StoreRatingHistory> = _storeRatingHistory.asStateFlow()
+
+    override suspend fun setStoreRatingHistory(history: StoreRatingHistory) {
+        withContext(Dispatchers.IO) {
+            store.set(KEY_FINISHED_SESSIONS, history.finishedSessions.toString())
+            store.set(KEY_STORE_RATING_DAY, history.lastAskedDay.toString())
+        }
+        _storeRatingHistory.update { history }
+    }
+
     private val _listenSpeed = MutableStateFlow(
         store.string(KEY_LISTEN_SPEED)?.toFloatOrNull()?.let(ListenSpeed::sanitized) ?: ListenSpeed.DEFAULT,
     )

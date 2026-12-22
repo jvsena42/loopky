@@ -45,6 +45,7 @@ kvault = "1.12.0"
 sqliteJdbc = "3.54.1.0"
 playServicesCodeScanner = "16.1.0"
 playAppUpdate = "2.1.0"
+playReview = "2.0.2"
 mlkitGenaiPrompt = "1.0.0"
 playServicesTextRecognition = "19.0.2"
 playServicesTextRecognitionCjk = "16.0.2"
@@ -112,6 +113,7 @@ play-services-text-recognition-chinese = { module = "com.google.android.gms:play
 play-services-text-recognition-japanese = { module = "com.google.android.gms:play-services-mlkit-text-recognition-japanese", version.ref = "playServicesTextRecognitionCjk" }
 play-services-text-recognition-korean = { module = "com.google.android.gms:play-services-mlkit-text-recognition-korean", version.ref = "playServicesTextRecognitionCjk" }
 play-app-update-ktx = { module = "com.google.android.play:app-update-ktx", version.ref = "playAppUpdate" }
+play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "playReview" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
