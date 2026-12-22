@@ -1,5 +1,6 @@
-import SwiftUI
 import Shared
+import StoreKit
+import SwiftUI
 
 /// VM-driven wrapper around the presentational `HomeView`.
 ///
@@ -15,6 +16,7 @@ struct HomeScreen: View {
     var onSeeAllDecks: () -> Void = {}
     var onOpenRecap: (Int) -> Void = { _ in }
 
+    @Environment(\.requestReview) private var requestReview
     @State private var viewModel: HomeViewModel?
     @State private var uiState: HomeUiState?
     @State private var stateSink: FlowEffectSink?
@@ -122,10 +124,14 @@ struct HomeScreen: View {
                 onSeeAllDecks()
             case let recap as HomeEffectNavigateRecap:
                 onOpenRecap(Int(recap.year))
+            case is HomeEffectRequestStoreRating:
+                requestReview()
             default:
                 break
             }
         }
+        // `detach` releases the ViewModel, which calls the pending ask off.
+        vm.onShown()
     }
 
     private func detach() {
