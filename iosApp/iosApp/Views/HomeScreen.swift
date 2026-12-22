@@ -27,10 +27,7 @@ struct HomeScreen: View {
         HomeView(
             greetingName: greetingName,
             state: viewState,
-            onCreate: {
-                viewModel?.onHidden()
-                isCreatingDeck = true
-            },
+            onCreate: { isCreatingDeck = true },
             onDiscover: { viewModel?.onDiscoverClick() },
             onStartStudy: { viewModel?.onStartStudyClick() },
             onOpenDeck: { viewModel?.onDeckClick(deckId: $0) },
@@ -41,6 +38,10 @@ struct HomeScreen: View {
             onDismissRecap: { viewModel?.onRecapDismiss() }
         )
         .createDeckSheet(isPresented: $isCreatingDeck, navigation: createDeck)
+        // A sheet does not make Home disappear, so the pending rating ask is told about it here.
+        .onChange(of: isCreatingDeck) { _, isOpen in
+            if isOpen { viewModel?.onHidden() } else { viewModel?.onShown() }
+        }
         .onAppear { attach() }
         .onDisappear { detach() }
     }
