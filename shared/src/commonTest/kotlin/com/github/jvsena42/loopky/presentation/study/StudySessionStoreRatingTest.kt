@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -32,8 +33,10 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 /** When a finished session asks for a store rating. How often is `StoreRatingGateTest`'s. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -106,6 +109,60 @@ class StudySessionStoreRatingTest {
 
         advanceUntilIdle()
         assertEquals(1, effects.asks())
+        assertEquals(NO_STORE_RATING_DAY, preferences.storeRatingHistoryValue.lastAskedDay, "spent before it was shown")
+
+        vm.onStoreRatingAsked()
+        advanceUntilIdle()
+        assertEquals(0, preferences.storeRatingHistoryValue.lastAskedDay)
+    }
+
+    @Test
+    fun aSyncErrorThatLandsOnTheSummaryCallsTheAskOff() = runTest(mainDispatcher) {
+        seedDeck(cards = 1)
+        val vm = viewModel()
+        advanceUntilIdle()
+        val effects = recordEffects(vm)
+
+        vm.onGrade(SrsGrade.Good)
+        runCurrent()
+        srsRepo.emitFlushFailure(ErrorReason.Offline)
+        advanceUntilIdle()
+
+        assertEquals(0, effects.asks())
+    }
+
+    @Test
+    fun aSyncErrorAfterTheGoalLeavesHomeNothingToAsk() = runTest(mainDispatcher) {
+        settingsRepo.setStudySettings(StudySettings(newCardsPerDayGoal = 1))
+        seedDeck(cards = 3)
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onGrade(SrsGrade.Good)
+        advanceUntilIdle()
+        assertTrue(ratingGate.isOpenAfterGoal())
+        srsRepo.emitFlushFailure(ErrorReason.Offline)
+        advanceUntilIdle()
+
+        assertFalse(ratingGate.isOpenAfterGoal())
+    }
+
+    @Test
+    fun theCelebrationGoingAwayLateStillLeavesTheSummaryItsSecond() = runTest(mainDispatcher) {
+        settingsRepo.setStudySettings(StudySettings(newCardsPerDayGoal = 1))
+        seedDeck(cards = 1)
+        val vm = viewModel()
+        advanceUntilIdle()
+        val effects = recordEffects(vm)
+
+        vm.onGrade(SrsGrade.Good)
+        advanceTimeBy(900.milliseconds)
+        vm.onContinueAfterGoal()
+        advanceTimeBy(900.milliseconds)
+        assertEquals(0, effects.asks())
+
+        advanceUntilIdle()
+        assertEquals(1, effects.asks())
     }
 
     @Test
@@ -140,7 +197,7 @@ class StudySessionStoreRatingTest {
         advanceUntilIdle()
 
         assertEquals(0, effects.asks())
-        assertTrue(ratingGate.tryAcquireAfterGoal(), "Home was not left owing the ask")
+        assertTrue(ratingGate.isOpenAfterGoal(), "Home was not left owing the ask")
     }
 
     @Test

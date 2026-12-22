@@ -20,33 +20,35 @@ class StoreRatingGateTest {
     @Test
     fun staysShutUntilEnoughSessionsAreFinished() = runTest {
         repeat(SESSIONS_BEFORE_ASKING - 1) { gate.recordFinishedSession() }
-        assertFalse(gate.tryAcquire())
+        assertFalse(gate.isOpen())
 
         gate.recordFinishedSession()
-        assertTrue(gate.tryAcquire())
+        assertTrue(gate.isOpen())
     }
 
     @Test
     fun staysShutBetweenAsksEvenAcrossARestart() = runTest {
         repeat(SESSIONS_BEFORE_ASKING) { gate.recordFinishedSession() }
-        assertTrue(gate.tryAcquire())
-        assertFalse(gate.tryAcquire())
+        assertTrue(gate.isOpen())
+        assertTrue(gate.isOpen(), "looking spent the ask")
+        gate.markAsked()
+        assertFalse(gate.isOpen())
 
         day += DAYS_BETWEEN_ASKS - 1
-        assertFalse(StoreRatingGate(preferences, kidsMode) { day }.tryAcquire())
+        assertFalse(StoreRatingGate(preferences, kidsMode) { day }.isOpen())
 
         day += 1
-        assertTrue(gate.tryAcquire())
+        assertTrue(gate.isOpen())
     }
 
     @Test
     fun kidsModeNeitherAsksNorCounts() = runTest {
         kidsMode.turnOn("1234").getOrThrow()
         repeat(SESSIONS_BEFORE_ASKING) { gate.recordFinishedSession() }
-        assertFalse(gate.tryAcquire())
+        assertFalse(gate.isOpen())
 
         kidsMode.turnOff("1234").getOrThrow()
-        assertFalse(gate.tryAcquire(), "a child's sessions counted")
+        assertFalse(gate.isOpen(), "a child's sessions counted")
     }
 
     @Test
@@ -54,6 +56,45 @@ class StoreRatingGateTest {
         repeat(SESSIONS_BEFORE_ASKING) { gate.recordFinishedSession() }
         kidsMode.turnOn("1234").getOrThrow()
 
-        assertFalse(gate.tryAcquire())
+        assertFalse(gate.isOpen())
+    }
+
+    @Test
+    fun aClockSetBackDoesNotShutTheGateForYears() = runTest {
+        repeat(SESSIONS_BEFORE_ASKING) { gate.recordFinishedSession() }
+        day = 2000
+        gate.markAsked()
+
+        day = 100
+        assertTrue(gate.isOpen())
+    }
+
+    @Test
+    fun aGoalIsAskedAboutOnceAndOnlyOnItsOwnDay() = runTest {
+        repeat(SESSIONS_BEFORE_ASKING) { gate.recordFinishedSession() }
+        assertFalse(gate.isOpenAfterGoal())
+
+        gate.noteGoalReached()
+        assertTrue(gate.isOpenAfterGoal())
+        day += 1
+        assertFalse(gate.isOpenAfterGoal(), "yesterday's goal was still owed")
+
+        gate.noteGoalReached()
+        gate.withdrawGoal()
+        assertFalse(gate.isOpenAfterGoal())
+
+        gate.noteGoalReached()
+        gate.markAsked()
+        assertFalse(gate.isOpenAfterGoal())
+    }
+
+    @Test
+    fun aGoalMetInKidsModeIsNotOwedOnceItIsTurnedOff() = runTest {
+        repeat(SESSIONS_BEFORE_ASKING) { gate.recordFinishedSession() }
+        kidsMode.turnOn("1234").getOrThrow()
+        gate.noteGoalReached()
+        kidsMode.turnOff("1234").getOrThrow()
+
+        assertFalse(gate.isOpenAfterGoal())
     }
 }

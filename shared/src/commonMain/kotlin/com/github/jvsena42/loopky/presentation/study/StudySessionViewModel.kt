@@ -314,6 +314,7 @@ class StudySessionViewModel(
                     // quota becomes visible mid-session rather than only when the screen closes.
                     // The grade is buffered either way and the card still advances (#91).
                     syncError = err.toErrorReason()
+                    storeRatingGate.withdrawGoal()
                 }
             gradedCardIds += presentation.card.id
             // Ordered as it always was: the celebration asks whether there is a card *behind* it to
@@ -415,7 +416,7 @@ class StudySessionViewModel(
                 else -> current
             }
         }
-        if (coveredSummary) viewModelScope.launch { askForRatingOverSummary() }
+        if (coveredSummary) askForRatingOverSummary()
     }
 
     /** Meeting the goal and then running out of cards is still one session. */
@@ -427,16 +428,25 @@ class StudySessionViewModel(
 
     private var isRecordedFinished = false
 
+    private var ratingJob: Job? = null
+
     /**
      * Asks once "All done!" has been up for a moment, and only if nothing else is on it: a rating
      * prompt over the goal celebration spoils it, and one over a sync error asks at the worst time.
-     * Leaving first cancels this with the scope, before the ask is spent.
      */
-    private suspend fun askForRatingOverSummary() {
-        delay(RATING_PROMPT_DELAY)
-        val summary = _state.value as? StudySessionUiState.Complete ?: return
-        if (summary.goalCelebration != null || summary.syncError != null) return
-        if (storeRatingGate.tryAcquire()) _effects.emit(StudySessionEffect.RequestStoreRating)
+    private fun askForRatingOverSummary() {
+        ratingJob?.cancel()
+        ratingJob = viewModelScope.launch {
+            delay(RATING_PROMPT_DELAY)
+            val summary = _state.value as? StudySessionUiState.Complete ?: return@launch
+            if (summary.goalCelebration != null || summary.syncError != null) return@launch
+            if (storeRatingGate.isOpen()) _effects.emit(StudySessionEffect.RequestStoreRating)
+        }
+    }
+
+    /** The platform is about to launch the store's prompt. Until this, the ask is not spent. */
+    fun onStoreRatingAsked() {
+        viewModelScope.launch { storeRatingGate.markAsked() }
     }
 
     // ── Type the answer (#115) ───────────────────────────────────────────────
@@ -746,6 +756,7 @@ class StudySessionViewModel(
 
     private fun setSyncError(reason: ErrorReason) {
         syncError = reason
+        viewModelScope.launch { storeRatingGate.withdrawGoal() }
         _state.update { current ->
             when (current) {
                 is StudySessionUiState.Reviewing -> current.copy(syncError = reason)
