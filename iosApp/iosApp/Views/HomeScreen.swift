@@ -1,5 +1,6 @@
-import SwiftUI
 import Shared
+import StoreKit
+import SwiftUI
 
 /// VM-driven wrapper around the presentational `HomeView`.
 ///
@@ -15,6 +16,7 @@ struct HomeScreen: View {
     var onSeeAllDecks: () -> Void = {}
     var onOpenRecap: (Int) -> Void = { _ in }
 
+    @Environment(\.requestReview) private var requestReview
     @State private var viewModel: HomeViewModel?
     @State private var uiState: HomeUiState?
     @State private var stateSink: FlowEffectSink?
@@ -36,6 +38,11 @@ struct HomeScreen: View {
             onDismissRecap: { viewModel?.onRecapDismiss() }
         )
         .createDeckSheet(isPresented: $isCreatingDeck, navigation: createDeck)
+        // A sheet does not make Home disappear, so the pending rating ask is told about it here. The
+        // next visit asks instead: closing this sheet may open another sheet or screen.
+        .onChange(of: isCreatingDeck) { _, isOpen in
+            if isOpen { viewModel?.onHidden() }
+        }
         .onAppear { attach() }
         .onDisappear { detach() }
     }
@@ -122,10 +129,14 @@ struct HomeScreen: View {
                 onSeeAllDecks()
             case let recap as HomeEffectNavigateRecap:
                 onOpenRecap(Int(recap.year))
+            case is HomeEffectRequestStoreRating:
+                requestReview.callIfActive { vm.onStoreRatingAsked() }
             default:
                 break
             }
         }
+        // `detach` releases the ViewModel, which calls the pending ask off.
+        vm.onShown()
     }
 
     private func detach() {

@@ -56,6 +56,7 @@ struct GoalCelebrationView: View {
                     Button("study_goal_done", action: onDone)
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(LoopkyColor.foregroundMuted)
+                        .accessibilityIdentifier("study_goal_done")
                 }
             }
             .padding(.horizontal, 32)
@@ -66,6 +67,8 @@ struct GoalCelebrationView: View {
         // Swallows taps so a stray press does not reach the card underneath.
         .contentShape(Rectangle())
         .onTapGesture {}
+        // Without this the identifier below replaces the buttons' own.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("study_goal_reached")
     }
 }
