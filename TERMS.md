@@ -1,6 +1,6 @@
 # Loopky Terms of Service
 
-**Last updated:** 12 November 2026
+**Last updated:** 22 December 2026
 
 These terms cover the Loopky apps for Android and iOS, the `loopky` command line tool, the Loopky
 plugin for AI agents, and the website at [loopky.app](https://loopky.app). Using any of them means
@@ -152,9 +152,25 @@ reaches each one.
 
 ---
 
-## 9. Children
+## 9. Children and Kids mode
 
-Loopky is not directed at children under 13.
+Loopky is not directed at children under 13. If you are a parent or guardian and let a child use
+Loopky, on your account or their own, **you are responsible for that use**: for deciding whether
+Loopky suits them, for supervising them, and for what they see and publish. You accept these terms
+on the child's behalf as well as your own.
+
+**Kids mode** is a tool to help you do that, not a replacement for it. While it is on, the app hides
+the Community tab, deck requests and its links to pubky.app, on that device only. It has limits you
+should know before relying on it:
+
+- it does not filter content. Discover, search and other people's decks and profiles stay
+  available, and nobody checks them for age (section 6);
+- it does not stop a child from publishing. A deck they create is public, like any other
+  (section 5);
+- the PIN guards only turning Kids mode off. Signing out also turns it off, without the PIN, and it
+  does not affect other apps, a browser or another device.
+
+Choosing the PIN, keeping it from the child and checking that Kids mode is still on are up to you.
 
 ---
 
