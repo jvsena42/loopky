@@ -439,8 +439,7 @@ class StudySessionViewModel(
         ratingJob = viewModelScope.launch {
             delay(RATING_PROMPT_DELAY)
             val summary = _state.value as? StudySessionUiState.Complete ?: return@launch
-            if (summary.goalCelebration != null || summary.syncError != null) return@launch
-            if (storeRatingGate.isOpen()) _effects.emit(StudySessionEffect.RequestStoreRating)
+            if (summary.canAskForRating && storeRatingGate.isOpen()) _effects.emit(StudySessionEffect.RequestStoreRating)
         }
     }
 
@@ -1077,7 +1076,11 @@ sealed interface StudySessionUiState {
         val newCardsGoal: Int = DEFAULT_NEW_CARDS_PER_DAY,
         /** The goal was met on the last card. Covers the summary, with nothing left to keep studying. */
         val goalCelebration: GoalCelebration? = null,
-    ) : StudySessionUiState
+    ) : StudySessionUiState {
+        /** Nothing covers the summary and nothing went wrong, as far as is known yet. */
+        val canAskForRating: Boolean
+            get() = !isPreview && goalCelebration == null && syncError == null
+    }
 
     data class Error(val reason: ErrorReason) : StudySessionUiState
 }

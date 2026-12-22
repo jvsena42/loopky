@@ -65,9 +65,10 @@ class StoreRatingGate(
         if (kidsMode.isOn.value) return false
         val history = appPreferences.storeRatingHistory.first()
         if (history.finishedSessions < SESSIONS_BEFORE_ASKING) return false
-        // A range, so a day recorded while the clock was set ahead does not shut this for years.
+        // A range, so a day recorded while the clock was set ahead does not shut this for years. It
+        // starts at -1 because flying west can put "today" a day before the one recorded.
         return history.lastAskedDay == NO_STORE_RATING_DAY ||
-            today() - history.lastAskedDay !in 0 until DAYS_BETWEEN_ASKS
+            today() - history.lastAskedDay !in -1 until DAYS_BETWEEN_ASKS
     }
 
     companion object {

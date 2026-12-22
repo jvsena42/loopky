@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -86,6 +85,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.jvsena42.loopky.R
 import com.github.jvsena42.loopky.domain.model.ErrorReason
@@ -146,7 +147,8 @@ fun StudySessionRoute(
     val currentClose by rememberUpdatedState(onClose)
     val currentSignIn by rememberUpdatedState(onSignIn)
     val context = LocalContext.current
-    val activity = LocalActivity.current as? ComponentActivity
+    val activity = LocalActivity.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val hapticPlayer = remember(context, haptics) { StudyHapticPlayer(context, haptics) }
     val chimePlayer = remember(context) { SpeakChimePlayer(context) }
     DisposableEffect(chimePlayer) { onDispose { chimePlayer.release() } }
@@ -184,7 +186,13 @@ fun StudySessionRoute(
                 StudySessionEffect.FinishSpeechRecognition -> speechRecognizer.finish()
                 is StudySessionEffect.Haptic -> hapticPlayer.play(effect.pattern)
                 StudySessionEffect.SpeakCorrectChime -> chimePlayer.play()
-                StudySessionEffect.RequestStoreRating -> activity?.requestStoreRating(viewModel::onStoreRatingAsked)
+                StudySessionEffect.RequestStoreRating -> activity?.requestStoreRating(
+                    canShow = {
+                        (viewModel.state.value as? StudySessionUiState.Complete)?.canAskForRating == true &&
+                            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                    },
+                    onAsk = viewModel::onStoreRatingAsked,
+                )
 
                 StudySessionEffect.Close -> currentClose()
                 StudySessionEffect.NavigateSignIn -> currentSignIn()
