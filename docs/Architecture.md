@@ -359,9 +359,9 @@ The iOS app runs against a real homeserver; `journeys/README.md` lists what has 
    ```shell
    TAG=fork-v0.20.2
    gh release download "$TAG" -R jvsena42/pubky-core-ffi-fork -D /tmp/ffi \
-       -p 'maven*.zip' -p 'SHA256SUMS*'
+       -p 'maven*.zip' -p ios.zip -p 'SHA256SUMS*'
    cd /tmp/ffi
-   for f in maven.zip maven-apple.zip SHA256SUMS SHA256SUMS-libraries; do
+   for f in maven.zip maven-apple.zip ios.zip SHA256SUMS SHA256SUMS-libraries SHA256SUMS-apple; do
        gh attestation verify "$f" -R jvsena42/pubky-core-ffi-fork \
            --signer-workflow jvsena42/pubky-core-ffi-fork/.github/workflows/release.yml \
            --source-ref "refs/tags/$TAG" --deny-self-hosted-runners
@@ -386,13 +386,11 @@ MCP server have no such check, so never ship one built with these flags:
 `:cli` and `:mcp` need both desktop libraries, because `:shared` depends on both. Take the one you
 did not build from a release, and run `publishToMavenLocal` without naming modules.
 
-**iOS** takes `ios.zip` from the same release. Set the version in the `url` of
-`iosApp/PubkyCore/Package.swift` and the `checksum` from `SHA256SUMS-apple`, and copy the binding,
-which only works with the library of its own release:
+**iOS** takes `ios.zip` from the same release, downloaded and attested above. Set the version in the
+`url` of `iosApp/PubkyCore/Package.swift` and the `checksum` from `SHA256SUMS-apple`, and copy the
+binding, which only works with the library of its own release:
 
 ```shell
-gh release download "$TAG" -R jvsena42/pubky-core-ffi-fork -D /tmp/ffi -p ios.zip
-(cd /tmp/ffi && sha256sum -c --ignore-missing SHA256SUMS-apple)
 unzip -p /tmp/ffi/ios.zip pubkycore.swift > iosApp/iosApp/Pubky/pubkycore.swift
 ```
 
@@ -1845,7 +1843,7 @@ emulator, and SRS flush failures that only appear when the network goes away mid
   branch below it, and a `branches: [main]` filter would give every PR in a stack but the bottom
   one zero checks — which GitHub renders as "no checks reported" beside a mergeable PR, an
   absence that reads like a pass. Per-job path filtering is what keeps the 10x-billed macOS rows
-  off work that cannot affect them. Four jobs always, two more when the paths that can break them
+  off work that cannot affect them. Four jobs always, three more when the paths that can break them
   changed (#239):
   - *Kotlin lint* — `detektAll`, preceded by `gradle/actions/wrapper-validation`. This job has no
     path gate, so the wrapper check runs on everything.
@@ -1860,6 +1858,8 @@ emulator, and SRS flush failures that only appear when the network goes away mid
     differently**, and until #239 only one was built: `checkNativeImageIsOneFile` had always failed
     on macOS over one `reflect-config.json` entry that leaves Linux clean, and the first sign of it
     would have been the release job (§13.2).
+  - *The iOS app links libpubkycore* — a Release build of the app for a device, unsigned, gated on
+    `iosApp/PubkyCore/`, the Swift binding and the Xcode project.
   - *iOS compiles, and its Swift lints* — `:shared:compileKotlinIosSimulatorArm64` and `lintSwift`,
     gated on `shared/**` and `iosApp/**`. Business logic is shared, so a `commonMain` change breaks
     iOS as easily as Android; before this there was no iOS job at all. It does **not** compile the

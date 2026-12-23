@@ -807,12 +807,12 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/ios.zip" "$URL"
           unzip -p "$RUNNER_TEMP/ios.zip" pubkycore.swift | diff - iosApp/iosApp/Pubky/pubkycore.swift
 
-      - name: Build the app for the simulator
+      # What the App Store build links, without its signature.
+      - name: Build the app for a device
         run: |
           set -euo pipefail
-          xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+          xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
 
   ios:
     # **Nothing in this workflow touched iOS (#239).** `:shared:allTests` is never run — only
