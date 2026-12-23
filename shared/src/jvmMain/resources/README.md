@@ -14,8 +14,7 @@ installing the CLI fetches one by hand, sets `-Djna.library.path`, or runs `ldco
 | `darwin-aarch64/libpubkycore.dylib` | macOS on Apple Silicon | `pubky-core-ffi-fork/build_desktop.sh macos` |
 
 **Do not edit these; they are build output.** Regenerate them in the fork and copy the
-`bindings/desktop/` tree here — the same arrangement `shared/src/androidMain/jniLibs` already has
-for the four Android ABIs.
+`bindings/desktop/` tree here, or take them from a release of the fork (Architecture.md §7.4).
 
 Two hosts are absent on purpose. An **Intel Mac** is not a target, so there is one `darwin-aarch64`
 row rather than two and a `lipo`; the CLI refuses it by name in `SupportedHost`, *before* the
