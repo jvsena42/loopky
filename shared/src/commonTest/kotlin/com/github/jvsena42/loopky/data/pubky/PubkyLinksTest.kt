@@ -1,5 +1,6 @@
 package com.github.jvsena42.loopky.data.pubky
 
+import com.github.jvsena42.loopky.domain.model.DeckAnnouncement
 import com.github.jvsena42.loopky.testing.testDeck
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,6 +37,7 @@ class PubkyLinksTest {
         assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("pubky$PUBKY"))
         assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("pk:pubky$PUBKY"))
         assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("Add me: pubky$PUBKY."))
+        assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("pubky://pubky$PUBKY"))
         assertNull(PubkyLinks.parse("pubky${PUBKY.dropLast(1)}"))
     }
 
@@ -92,6 +94,18 @@ class PubkyLinksTest {
         val shared = "Spanish Verbs on Loopky\npubky://$PUBKY/pub/loopky/decks/deck1/manifest.json"
 
         assertEquals(PubkyLink.Deck(PUBKY, "deck1"), PubkyLinks.parse(shared))
+    }
+
+    @Test
+    fun opensTheDeckOfAPostThatMentionsItsAuthorFirst() {
+        val deck = testDeck(authorPubky = PUBKY)
+
+        listOf(DeckAnnouncement.Kind.Followed, DeckAnnouncement.Kind.Cloned).forEach { kind ->
+            val post = DeckAnnouncement.of(deck, kind, authorPubky = PUBKY).content
+
+            assertTrue("pubky$PUBKY" in post)
+            assertEquals(PubkyLink.Deck(PUBKY, deck.id), PubkyLinks.parse(post))
+        }
     }
 
     @Test
