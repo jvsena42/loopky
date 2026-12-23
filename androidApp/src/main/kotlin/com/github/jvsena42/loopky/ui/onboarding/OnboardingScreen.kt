@@ -626,6 +626,8 @@ private fun PolicyConsentRow(
             // Null so the Row above owns the click; a Checkbox with its own handler would swallow
             // the tap and leave the label inert.
             onCheckedChange = null,
+            // The middle of the row can be one of the links, depending on the language.
+            modifier = Modifier.testTag("onboarding_policy_checkbox"),
             enabled = enabled,
             colors = CheckboxDefaults.colors(
                 checkedColor = colors.accentPrimary,
