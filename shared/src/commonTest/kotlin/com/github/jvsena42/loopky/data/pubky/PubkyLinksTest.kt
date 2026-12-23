@@ -1,5 +1,6 @@
 package com.github.jvsena42.loopky.data.pubky
 
+import com.github.jvsena42.loopky.domain.model.DeckAnnouncement
 import com.github.jvsena42.loopky.testing.testDeck
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,6 +30,26 @@ class PubkyLinksTest {
     fun parsesAPubkyOnItsOwn() {
         assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse(PUBKY))
         assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("pk:$PUBKY"))
+    }
+
+    @Test
+    fun parsesAKeyWithTheSdkPrefix() {
+        assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("pubky$PUBKY"))
+        assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("pk:pubky$PUBKY"))
+        assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("Add me: pubky$PUBKY."))
+        assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("pubky://pubky$PUBKY"))
+        assertEquals(
+            PubkyLink.Deck(PUBKY, "deck1"),
+            PubkyLinks.parse("pubky://pubky$PUBKY/pub/loopky/decks/deck1"),
+        )
+        assertNull(PubkyLinks.parse("pubky${PUBKY.dropLast(1)}"))
+    }
+
+    @Test
+    fun keepsAKeyThatStartsWithThePrefixLetters() {
+        val key = "pubky" + PUBKY.drop("pubky".length)
+
+        assertEquals(PubkyLink.Profile(key), PubkyLinks.parse(key))
     }
 
     @Test
@@ -77,6 +98,18 @@ class PubkyLinksTest {
         val shared = "Spanish Verbs on Loopky\npubky://$PUBKY/pub/loopky/decks/deck1/manifest.json"
 
         assertEquals(PubkyLink.Deck(PUBKY, "deck1"), PubkyLinks.parse(shared))
+    }
+
+    @Test
+    fun opensTheDeckOfAPostThatMentionsItsAuthorFirst() {
+        val deck = testDeck(authorPubky = PUBKY)
+
+        listOf(DeckAnnouncement.Kind.Followed, DeckAnnouncement.Kind.Cloned).forEach { kind ->
+            val post = DeckAnnouncement.of(deck, kind, authorPubky = PUBKY).content
+
+            assertTrue("pubky$PUBKY" in post)
+            assertEquals(PubkyLink.Deck(PUBKY, deck.id), PubkyLinks.parse(post))
+        }
     }
 
     @Test
