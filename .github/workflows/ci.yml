@@ -68,10 +68,10 @@ jobs:
           # the image is compiled from, and the dependency versions behind both. Not `commonMain`
           # — the macOS row fails on reaching a JDK *native* library, and nothing in commonMain
           # can name one.
-          CLI='^(cli/|cli-core/|shared/src/jvmMain/|shared/src/jvmSharedMain/|(shared/)?build\.gradle\.kts|settings\.gradle\.kts|gradle\.properties|gradle/(libs\.versions\.toml|wrapper/)|\.github/(workflows/ci\.yml|actions/))'
+          CLI='^(cli/|cli-core/|shared/src/jvmMain/|shared/src/jvmSharedMain/|(shared/)?build\.gradle\.kts|settings\.gradle\.kts|gradle\.properties|gradle/(libs\.versions\.toml|verification-metadata\.xml|wrapper/)|\.github/(workflows/ci\.yml|actions/))'
           # What can break **iOS**: anything shared, because that is the arrangement — business
           # logic is shared, so a commonMain change breaks iOS as easily as Android.
-          IOS='^(shared/|iosApp/|build\.gradle\.kts|settings\.gradle\.kts|gradle\.properties|gradle/(libs\.versions\.toml|wrapper/)|\.github/(workflows/ci\.yml|actions/))'
+          IOS='^(shared/|iosApp/|build\.gradle\.kts|settings\.gradle\.kts|gradle\.properties|gradle/(libs\.versions\.toml|verification-metadata\.xml|wrapper/)|\.github/(workflows/ci\.yml|actions/))'
 
           decide() {
             if printf '%s\n' "$FILES" | grep -qE "$2"; then echo "$1=true"; else echo "$1=false"; fi
@@ -144,18 +144,14 @@ jobs:
       - name: Run unit tests
         run: ./gradlew :shared:testAndroidHostTest :androidApp:testDebugUnitTest
 
-      # Builds the AAR, which finalizes `checkJniLibsArePackaged`. `assembleDebug` below does not
-      # reach it — AGP consumes `:shared`'s intermediate artifacts rather than the packaged AAR —
-      # so without this step the one assertion that the FFI libraries ship would run nowhere CI
-      # can see, which is the shape of #239 all over again.
-      - name: The AAR carries libpubkycore.so for every ABI
-        run: ./gradlew :shared:assembleAndroidMain
-
-      - name: The native debug symbols match the committed libraries
-        run: .github/scripts/native-symbols.sh "$RUNNER_TEMP/symbols.zip"
-
+      # Also runs `verifyPubkyCore`: four ABIs, with the pinned hashes.
       - name: Assemble Android debug
         run: ./gradlew :androidApp:assembleDebug
+
+      - name: The native debug symbols match the packaged libraries
+        run: |
+          .github/scripts/native-symbols.sh "$RUNNER_TEMP/symbols.zip" \
+            androidApp/build/outputs/apk/debug/androidApp-debug.apk
 
       # R8 runs on release builds only, so without this a missing class is first seen on a tag. It
       # says the rules compile, not that they are enough: a class reached by name fails at runtime,

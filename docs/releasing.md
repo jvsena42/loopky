@@ -159,8 +159,8 @@ gh release download v1.19.0 --pattern '*-mapping.txt.gz' && gunzip Loopky-1.19.0
 ```
 
 **Native crashes** need the symbols of the exact `libpubkycore.so` that shipped. The libraries are
-committed stripped, and `shared/pubkycore-android.release` names the `pubky-core-ffi-fork` release that
-holds their symbols. CI fails when the two are not from the same build, so change them together
+published stripped, and the `pubky-core-ffi-fork` release named by `pubkyCoreFfi` in
+`libs.versions.toml` holds their symbols. CI fails when the two are not from the same build
 (Architecture.md §7.4). AGP's `debugSymbolLevel` stays unset: it reads symbols out of the packaged
 libraries, and `libpubkycore.so` has none.
 
@@ -183,8 +183,8 @@ The description states facts the landing site also states (intervals, the new-ca
 
 **Neither open source store can take the app as it is built today** (checked for #348):
 
-- **F-Droid** builds from source, and rejects both prebuilt `libpubkycore.so` files in
-  `shared/src/androidMain/jniLibs/` (they would have to be built from `pubky-core-ffi-fork`'s Rust
+- **F-Droid** builds from source, and rejects both the prebuilt `libpubkycore.so` files in
+  `pubky-core-ffi-android` (they would have to be built from `pubky-core-ffi-fork`'s Rust
   in the recipe) and the proprietary Google Play services dependencies —
   `play-services-code-scanner` and `credentials-play-services-auth`. It would need a flavor without
   either.

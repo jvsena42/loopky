@@ -40,7 +40,7 @@ class Loopky < Formula
     # about the missing build.
     on_arm do
       odie "there is no Linux arm64 build. What is missing is a libpubkycore for that host, " \
-           "not this client — see shared/src/jvmMain/resources/README.md."
+           "not this client — see cli/README.md."
     end
   end
 

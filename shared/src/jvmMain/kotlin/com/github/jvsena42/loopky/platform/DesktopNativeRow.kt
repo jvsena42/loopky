@@ -1,8 +1,8 @@
 package com.github.jvsena42.loopky.platform
 
 /**
- * The desktop hosts `libpubkycore` is built for, laid out the way JNA looks a library up
- * (`shared/src/jvmMain/resources/README.md`).
+ * The desktop hosts `libpubkycore` is built for. [DesktopNativeRow.jnaPrefix] is the directory JNA
+ * looks a library up under, inside the `pubky-core-ffi-<jnaPrefix>` artifact.
  *
  * Two hosts are absent **by decision**. An **Intel Mac** is not a target, one `darwin-aarch64` row
  * rather than two and a `lipo`, because no part of the workload that motivated the desktop build

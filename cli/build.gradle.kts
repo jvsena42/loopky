@@ -91,8 +91,7 @@ tasks.named<CreateStartScripts>("startScripts") {
 
 /**
  * A native row: the directory JNA looks a library up under, and the files it expects to find
- * there. Mirrors the table in `shared/src/jvmMain/resources/README.md` — the two halves of this
- * build have to agree on that layout or nothing links against anything.
+ * there. [jnaPrefix] is also the end of the artifact's name, `pubky-core-ffi-<jnaPrefix>`.
  *
  * [distribution] is the Gradle distribution name, which is also the tarball's: `loopky-linux` and
  * `loopky-macos` are what a person types, not `loopky-linux-x86-64`.
@@ -140,7 +139,7 @@ val hostNativeRow: NativeRow? = run {
  * against the JVM's ~200, and nothing on the target machine.
  *
  * **JNA is the whole of the difficulty**, and worth being precise about why. `libpubkycore` ships
- * *inside the jar* under JNA's resource layout and `Native.load` extracts it to a temp file at
+ * *inside a jar* under JNA's resource layout and `Native.load` extracts it to a temp file at
  * runtime — reflective resource loading, which is the one thing a closed-world image has to be
  * told about explicitly. Three separate registrations carry it, all in
  * `src/main/resources/META-INF/native-image/`:
@@ -323,59 +322,17 @@ tasks.matching { it.name == "nativeCompile" }.configureEach {
 }
 
 /**
- * `:shared`'s desktop jar as the generated start script's `CLASSPATH` spells it.
- *
- * No version in the name because `:shared` declares none, which is what lets a repacked copy stand
- * in for it. If a version is ever set, both uses below stop matching — silently, producing a
- * tarball with two shared jars in it.
- */
-val sharedJvmJarName = "shared-jvm.jar"
-
-/**
- * The jar distributions, one per native row rather than one carrying both (#210).
- *
- * `distTar` ships `shared-jvm.jar`, and that jar holds **every** row's `libpubkycore` because
- * shipping the library inside the jar is what means nobody installs one by hand
- * (`shared/src/jvmMain/resources/README.md`). Fine for the jar; wrong for a tarball, where a Linux
- * box hauls 11 MB of macOS dylib it can never load. So each distribution gets a repacked copy of
- * that jar with the other rows dropped — same filename, so the generated start script's
- * `CLASSPATH` still resolves.
+ * The jar distributions, one per native row rather than one carrying both (#210), so a Linux box
+ * does not haul a macOS dylib it can never load.
  *
  * These are the *portable* artifact, and the reason to keep them: they need a JRE 17, but they are
- * built for either row from either host, where a binary cannot be. `installDist` is unchanged and
- * still carries both, because it is the developer's build and cross-row is the point there.
+ * built for either row from either host, where a binary cannot be. `installDist` still carries
+ * both, because it is the developer's build and cross-row is the point there.
  */
 nativeRows.forEach { row ->
-    // Locals, not the script-level properties: a lambda that reads one of those captures the
-    // script object itself, which the configuration cache refuses to serialize.
-    val jarName = sharedJvmJarName
-    val foreignRows = nativeRows.filter { it != row }.map { "${it.jnaPrefix}/**" }
-
-    val repacked = tasks.register<Jar>("sharedJar${row.distribution.replaceFirstChar(Char::uppercase)}") {
-        description = "shared-jvm.jar with every native row but ${row.jnaPrefix} removed."
-        // The jar comes out of the runtime classpath rather than by reaching into `:shared`'s
-        // task graph, so this needs the dependency stated: `zipTree(provider)` reads the file, it
-        // does not carry the producer with it.
-        dependsOn(configurations.runtimeClasspath)
-        archiveFileName.set(jarName)
-        destinationDirectory.set(layout.buildDirectory.dir("nativeRows/${row.jnaPrefix}"))
-        from(
-            zipTree(
-                configurations.runtimeClasspath.map { cp ->
-                    // By exact filename, so say so when it stops being that name. `:shared`'s
-                    // Android plugin swap (#273) left the jvm() artifact alone, but a silent
-                    // `first {}` failure here would look like a native-row bug rather than a
-                    // renamed jar.
-                    cp.firstOrNull { it.name == jarName }
-                        ?: error(
-                            "$jarName is not on :cli's runtime classpath — :shared's jvm() " +
-                                "artifact was renamed. Found: ${cp.joinToString { it.name }}",
-                        )
-                },
-            ),
-        )
-        exclude(foreignRows)
-    }
+    // A local, not the script-level property: a lambda that reads one of those captures the script
+    // object itself, which the configuration cache refuses to serialize.
+    val foreignJars = nativeRows.filter { it != row }.map { "pubky-core-ffi-${it.jnaPrefix}-" }
 
     distributions.create(row.distribution) {
         distributionBaseName.set("loopky-${row.jnaPrefix}")
@@ -386,10 +343,12 @@ nativeRows.forEach { row ->
             }
             into("lib") {
                 from(tasks.named("jar"))
-                // Everything except the fat shared jar, which the repacked one replaces under the
-                // same name — the start script's CLASSPATH lists jars by name.
-                from(configurations.runtimeClasspath.map { cp -> cp.filter { it.name != jarName } })
-                from(repacked)
+                // The start script's CLASSPATH still names the jar left out, which a JVM ignores.
+                from(
+                    configurations.runtimeClasspath.map { cp ->
+                        cp.filter { jar -> foreignJars.none { jar.name.startsWith(it) } }
+                    },
+                )
             }
         }
     }

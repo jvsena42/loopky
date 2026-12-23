@@ -129,9 +129,9 @@ native rows because cross-row is the point of a developer build; `linuxDistTar` 
 `macosDistTar` carry one each, so a Linux box no longer hauls 11 MB of macOS
 dylib it can never load. None of them is published as a release asset.
 
-The native library ships inside the jar under JNA's resource layout, so nothing is installed by
-hand. Rebuild it in the fork with `./build_desktop.sh linux|macos|all` and copy
-`bindings/desktop/` into `shared/src/jvmMain/resources/`; see the README there.
+The native library ships inside a jar per host under JNA's resource layout, so nothing is installed
+by hand. Those jars are Maven artifacts of `pubky-core-ffi-fork`; Architecture.md §7.4 says how to
+update them or try a local build.
 
 ## Use
 
