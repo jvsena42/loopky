@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
  * *binding* works without asserting anything about a network.
  *
  * It fails on a host outside the shipped matrix (an x86-64 Mac, Windows) — which is the intended
- * signal, not a flake. See `shared/src/jvmMain/resources/` for what ships.
+ * signal, not a flake. See `DesktopNativeRow` for what ships.
  */
 class UniffiPubkyClientJvmTest {
 

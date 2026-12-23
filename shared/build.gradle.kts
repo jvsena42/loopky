@@ -1,5 +1,4 @@
 import com.android.build.api.dsl.KotlinMultiplatformAndroidCompilation
-import java.util.zip.ZipFile
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -64,11 +63,6 @@ kotlin {
      * `java.time`, `java.security`, `java.util.zip`, `HttpURLConnection`, and the UniFFI-generated
      * JNA bindings, which have no Android imports at all.
      *
-     * Sharing them is not a tidiness preference. `uniffi/pubkycore/pubkycore.kt` is a *generated*
-     * file, regenerated in `pubky-core-ffi-fork` and checked in here; a second copy under
-     * `jvmMain` would have to stay byte-identical to this one forever, and nothing would report it
-     * when it stopped. One copy, two targets.
-     *
      * Added *through* the default template rather than with bare `dependsOn` edges, which silently
      * switch the template off — `iosMain` stops belonging to any compilation and the iOS build
      * loses every actual in it, with a warning as the only sign.
@@ -90,6 +84,7 @@ kotlin {
             // takes the plain jar. An `implementation` here would put both on Android's runtime
             // classpath and duplicate every class in it.
             compileOnly(libs.jna)
+            implementation(libs.pubky.core.ffi.kotlin)
         }
 
         commonMain.dependencies {
@@ -116,6 +111,9 @@ kotlin {
         }
         jvmMain.dependencies {
             implementation(libs.jna)
+            // One artifact per host, each with the library under JNA's resource layout.
+            implementation(libs.pubky.core.ffi.linux)
+            implementation(libs.pubky.core.ffi.macos)
             // The `.apkg` collection reader. Android has SQLite in the platform; a desktop JVM
             // does not, and bulk Anki import is the most CLI-shaped job there is (#46).
             implementation(libs.sqlite.jdbc)
@@ -131,6 +129,7 @@ kotlin {
             // The media re-host job (#53). Lives here rather than in :androidApp because
             // PlatformModule.android.kt binds it and :shared cannot depend on the app module.
             implementation(libs.androidx.work.runtime)
+            implementation(libs.pubky.core.ffi.android)
             // JNA is required by the UniFFI-generated Kotlin bindings (uniffi.pubkycore).
             // `@aar` pulls the Android-flavored artifact with the native .so bundled.
             implementation("${libs.jna.get().module}:${libs.versions.jna.get()}@aar")
@@ -160,67 +159,18 @@ kotlin {
  *
  * `jvmShared` is a *custom* hierarchy group, and its membership predicate has to name a type. When
  * the group stops matching the Android target, Gradle does not complain — it builds the group
- * without it, `androidMain` falls back to depending on `commonMain`, and the first sign is the
- * generated `uniffi.pubkycore` bindings vanishing from the Android compile (KT-80409). The iOS
+ * without it, `androidMain` falls back to depending on `commonMain`, and the first sign is
+ * `UniffiPubkyClient` vanishing from the Android compile (KT-80409). The iOS
  * check is the older trap the source-set comment above describes, asserted rather than trusted.
  */
 afterEvaluate {
     val androidMain = kotlin.sourceSets.getByName("androidMain")
     check(androidMain.dependsOn.any { it.name == "jvmSharedMain" }) {
         "androidMain no longer depends on jvmSharedMain — the `jvmShared` group stopped matching " +
-            "the Android target (KT-80409), and uniffi.pubkycore is about to vanish from the " +
+            "the Android target (KT-80409), and UniffiPubkyClient is about to vanish from the " +
             "Android compile."
     }
     check(kotlin.sourceSets.findByName("iosMain") != null) {
         "iosMain is gone — the default hierarchy template is switched off."
     }
-}
-
-/**
- * The four `libpubkycore.so` are what every Pubky call runs on, and an AAR built without them is
- * still a perfectly valid AAR: nothing fails until the first FFI call on a device, long past CI.
- * `src/androidMain/jniLibs` is picked up by convention rather than by anything written down here,
- * so this asserts the convention still holds — the same reason `:cli` has
- * `checkNativeImageIsOneFile`.
- */
-val checkJniLibsArePackaged = tasks.register("checkJniLibsArePackaged") {
-    group = "verification"
-    description = "Fails if the AAR is missing libpubkycore.so for any shipped ABI."
-    val abis = listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
-    // A local, not the project: reading `layout` inside `doLast` captures the script object, which
-    // the configuration cache refuses to serialize. Same reason `:cli` does this.
-    val aarDir = layout.buildDirectory.dir("outputs/aar").get().asFile
-    doLast {
-        val aar = aarDir.listFiles().orEmpty().firstOrNull { it.extension == "aar" }
-        checkNotNull(aar) {
-            "no AAR in $aarDir — this task finalizes the bundle task rather than building one. " +
-                "Run `:shared:assembleAndroidMain`."
-        }
-        val present = ZipFile(aar).use { zip ->
-            zip.entries().asSequence()
-                .filter { it.name.endsWith("/libpubkycore.so") }
-                .map { it.name.substringBeforeLast('/').substringAfterLast('/') }
-                .toSet()
-        }
-        val missing = abis - present
-        check(missing.isEmpty()) {
-            "${aar.name} is missing libpubkycore.so for ${missing.joinToString()}. Every Pubky " +
-                "call goes through it, and an app shipped without one fails at the first FFI " +
-                "call rather than at build time. Check that src/androidMain/jniLibs is still " +
-                "being packaged by the Android target."
-        }
-    }
-}
-
-/**
- * Finalizes the bundle task rather than being depended on, so the assertion rides along with any
- * build that produces an AAR instead of only with the workflows that remember to ask for it — the
- * same wiring as `:cli:nativeCompile` and `checkNativeImageIsOneFile`.
- *
- * Note that `:androidApp:assembleDebug` does **not** reach here: AGP consumes this module's
- * intermediate artifacts, not the packaged AAR. `:shared:assembleAndroidMain` is what produces one,
- * and that is what `ciCheck` and CI ask for.
- */
-tasks.matching { it.name == "bundleAndroidMainAar" }.configureEach {
-    finalizedBy(checkJniLibsArePackaged)
 }

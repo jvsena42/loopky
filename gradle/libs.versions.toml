@@ -23,6 +23,8 @@ kotlin = "2.4.21"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
 jna = "5.19.1"
+# Its hashes are pinned too: Architecture.md §7.4.
+pubkyCoreFfi = "0.20.2"
 # The JVM component of the `rustls-platform-verifier` Rust crate. Must match the crate version
 # pubky-core-ffi-fork depends on (Cargo.toml: rustls-platform-verifier = "0.7.0"), which vendors
 # `rustls-platform-verifier-android` 0.1.1.
@@ -92,6 +94,10 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinx-coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+pubky-core-ffi-kotlin = { module = "io.github.jvsena42:pubky-core-ffi-kotlin", version.ref = "pubkyCoreFfi" }
+pubky-core-ffi-android = { module = "io.github.jvsena42:pubky-core-ffi-android", version.ref = "pubkyCoreFfi" }
+pubky-core-ffi-linux = { module = "io.github.jvsena42:pubky-core-ffi-linux-x86-64", version.ref = "pubkyCoreFfi" }
+pubky-core-ffi-macos = { module = "io.github.jvsena42:pubky-core-ffi-darwin-aarch64", version.ref = "pubkyCoreFfi" }
 rustls-platform-verifier = { module = "rustls:rustls-platform-verifier", version.ref = "rustlsPlatformVerifier" }
 detekt-formatting = { module = "io.gitlab.arturbosch.detekt:detekt-formatting", version.ref = "detekt" }
 detekt-compose-rules = { module = "io.nlopez.compose.rules:detekt", version.ref = "detektComposeRules" }

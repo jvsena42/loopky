@@ -1,5 +1,7 @@
+import java.security.MessageDigest
 import java.util.Base64
 import java.util.Properties
+import java.util.zip.ZipFile
 
 /**
  * Which Pubky network the build talks to. `PubkyEnvironment` fuses everything scoped to one:
@@ -112,6 +114,8 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+        // Published stripped, with its hash. Untouched, the copy in an APK still has that hash.
+        jniLibs.keepDebugSymbols += "**/libpubkycore.so"
     }
     signingConfigs {
         // Absent on a machine with no keystore and on ordinary CI, where release builds stay
@@ -174,6 +178,7 @@ android {
 
 dependencies {
     implementation(projects.shared)
+    implementation(libs.pubky.core.ffi.kotlin)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.runtime)
@@ -213,3 +218,72 @@ dependencies {
     testImplementation(libs.kotlin.testJunit)
 }
 
+
+/**
+ * Fails unless the libraries this app packages are the ones `gradle/pubky-core-ffi.sha256` lists.
+ *
+ * `verification-metadata.xml` already pins the AAR. These are the hashes of the four `.so` files
+ * inside, as the release publishes them. It also catches an AAR without an ABI, which is a valid
+ * AAR and fails at the first FFI call on a device.
+ */
+abstract class VerifyPubkyCore : DefaultTask() {
+    /** From the classpath that is packaged, not from a resolution of its own. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val aar: ConfigurableFileCollection
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val pins: RegularFileProperty
+
+    @get:OutputFile
+    abstract val report: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val expected = pins.get().asFile.readLines()
+            .filter { it.isNotBlank() && !it.startsWith("#") }
+            .associate { line ->
+                val (hash, name) = line.trim().split(Regex("\\s+"), limit = 2)
+                name to hash
+            }
+            .filterKeys { it.startsWith("jni/") }
+        check(expected.isNotEmpty()) { "${pins.get().asFile} pins nothing" }
+        val file = aar.files.singleOrNull()
+            ?: error("expected one pubky-core-ffi AAR on the classpath, got ${aar.files}")
+        val actual = ZipFile(file).use { zip ->
+            zip.entries().asSequence()
+                .filter { it.name.endsWith(".so") }
+                .associate { it.name to sha256(zip.getInputStream(it).readBytes()) }
+        }
+        val wrong = (expected.keys + actual.keys).filter { expected[it] != actual[it] }
+        check(wrong.isEmpty()) {
+            "${file.name} does not match ${pins.get().asFile.name}:\n" +
+                wrong.joinToString("\n") { "  $it: pinned ${expected[it]}, got ${actual[it]}" }
+        }
+        report.get().asFile.writeText(actual.entries.joinToString("\n", postfix = "\n") { "${it.value}  ${it.key}" })
+    }
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}
+
+val verifyPubkyCore = tasks.register<VerifyPubkyCore>("verifyPubkyCore") {
+    group = "verification"
+    description = "Checks the packaged libpubkycore.so files against gradle/pubky-core-ffi.sha256."
+    aar.from(
+        configurations.named("releaseRuntimeClasspath").map { classpath ->
+            classpath.incoming.artifactView {
+                attributes { attribute(Attribute.of("artifactType", String::class.java), "aar") }
+                componentFilter { it is ModuleComponentIdentifier && it.group == "io.github.jvsena42" }
+            }.files
+        },
+    )
+    pins.set(rootProject.layout.projectDirectory.file("gradle/pubky-core-ffi.sha256"))
+    report.set(layout.buildDirectory.file("pubky-core-ffi/verified.sha256"))
+}
+
+// A release build always verifies, so a local library can only reach a debug build.
+val pubkyCoreIsLocal = providers.gradleProperty("pubkyCoreFfiLocal").orNull.toBoolean()
+val verifiedBefore = if (pubkyCoreIsLocal) "preReleaseBuild" else "preBuild"
+tasks.configureEach { if (name == verifiedBefore) dependsOn(verifyPubkyCore) }
