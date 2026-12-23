@@ -81,7 +81,7 @@ object PubkyLinks {
         parseWeb(text)?.let { return it }
         val bare = text.removePrefix(PK_PREFIX).trim()
         if (!bare.startsWith(SCHEME)) {
-            return if (isPubky(bare)) PubkyLink.Profile(bare) else null
+            return Pubky.keyIn(bare)?.let(PubkyLink::Profile)
         }
         val rest = bare.removePrefix(SCHEME)
         val owner = rest.substringBefore('/', missingDelimiterValue = rest)
@@ -152,7 +152,7 @@ object PubkyLinks {
         .split(' ', '\t', '\n', '\r', '<', '>', '"', '\'')
         .asSequence()
         .map { token -> token.trim { it in TRAILING_PUNCTUATION } }
-        .filter { it.startsWith(SCHEME) || it.startsWith(PK_PREFIX) || isPubky(it) || isWebLink(it) }
+        .filter { it.startsWith(SCHEME) || it.startsWith(PK_PREFIX) || Pubky.keyIn(it) != null || isWebLink(it) }
         .firstNotNullOfOrNull(::parseExact)
 
     private fun isWebLink(token: String): Boolean =

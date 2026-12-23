@@ -32,6 +32,21 @@ class PubkyLinksTest {
     }
 
     @Test
+    fun parsesAKeyWithTheSdkPrefix() {
+        assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("pubky$PUBKY"))
+        assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("pk:pubky$PUBKY"))
+        assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("Add me: pubky$PUBKY."))
+        assertNull(PubkyLinks.parse("pubky${PUBKY.dropLast(1)}"))
+    }
+
+    @Test
+    fun keepsAKeyThatStartsWithThePrefixLetters() {
+        val key = "pubky" + PUBKY.drop("pubky".length)
+
+        assertEquals(PubkyLink.Profile(key), PubkyLinks.parse(key))
+    }
+
+    @Test
     fun fallsBackToTheOwnerForAPathItDoesNotKnow() {
         // The URI still names a person, and landing on them beats a tap that does nothing.
         assertEquals(
