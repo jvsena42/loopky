@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.UnknownHostException
 
 /**
  * [HttpFetcher] backed by [HttpURLConnection] — no client library needed for Loopky's handful of
@@ -45,6 +46,9 @@ class JvmHttpFetcher : HttpFetcher {
                     body = stream?.bufferedReader()?.use { it.readText() }.orEmpty(),
                     headers = connection.singleValueHeaders(),
                 )
+            } catch (unresolved: UnknownHostException) {
+                // The JDK's message can be the bare host name, which `isNetworkFailure` cannot read (#680).
+                throw UnknownHostException("Unable to resolve host: ${unresolved.message}").initCause(unresolved)
             } finally {
                 connection.disconnect()
             }
