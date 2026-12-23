@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A1F0C0DE00000000000000A1 /* PubkyCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1F0C0DE00000000000000A3 /* PubkyCore */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		F62D546E141106A59D67241B /* Loopky.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Loopky.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -41,6 +45,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1F0C0DE00000000000000A1 /* PubkyCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -85,6 +90,7 @@
 			);
 			name = iosApp;
 			packageProductDependencies = (
+				A1F0C0DE00000000000000A3 /* PubkyCore */,
 			);
 			productName = iosApp;
 			productReference = F62D546E141106A59D67241B /* Loopky.app */;
@@ -124,6 +130,9 @@
 			);
 			mainGroup = 3C3685A09D5355412C32191F;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A1F0C0DE00000000000000A2 /* XCLocalSwiftPackageReference "PubkyCore" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = AD27CD8D2CD2332F7731FC7A /* Products */;
 			projectDirPath = "";
@@ -382,6 +391,20 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A1F0C0DE00000000000000A2 /* XCLocalSwiftPackageReference "PubkyCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = PubkyCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A1F0C0DE00000000000000A3 /* PubkyCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PubkyCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 0CD8EE3FAFD4B4EE0CD25752 /* Project object */;
 }
