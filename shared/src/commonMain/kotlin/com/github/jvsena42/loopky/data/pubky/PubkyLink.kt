@@ -86,7 +86,7 @@ object PubkyLinks {
         val rest = bare.removePrefix(SCHEME)
         val owner = rest.substringBefore('/', missingDelimiterValue = rest)
         if (owner.isEmpty() || owner.any { it.isWhitespace() }) return null
-        return fromPath(owner, path = rest.removePrefix(owner).trim('/'))
+        return fromPath(Pubky.keyIn(owner) ?: owner, path = rest.removePrefix(owner).trim('/'))
     }
 
     /**
@@ -147,13 +147,19 @@ object PubkyLinks {
      *
      * Splitting on whitespace is not enough on its own: a link at the end of a sentence keeps its
      * punctuation, and a trailing `.` or `)` would otherwise become part of a deck id.
+     *
+     * A `pubky<key>` counts only when there is nothing else: that is how a post mentions someone, and
+     * Loopky's own posts about a deck mention its author before linking the deck.
      */
-    private fun findIn(text: String): PubkyLink? = text
-        .split(' ', '\t', '\n', '\r', '<', '>', '"', '\'')
-        .asSequence()
-        .map { token -> token.trim { it in TRAILING_PUNCTUATION } }
-        .filter { it.startsWith(SCHEME) || it.startsWith(PK_PREFIX) || Pubky.keyIn(it) != null || isWebLink(it) }
-        .firstNotNullOfOrNull(::parseExact)
+    private fun findIn(text: String): PubkyLink? {
+        val tokens = text
+            .split(' ', '\t', '\n', '\r', '<', '>', '"', '\'')
+            .map { token -> token.trim { it in TRAILING_PUNCTUATION } }
+        return tokens
+            .filter { it.startsWith(SCHEME) || it.startsWith(PK_PREFIX) || isPubky(it) || isWebLink(it) }
+            .firstNotNullOfOrNull(::parseExact)
+            ?: tokens.firstNotNullOfOrNull(Pubky::keyIn)?.let(PubkyLink::Profile)
+    }
 
     private fun isWebLink(token: String): Boolean =
         WEB_HOSTS.any { host -> token.contains("://$host", ignoreCase = true) }
