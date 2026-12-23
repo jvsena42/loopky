@@ -76,11 +76,10 @@ private const val MAX_CLIENT_ID_LENGTH = 253
  * desktop `jvm()` target the CLI is built on (#54).
  *
  * One implementation rather than two, because the generated bindings are plain JNA with no
- * Android imports: only *where the native library comes from* differs. Android ships it as a
- * packaged JNI library (`shared/androidMain/jniLibs/<abi>/libpubkycore.so`); the desktop target
- * ships it as a jar resource under JNA's own search layout
- * (`shared/jvmMain/resources/linux-x86-64/libpubkycore.so`), which `Native.load` extracts at
- * runtime. Both end at the same `Native.load("pubkycore")` inside the bindings.
+ * Android imports: only *where the native library comes from* differs. Android takes it from the
+ * `pubky-core-ffi-android` AAR as a packaged JNI library; the desktop target takes it from a jar
+ * per host, as a resource under JNA's own search layout (`linux-x86-64/libpubkycore.so`), which
+ * `Native.load` extracts at runtime. Both end at the same `Native.load("pubkycore")` inside the bindings.
  *
  * The UniFFI surface returns `List<String>` of shape `[status, payload]` where status is
  * `"success"` or `"error"`. [runFfi]/[runFfiSuspend] translate that into [Result].

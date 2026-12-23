@@ -1,4 +1,0 @@
-# The pubky-core-ffi-fork release the libraries in src/androidMain/jniLibs came from, and the
-# SHA-256 of its android-native-debug-symbols.zip. Change it together with the libraries.
-TAG=fork-v0.20.1
-SYMBOLS_SHA256=89f97b605d95fecceb59577326b362ef20fd05f0ea44f2dc0f65ffa8171067f1

@@ -7,7 +7,7 @@
 **/*.apk
 **/*.aab
 
-# iOS is a different toolchain and its checked-in xcframework alone is 300 MB.
+# iOS is a different toolchain.
 iosApp
 
 # Not read by any Gradle task.

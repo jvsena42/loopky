@@ -80,6 +80,8 @@ updates:
       # Vendored under `shared/libs/maven` and tied to the Rust crate version inside
       # pubky-core-ffi-fork; it is on no registry Dependabot can read.
       - dependency-name: "rustls:rustls-platform-verifier"
+      # Its hashes and the iOS package change with the version: Architecture.md §7.4.
+      - dependency-name: "io.github.jvsena42:*"
       # 0.5.0 onwards compiles against detekt 2, which has published only alphas. Lift this
       # with the detekt 2 move — see `detektComposeRules` in gradle/libs.versions.toml.
       - dependency-name: "io.nlopez.compose.rules:detekt"

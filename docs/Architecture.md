@@ -319,7 +319,7 @@ new source for the same spine, not a new one: material → text → `StudyMateri
 
 ## 7. Pubky integration
 
-**Decision:** Loopky consumes the UniFFI-generated bindings shipped by `pubky-core-ffi-fork` directly. No handwritten FFI, no cinterop. The Android libraries we check in come from a release of the fork, the iOS and desktop ones from a release or its build scripts (§7.4); Gradle calls neither (yet).
+**Decision:** Loopky consumes the UniFFI-generated bindings shipped by `pubky-core-ffi-fork` directly. No handwritten FFI, no cinterop. The JVM family takes them from the fork's Maven artifacts, and iOS from the files of a release (§7.4).
 
 ### 7.1 Shared interface
 
@@ -333,8 +333,8 @@ new source for the same spine, not a new one: material → text → `StudyMateri
 
 ### 7.2 Android wiring
 
-- UniFFI-generated `pubkycore.kt` is checked in at `shared/src/jvmSharedMain/kotlin/uniffi/pubkycore/pubkycore.kt` (package `uniffi.pubkycore`) — one copy, shared by `androidMain` and `jvmMain`.
-- Native libraries live at `shared/src/androidMain/jniLibs/{arm64-v8a,armeabi-v7a,x86,x86_64}/libpubkycore.so`. The Android target picks them up by convention and merges them into the AAR under `jni/<abi>/`, and from there into the APK. The convention is the *default source set's* directory, so a `.so` placed in `commonMain` or `jvmSharedMain` is silently ignored — these stay in `androidMain`. Nothing in the build declares this, so `:shared:checkJniLibsArePackaged` asserts it: an AAR built without them is a valid AAR, and the first sign of a missing one is an FFI call failing on a device long after CI went green.
+- The UniFFI-generated binding (package `uniffi.pubkycore`) and the native libraries are Maven artifacts of [`pubky-core-ffi-fork`](https://github.com/jvsena42/pubky-core-ffi-fork), at the one version `pubkyCoreFfi` in `libs.versions.toml`: `pubky-core-ffi-kotlin` for `jvmSharedMain`, `-android` (an AAR with the four ABIs), and `-linux-x86-64` and `-darwin-aarch64` for the desktop. Nothing native is committed for the JVM family.
+- `:androidApp:verifyPubkyCore` runs before every build and compares the packaged `.so` files with `gradle/pubky-core-ffi.sha256`. An AAR without them is a valid AAR, and the first sign of a missing one is an FFI call failing on a device long after CI went green.
 - JNA is required by the generated bindings and declared as an `@aar` dependency on `androidMain` (see `libs.versions.toml` → `jna`).
 - `UniffiPubkyClient` (`shared/src/jvmSharedMain/kotlin/com/github/jvsena42/loopky/data/pubky/UniffiPubkyClient.kt`) is the `PubkyClient` implementation, shared with the desktop/`:cli` target and Koin-bound in `PlatformModule.android.kt`. Blocking FFI calls are dispatched off the caller's thread.
 
@@ -349,24 +349,45 @@ The iOS app runs against a real homeserver; `journeys/README.md` lists what has 
 
 ### 7.4 Regenerating bindings
 
-**Android comes from a release of the fork**, never from a local build: a release carries the debug
-symbols of its libraries, and symbols only fit the build they came from.
+**Android and the desktop** come from a release of the fork. To move to another one:
+
+1. Set `pubkyCoreFfi` in `gradle/libs.versions.toml`. The release must have its Apple files, which
+   can arrive hours after the others: without `maven-apple.zip` the macOS artifact does not resolve.
+2. Update `gradle/pubky-core-ffi.sha256` from the release, and the four components in
+   `gradle/verification-metadata.xml`, after checking where the files came from:
+
+   ```shell
+   TAG=fork-v0.20.2
+   gh release download "$TAG" -R jvsena42/pubky-core-ffi-fork -D /tmp/ffi \
+       -p 'maven*.zip' -p 'SHA256SUMS*'
+   cd /tmp/ffi
+   for f in maven.zip maven-apple.zip SHA256SUMS SHA256SUMS-libraries; do
+       gh attestation verify "$f" -R jvsena42/pubky-core-ffi-fork \
+           --signer-workflow jvsena42/pubky-core-ffi-fork/.github/workflows/release.yml \
+           --source-ref "refs/tags/$TAG" --deny-self-hosted-runners
+   done
+   cat SHA256SUMS-libraries SHA256SUMS                      # -> pubky-core-ffi.sha256
+   unzip -q maven.zip && unzip -q maven-apple.zip
+   find io -name '*.aar' -o -name '*.jar' -o -name '*.module' -o -name '*.pom' | xargs sha256sum
+   ```
+3. Build. Gradle refuses a file that is not the pinned one, and `verifyPubkyCore` a library that is not.
+
+Never pin what Gradle downloaded: `--write-verification-metadata` would record whatever arrived.
+
+To try an unreleased build, put its libraries in the fork's `maven/libs` and publish it to the local
+Maven repository. A release build of the Android app still verifies the `.so` pins. The CLI and the
+MCP server have no such check, so never ship one built with these flags:
 
 ```shell
-TAG=fork-v0.20.1
-gh release download "$TAG" -R jvsena42/pubky-core-ffi-fork -D /tmp/ffi \
-    -p android-jniLibs.zip -p android-native-debug-symbols.zip -p SHA256SUMS
-(cd /tmp/ffi && sha256sum -c --ignore-missing SHA256SUMS && unzip -q android-jniLibs.zip)
-cp -R /tmp/ffi/jniLibs/. shared/src/androidMain/jniLibs/
-# jvmSharedMain, not androidMain: one copy, shared by the Android and desktop targets.
-cp /tmp/ffi/pubkycore.kt shared/src/jvmSharedMain/kotlin/uniffi/pubkycore/pubkycore.kt
-# Then put TAG and the hash of the symbols zip in shared/pubkycore-android.release, and check:
-.github/scripts/native-symbols.sh /tmp/ffi/checked.zip
+(cd ../pubky-core-ffi-fork/maven && ./gradlew :kotlin:publishToMavenLocal :android:publishToMavenLocal -PffiVersion=0.20.2)
+./gradlew :androidApp:assembleDebug -PpubkyCoreFfiLocal=true --dependency-verification=off
 ```
 
-The other rows are in the same release (`desktop-linux-x86-64.tar.gz`, and later `ios.zip` and
-`desktop-darwin-aarch64.tar.gz`, once GitHub finds a Mac to build them), or can be built. The ones
-committed today are earlier builds, from fork commit `c14d6ce`, of the same source as `fork-v0.20.1`:
+`:cli` and `:mcp` need both desktop libraries, because `:shared` depends on both. Take the one you
+did not build from a release, and run `publishToMavenLocal` without naming modules.
+
+**iOS** is still committed. Its files are in the same release (`ios.zip`), or can be built. The ones
+committed today are an earlier build, from fork commit `c14d6ce`, of the same source:
 
 ```shell
 cd ../pubky-core-ffi-fork
@@ -377,23 +398,6 @@ cp -R ../pubky-core-ffi-fork/bindings/ios/PubkyCore.xcframework \
 cp  ../pubky-core-ffi-fork/bindings/ios/pubkycore.swift \
     iosApp/iosApp/Pubky/pubkycore.swift
 ```
-
-**The desktop rows are a separate script and were missing from this section entirely** (#301).
-`build_desktop.sh` produces the cdylibs the JVM target loads through JNA, into
-`bindings/desktop/<jna-prefix>/`, and they are copied into `shared/src/jvmMain/resources/` — the
-same arrangement `androidMain/jniLibs` already has:
-
-```shell
-cd ../pubky-core-ffi-fork
-./build_desktop.sh all      # every row this host can produce
-# then, from loopky/
-cp -R ../pubky-core-ffi-fork/bindings/desktop/. shared/src/jvmMain/resources/
-```
-
-**`all` means both rows this host can produce.** Linux builds natively or cross-builds in a
-container; macOS needs an Apple Silicon Mac.
-
-A future Gradle task can automate this; not worth building until the fork stabilises.
 
 ### 7.5 Session & key storage
 
@@ -1832,7 +1836,7 @@ emulator, and SRS flush failures that only appear when the network goes away mid
 - **Lint:** detekt with `detekt-formatting` + `detekt-compose-rules` (`config/detekt/detekt.yml`) via `./gradlew detektAll`; SwiftLint via `./gradlew lintSwift` (`iosApp/.swiftlint.yml`, generated `pubkycore.swift` excluded).
 - **`./gradlew ciCheck`** runs what CI runs, in one command — `detektAll`, the Android and JVM
   test suites, `:cli-core:test`, `:cli:test`, `:androidApp:assembleDebug`, `:cli:installDist`,
-  `:shared:assembleAndroidMain` (which finalizes `checkJniLibsArePackaged`) — plus, **on a Mac
+  `:androidApp:assembleDebug` (which runs `verifyPubkyCore`) — plus, **on a Mac
   only**, `:shared:compileKotlinIosSimulatorArm64` and `lintSwift`. That host-conditional half is
   the point: a Mac checkout is strictly stronger than CI rather than differently weak, and the two
   checks it adds are exactly the ones a Linux runner cannot perform. `:cli:nativeCompile` is
@@ -2501,11 +2505,10 @@ the process exits immediately after. `LoginTimeoutTest` asserts the wall clock f
 
 ### 13.11 Native library and packaging
 
-`libpubkycore` ships **inside the jar**, under JNA's own resource layout
+`libpubkycore` ships **inside a jar** per host, under JNA's own resource layout
 (`linux-x86-64/libpubkycore.so`, `darwin-aarch64/libpubkycore.dylib`), which `Native.load` extracts
 at runtime. Nobody installing the CLI fetches a native library by hand or sets
-`-Djna.library.path`. Built by `build_desktop.sh` in the fork; see
-`shared/src/jvmMain/resources/README.md`.
+`-Djna.library.path`. The jars are published by the fork (§7.4).
 
 `UniffiPubkyClientJvmTest` is what proves a row actually loads. The 1,271 shared tests run against
 `FakePubkyClient` and pass identically on a machine where the directory is empty, the architecture

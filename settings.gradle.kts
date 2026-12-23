@@ -39,6 +39,19 @@ dependencyResolutionManagement {
             url = uri("${rootDir}/shared/libs/maven")
             content { includeGroup("rustls") }
         }
+        // `libpubkycore` and its Kotlin binding, from the releases of pubky-core-ffi-fork.
+        // Exclusive, so only this group comes from there and nothing else can serve it.
+        // `-PpubkyCoreFfiLocal=true` takes a local build instead (Architecture.md §7.4).
+        exclusiveContent {
+            forRepository {
+                if (providers.gradleProperty("pubkyCoreFfiLocal").orNull.toBoolean()) {
+                    mavenLocal()
+                } else {
+                    maven("https://jvsena42.github.io/pubky-core-ffi-fork/maven/")
+                }
+            }
+            filter { includeGroup("io.github.jvsena42") }
+        }
         google {
             mavenContent {
                 includeGroupAndSubgroups("androidx")

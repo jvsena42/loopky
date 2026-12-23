@@ -136,23 +136,20 @@ Kotlin lint is detekt (`config/detekt/detekt.yml`, with `detekt-formatting` + `d
   - `di/SharedModule.kt` — Koin graph binding repos, ViewModels, and `SessionProvider`; platforms override `PubkyClient` + `SecureSessionStore` via `PlatformModule.{android,ios}.kt`.
   - `presentation/` — KMP ViewModels, one per screen, each extending the multiplatform `androidx.lifecycle.ViewModel` (`viewModelScope`) and exposing `StateFlow<UiState>` + `SharedFlow<UiEffect>` (see "Coding conventions" below). **Implemented** across `onboarding/` (`OnboardingViewModel` + UiState/Effect), `home/` (`HomeViewModel`), `decks/` (`DecksLibraryViewModel`, `DeckDetailViewModel`, `DeckEditorViewModel`, `EditCardViewModel`), `import/` (`PasteImportViewModel`, `PublishDeckViewModel`), and `profile/` (`ProfileViewModel`). Coroutines + Koin are wired (no longer blocked).
 - `shared/src/jvmSharedMain/` — the **JVM family**, shared by `androidMain` and `jvmMain`: the
-  UniFFI-generated JNA bindings, `java.time`/`java.security` actuals, the `java.util.zip` helpers,
-  and `HttpURLConnection`. One copy of `uniffi/pubkycore/pubkycore.kt`, not two — it is generated
-  in the fork and checked in here, and a duplicate would have to stay byte-identical forever with
-  nothing reporting it when it stopped. The group is declared *through*
+  client over the JNA bindings, `java.time`/`java.security` actuals, the `java.util.zip` helpers,
+  and `HttpURLConnection`. The group is declared *through*
   `applyDefaultHierarchyTemplate`; bare `dependsOn` edges silently switch the template off and
   `iosMain` stops belonging to any compilation. Its membership predicate is
   `withCompilations { it is KotlinMultiplatformAndroidCompilation }` and **not** `withAndroidTarget()`,
   which matches only the old `com.android.library` target type: under
   `com.android.kotlin.multiplatform.library` the group is built *without* the Android target in it,
-  `androidMain` falls back to `commonMain`, and the generated `uniffi.pubkycore` bindings vanish
+  `androidMain` falls back to `commonMain`, and the shared `UniffiPubkyClient` vanishes
   from the Android compile (KT-80409, still open). Both failure modes are quiet, so
   `shared/build.gradle.kts` asserts them in an `afterEvaluate` block — reproduce either by swapping
   the predicate back and watching the check fire.
 - `shared/src/jvmMain/` — the desktop half: 0600 JSON file stores under `$XDG_CONFIG_HOME/loopky`,
   a `javax.imageio` `MediaProcessor` that degrades rather than throws, no-op `Speaker`/
-  `SpeechRecognizer`/`BackgroundTasks`, and `libpubkycore` under JNA's resource layout
-  (`resources/linux-x86-64/`, `resources/darwin-aarch64/`).
+  `SpeechRecognizer`/`BackgroundTasks`.
 - `shared/src/{android,ios}Main/` — platform glue only (Pubky FFI, TTS, speech recognition, haptics, file I/O). Nothing else lives here. Some is `expect`/`actual`; some is a plain interface bound per-platform in Koin (`Speaker`, `SpeechRecognizer`, `BackgroundTasks`, `PubkyRingPresence`), which is the right form when the implementation needs platform context or lifecycle.
 - `androidApp/src/main/` — Android app. Compose screens in `ui/`, Koin in `di/`, `MainActivity` as entry point. Uses Jetpack Navigation Compose.
 - `cli/` — `loopky`, the headless client. A plain JVM module on `:shared`'s `jvm()` target; it
@@ -796,7 +793,7 @@ Kotlin lint is detekt (`config/detekt/detekt.yml`, with `detekt-formatting` + `d
   `status()`, never by a device list. Architecture.md §6.1.
 - **Parser rules are prescriptive.** The paste parser (on `ImportRepository`) must follow the exact rule order in spec §6 and the edge-case table in spec §9. Use them as the test matrix.
 - **No use-case layer.** Don't introduce `*UseCase` interfaces or a `domain/usecase/` package. If a piece of logic doesn't fit any existing repo, extend the most relevant repo or add a new one — keep the surface area flat.
-- **Pubky bindings are UniFFI-generated and checked in.** JVM family: `shared/src/jvmSharedMain/kotlin/uniffi/pubkycore/pubkycore.kt` (one copy, shared by Android and desktop) + `shared/src/androidMain/jniLibs/` for the Android `.so`s. iOS: `iosApp/iosApp/Frameworks/PubkyCore.xcframework` + `iosApp/iosApp/Pubky/pubkycore.swift`. Regeneration steps live in `docs/Architecture.md §7.4`; do not edit the generated files.
+- **Pubky bindings come from releases of `pubky-core-ffi-fork`.** JVM family: Maven artifacts, one version (`pubkyCoreFfi`) with pinned hashes; never commit a `.so` or `.dylib`. iOS, checked in: `iosApp/iosApp/Frameworks/PubkyCore.xcframework` + `iosApp/iosApp/Pubky/pubkycore.swift`. Update steps live in `docs/Architecture.md §7.4`; do not edit the generated files.
 - **Session storage is resolved** via `SecureSessionStore` (Liftric KVault → Android Keystore / iOS Keychain). Persist the signed-in `Session` only through this interface — do not wire multiplatform-settings or ad-hoc storage for secrets.
 - **Both apps are real, feature-built and in their stores.** Android is on Google Play (Compose screens in `androidApp/src/main/.../ui/`, nav in `ui/nav/`, DI in `di/`); iOS (SwiftUI screens in `iosApp/iosApp/Views/`, the `IosFlowWatcher`/`FlowObserver` state bridge) runs against a real homeserver and is on the App Store (`id6818114611`; see Build & run). The leftover `Greeting`/`Platform` template stubs still exist in `shared` but are no longer the running UI.
 

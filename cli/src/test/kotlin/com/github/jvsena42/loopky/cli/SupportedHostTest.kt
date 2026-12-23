@@ -43,7 +43,7 @@ class SupportedHostTest {
 
     @Test
     fun `hosts with no native row are refused`() {
-        // Each absence is a decision rather than a gap — see shared/src/jvmMain/resources/README.md.
+        // Each absence is a decision rather than a gap — see DesktopNativeRow.kt.
         assertNull(hostSupport("Mac OS X", "x86_64"))
         assertNull(hostSupport("Linux", "aarch64"))
         assertNull(hostSupport("Windows 11", "amd64"))
