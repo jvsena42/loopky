@@ -162,7 +162,7 @@ gh release download v1.19.0 --pattern '*-mapping.txt.gz' && gunzip Loopky-1.19.0
 committed stripped, and `shared/pubkycore-android.release` names the `pubky-core-ffi-fork` release that
 holds their symbols. CI fails when the two are not from the same build, so change them together
 (Architecture.md §7.4). AGP's `debugSymbolLevel` stays unset: it reads symbols out of the packaged
-libraries, and there are none in them.
+libraries, and `libpubkycore.so` has none.
 
 ## Store listing as code
 

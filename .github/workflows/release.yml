@@ -9,6 +9,8 @@
 #                            turns that build's R8 stack traces back into readable ones
 #   Loopky-<version>.aab     the Play Console upload — a *workflow* artifact, never a release
 #                            asset, because an AAB cannot be installed
+#   Loopky-<version>-native-debug-symbols.zip
+#                            uploaded to Play with it, from the same artifact
 #   loopky-linux-x86-64      a single binary, glibc 2.34+, built inside ubuntu:22.04
 #   loopky-macos-aarch64     a single binary, Apple Silicon
 #   loopky_<version>_amd64.deb
