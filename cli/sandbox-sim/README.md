@@ -99,4 +99,4 @@ what they are rather than the numbers.
   few, since with no proxy configured the DHT is tried as on an open network.
 - `doctor`'s probes time out at 5s each, and a timed-out probe is asked once more before its host
   reads as unreachable (#369), so a 5 has already survived one retry.
-- `offline`'s `tag trending` takes ~15s to read 5.
+- `offline`'s `tag trending` reads 5 at once or after ~15s, depending on how the name lookup fails.
