@@ -319,7 +319,7 @@ new source for the same spine, not a new one: material → text → `StudyMateri
 
 ## 7. Pubky integration
 
-**Decision:** Loopky consumes the UniFFI-generated bindings shipped by `pubky-core-ffi-fork` directly. No handwritten FFI, no cinterop. The fork's `build_android.sh` and `build_ios.sh` produce the artifacts we check in; we don't call them from Gradle (yet).
+**Decision:** Loopky consumes the UniFFI-generated bindings shipped by `pubky-core-ffi-fork` directly. No handwritten FFI, no cinterop. The Android libraries we check in come from a release of the fork, the iOS and desktop ones from a release or its build scripts (§7.4); Gradle calls neither (yet).
 
 ### 7.1 Shared interface
 
@@ -349,25 +349,29 @@ The iOS app runs against a real homeserver; `journeys/README.md` lists what has 
 
 ### 7.4 Regenerating bindings
 
-Run the fork's build scripts, then re-copy the outputs:
+**Android comes from a release of the fork**, never from a local build: a release carries the debug
+symbols of its libraries, and symbols only fit the build they came from.
 
-`build_android.sh` needs `ANDROID_NDK_HOME` — it strips the libraries with the NDK's own
-`llvm-strip`, because cargo-ndk 4.x dropped the stripping it used to do by default and each
-unstripped ABI is ~40% larger.
+```shell
+TAG=fork-v0.20.1
+gh release download "$TAG" -R jvsena42/pubky-core-ffi-fork -D /tmp/ffi \
+    -p android-jniLibs.zip -p android-native-debug-symbols.zip -p SHA256SUMS
+(cd /tmp/ffi && sha256sum -c --ignore-missing SHA256SUMS && unzip -q android-jniLibs.zip)
+cp -R /tmp/ffi/jniLibs/. shared/src/androidMain/jniLibs/
+# jvmSharedMain, not androidMain: one copy, shared by the Android and desktop targets.
+cp /tmp/ffi/pubkycore.kt shared/src/jvmSharedMain/kotlin/uniffi/pubkycore/pubkycore.kt
+# Then put TAG and the hash of the symbols zip in shared/pubkycore-android.release, and check:
+.github/scripts/native-symbols.sh /tmp/ffi/checked.zip
+```
+
+The other rows are in the same release (`desktop-linux-x86-64.tar.gz`, and later `ios.zip` and
+`desktop-darwin-aarch64.tar.gz`, once GitHub finds a Mac to build them), or can be built. The ones
+committed today are earlier builds, from fork commit `c14d6ce`, of the same source as `fork-v0.20.1`:
 
 ```shell
 cd ../pubky-core-ffi-fork
-export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.1.12297006   # or whichever NDK you have
-./build_android.sh
 ./build_ios.sh
 # then, from loopky/
-# jvmSharedMain, not androidMain: one copy, shared by the Android and desktop targets. A second
-# copy under jvmMain would have to stay byte-identical forever with nothing reporting it when it
-# stopped.
-cp  ../pubky-core-ffi-fork/bindings/android/pubkycore.kt \
-    shared/src/jvmSharedMain/kotlin/uniffi/pubkycore/pubkycore.kt
-cp -R ../pubky-core-ffi-fork/bindings/android/jniLibs/. \
-      shared/src/androidMain/jniLibs/
 cp -R ../pubky-core-ffi-fork/bindings/ios/PubkyCore.xcframework \
       iosApp/iosApp/Frameworks/
 cp  ../pubky-core-ffi-fork/bindings/ios/pubkycore.swift \
@@ -1882,7 +1886,7 @@ passed roughly ninety Compose screens ago.
 2. **Private decks.** Not a v1 feature (spec §11). Adding them means a local-only write path on `DeckRepository` and a persistent store for decks with no homeserver record (§8.1) — the visibility toggle is the small half.
 3. **Cross-device SRS conflicts.** Review state is last-write-wins like everything else, so two devices studying the same deck in one day can lose each other's grades. Nothing handles it, and the fix is the local DB in #1 rather than anything cheaper. How the state itself is stored is *not* open — chunked and author-scoped, see §8.0 and the flush rules below.
 4. **AI / OCR / URL import** (spec §14) — all reuse `TriageViewModel` + `PublishDeckViewModel`, or skip triage for the bulk summary screen as `BulkImportViewModel` does. No architectural change needed, only new `ImportRepository` entry points and screens.
-5. **Binding regeneration automation.** Today the fork's `build_android.sh` / `build_ios.sh` are run manually and artifacts are copied in (§7.4). A Gradle task can automate this once the fork API stabilises.
+5. **Binding regeneration automation.** Today artifacts are copied in by hand from a release of the fork or its build scripts (§7.4). A Gradle task can automate this once the fork API stabilises.
 6. **Local-key custody handover.** Exporting a key to Pubky Ring (§7.5) currently *copies* it — Loopky keeps its own copy and its session, and the UI says so. Whether "exported to Ring" should eventually mean dropping the local key and reverting to Ring-authorised sessions is deliberately unanswered: it is the strongest end state, but Ring gives no confirmation that the import succeeded, so a device that dropped its key on a failed export would be locked out. `LocalKeyStore` is shaped so this becomes a flag transition rather than a rewrite.
 7. **Cookie sessions from older builds.** `signIn` and `signUp` are grant on every platform, verified against staging on 2026-10-16 and 2026-12-17. Accounts created in Loopky before that still hold a cookie session, which `restore_session` accepts and which upstream has deprecated. A rejected session on an un-backed-up held key is replaced by a grant `signIn` with that key (`SessionRevalidatorImpl`), so a homeserver dropping cookie sessions cannot lock that user out.
 8. **Password-manager backup is verified on neither platform's real devices.** Android's `PasswordManagerSheet` saves the phrase under the account's full pubky through Credential Manager and reads it back to verify; the restore screen's third card raises the same picker and hands what comes back to the phrase path, which derives and looks it up like typed words — the entry's id is a filter for the picker, never evidence of whose phrase it is. Entries saved before the id was the pubky carry the app's name and are still accepted on both reads. On Android no domain association is involved: the credential is held against the app's own identity. iOS is the opposite: an app cannot write an arbitrary secret into Passwords, only a password for a domain that names it, so the Swift `PasswordManagerSheet` saves a `loopky.app` shared web credential (`SecAddSharedWebCredential`) and reads it with `ASAuthorizationPasswordRequest`, which needs `webcredentials` in both the site's `apple-app-site-association` and `Loopky.entitlements`. The simulator does not enforce that association, so the device half is open, as is whether a third-party manager ever sees the save (#472). Sharing the credential with pubky.app is #254.

@@ -145,7 +145,7 @@ merge commit.
    workflow asserts every asset name the installer fetches, downloads the published Linux binary
    over its public URL and runs `--version` on it, and only then moves `latest` from `mark-latest`. Do not
    re-check those by hand; read the run summary, which prints the release URL, the image tag and
-   the two remaining manual steps.
+   the remaining manual steps.
 
    - **Download the `play-bundle` artifact** from the run and hand the user the path to
      `Loopky-<numeric_version>.aab`. It is deliberately not a release asset — an AAB cannot be
@@ -154,6 +154,9 @@ merge commit.
      ```shell
      gh run download <run-id> --name play-bundle --dir ~/Desktop/Loopky-<numeric_version>
      ```
+
+     `Loopky-<numeric_version>-native-debug-symbols.zip` is in there too. Tell the user to upload it
+     after the bundle: App bundle explorer → the version → Downloads → native debug symbols.
 
    - **Rewrite the notes if step 7 said they needed it**:
      `gh release edit <version> --notes-file <file>`. A workflow re-run leaves edited notes alone.
