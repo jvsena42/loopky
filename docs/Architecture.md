@@ -349,25 +349,27 @@ The iOS app runs against a real homeserver; `journeys/README.md` lists what has 
 
 ### 7.4 Regenerating bindings
 
-Run the fork's build scripts, then re-copy the outputs:
+**Android comes from a release of the fork**, never from a local build: a release carries the debug
+symbols of its libraries, and symbols only fit the build they came from.
 
-`build_android.sh` needs `ANDROID_NDK_HOME` — it strips the libraries with the NDK's own
-`llvm-strip`, because cargo-ndk 4.x dropped the stripping it used to do by default and each
-unstripped ABI is ~40% larger.
+```shell
+TAG=fork-v0.20.0
+gh release download "$TAG" -R jvsena42/pubky-core-ffi-fork -D /tmp/ffi \
+    -p android-jniLibs.zip -p android-native-debug-symbols.zip -p SHA256SUMS
+(cd /tmp/ffi && sha256sum -c --ignore-missing SHA256SUMS && unzip -q android-jniLibs.zip)
+cp -R /tmp/ffi/jniLibs/. shared/src/androidMain/jniLibs/
+# jvmSharedMain, not androidMain: one copy, shared by the Android and desktop targets.
+cp /tmp/ffi/pubkycore.kt shared/src/jvmSharedMain/kotlin/uniffi/pubkycore/pubkycore.kt
+# Then put TAG and the hash of the symbols zip in shared/pubkycore-android.release, and check:
+.github/scripts/native-symbols.sh /tmp/ffi/checked.zip
+```
+
+The other rows are in the same release (`ios.zip`, `desktop-*.tar.gz`), or can be built:
 
 ```shell
 cd ../pubky-core-ffi-fork
-export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.1.12297006   # or whichever NDK you have
-./build_android.sh
 ./build_ios.sh
 # then, from loopky/
-# jvmSharedMain, not androidMain: one copy, shared by the Android and desktop targets. A second
-# copy under jvmMain would have to stay byte-identical forever with nothing reporting it when it
-# stopped.
-cp  ../pubky-core-ffi-fork/bindings/android/pubkycore.kt \
-    shared/src/jvmSharedMain/kotlin/uniffi/pubkycore/pubkycore.kt
-cp -R ../pubky-core-ffi-fork/bindings/android/jniLibs/. \
-      shared/src/androidMain/jniLibs/
 cp -R ../pubky-core-ffi-fork/bindings/ios/PubkyCore.xcframework \
       iosApp/iosApp/Frameworks/
 cp  ../pubky-core-ffi-fork/bindings/ios/pubkycore.swift \
