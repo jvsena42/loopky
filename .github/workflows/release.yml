@@ -5,6 +5,8 @@
 # What comes out of a tag:
 #
 #   Loopky-<version>.apk     the signed Android build, attached to the release
+#   Loopky-<version>-mapping.txt.gz
+#                            turns that build's R8 stack traces back into readable ones
 #   Loopky-<version>.aab     the Play Console upload — a *workflow* artifact, never a release
 #                            asset, because an AAB cannot be installed
 #   loopky-linux-x86-64      a single binary, glibc 2.34+, built inside ubuntu:22.04
@@ -265,6 +267,15 @@ jobs:
             exit 1; }
           echo "ok: ${BITS}-bit RSA, valid until $UNTIL"
 
+      # Play reads the mapping out of the bundle. AGP puts it there; this is what notices if it stops.
+      - name: The bundle carries its R8 mapping
+        if: steps.keystore.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          unzip -p androidApp/build/outputs/bundle/release/androidApp-release.aab \
+            BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map > "$RUNNER_TEMP/proguard.map"
+          cmp "$RUNNER_TEMP/proguard.map" androidApp/build/outputs/mapping/release/mapping.txt
+
       # Named for what they are and what version they are, rather than `androidApp-release.*`.
       - name: Name them
         if: steps.keystore.outputs.present == 'true'
@@ -272,6 +283,10 @@ jobs:
           set -euo pipefail
           mkdir -p dist bundle
           cp androidApp/build/outputs/apk/release/androidApp-release.apk "dist/Loopky-${VERSION#v}.apk"
+          # A release asset, because a workflow artifact expires and a trace from an old version
+          # cannot be read without the mapping of that same build.
+          gzip -9 -n -c androidApp/build/outputs/mapping/release/mapping.txt \
+            > "dist/Loopky-${VERSION#v}-mapping.txt.gz"
           cp androidApp/build/outputs/bundle/release/androidApp-release.aab "bundle/Loopky-${VERSION#v}.aab"
 
       - uses: actions/upload-artifact@v7
@@ -643,7 +658,7 @@ jobs:
             "loopky-linux-x86-64" "loopky-linux-x86-64.sha256" \
             "loopky-macos-aarch64" "loopky-macos-aarch64.sha256" \
             "loopky_${NUM}_amd64.deb" "install.sh" "install.ps1" "latest.json" \
-            "Loopky-${NUM}.apk"
+            "Loopky-${NUM}.apk" "Loopky-${NUM}-mapping.txt.gz"
           do
             printf '%s\n' "$HAVE" | grep -qxF "$want" ||
               { echo "::error::missing release asset: $want" >&2; MISSING=1; }

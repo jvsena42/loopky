@@ -154,7 +154,12 @@ android {
             // Null without a keystore, and then the build produces an unsigned APK rather than
             // failing — the release skill is what verifies the signature before publishing.
             signingConfigs.findByName("release")?.let { signingConfig = it }
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             // Never overridable: a release must read the same network its users publish to (#42).
             // One value now decides all four endpoints, so there is nothing else to pin.
             buildConfigField("String", "PUBKY_ENV", "\"$PUBKY_ENV_PRODUCTION\"")

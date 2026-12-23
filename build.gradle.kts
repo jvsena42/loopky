@@ -104,6 +104,8 @@ tasks.register<Exec>("lintSwift") {
  * Deliberately **not** here: `:cli:nativeCompile`. It needs a GraalVM 25 in `GRAALVM_HOME`, which
  * a checkout does not come with, and adding it would make the one command every contributor is
  * told to run fail on a machine where nothing is wrong. CI builds both binary rows instead.
+ * Nor `:androidApp:minifyReleaseWithR8`, which takes minutes and gigabytes; run it when a change
+ * touches a dependency or `proguard-rules.pro`.
  */
 tasks.register("ciCheck") {
     group = "verification"

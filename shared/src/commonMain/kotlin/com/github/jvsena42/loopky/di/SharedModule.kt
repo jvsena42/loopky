@@ -104,6 +104,7 @@ import kotlinx.coroutines.cancel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
+import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.dsl.onClose
 
@@ -134,12 +135,13 @@ internal val REPOSITORY_SCOPE = named("repositoryScope")
 @Suppress("LongMethod")
 fun sharedModule(): Module = module {
     single(REPOSITORY_SCOPE) { CoroutineScope(SupervisorJob()) } onClose { it?.cancel() }
-    single { MutableSessionProvider() }
+    // One definition, not two: R8 may merge an interface into its only implementation, and two would
+    // then share a key and resolve each other forever, in release builds only.
+    single { MutableSessionProvider() } bind SessionProvider::class
     single { UpdatePromptGate(appPreferences = get()) }
     single { StoreRatingGate(appPreferences = get(), kidsMode = get()) }
     single { ClientCompatibility() }
     single { RecapClock(systemNow = ::epochMillis) }
-    single<SessionProvider> { get<MutableSessionProvider>() }
 
     single {
         AccountEraser(
