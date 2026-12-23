@@ -319,7 +319,7 @@ new source for the same spine, not a new one: material → text → `StudyMateri
 
 ## 7. Pubky integration
 
-**Decision:** Loopky consumes the UniFFI-generated bindings shipped by `pubky-core-ffi-fork` directly. No handwritten FFI, no cinterop. The Android libraries we check in come from a release of the fork, the iOS and desktop ones from a release or its build scripts (§7.4); Gradle calls neither (yet).
+**Decision:** Loopky consumes the UniFFI-generated bindings shipped by `pubky-core-ffi-fork` directly. No handwritten FFI, no cinterop. The JVM family takes them from the fork's Maven artifacts, and iOS from the files of a release (§7.4).
 
 ### 7.1 Shared interface
 
@@ -375,12 +375,16 @@ The iOS app runs against a real homeserver; `journeys/README.md` lists what has 
 Never pin what Gradle downloaded: `--write-verification-metadata` would record whatever arrived.
 
 To try an unreleased build, put its libraries in the fork's `maven/libs` and publish it to the local
-Maven repository. Release builds still verify the pins, so it can only reach a debug build:
+Maven repository. A release build of the Android app still verifies the `.so` pins. The CLI and the
+MCP server have no such check, so never ship one built with these flags:
 
 ```shell
 (cd ../pubky-core-ffi-fork/maven && ./gradlew :kotlin:publishToMavenLocal :android:publishToMavenLocal -PffiVersion=0.20.2)
 ./gradlew :androidApp:assembleDebug -PpubkyCoreFfiLocal=true --dependency-verification=off
 ```
+
+`:cli` and `:mcp` need both desktop libraries, because `:shared` depends on both. Take the one you
+did not build from a release, and run `publishToMavenLocal` without naming modules.
 
 **iOS** is still committed. Its files are in the same release (`ios.zip`), or can be built. The ones
 committed today are an earlier build, from fork commit `c14d6ce`, of the same source:

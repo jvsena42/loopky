@@ -5,14 +5,9 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
-# JNA finds its own classes, Structure fields and Callback methods by name, from Java and from
-# libjnidispatch.so. It refers to AWT, which Android does not have.
--keep class com.sun.jna.** { *; }
--dontwarn java.awt.**
-
-# The UniFFI bindings: `UniffiLib` method names are the symbols JNA looks up in libpubkycore.so.
-# Covers `RustlsInit` too, whose JNI symbol spells out its class and method.
--keep class uniffi.pubkycore.** { *; }
+# The rules for JNA and the UniFFI bindings come with `pubky-core-ffi-android`. This class is ours, and
+# its JNI symbol spells out its class and method.
+-keep class uniffi.pubkycore.RustlsInit { *; }
 
 # Rust calls this over JNI, private members included. Without it every TLS handshake fails and the
 # app says "You're offline".
