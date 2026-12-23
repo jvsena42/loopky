@@ -49,12 +49,12 @@ loopky/
 │   └── src/main/kotlin/.../cli/   ← commands, --json schema, exit codes, terminal QR
 │
 └── iosApp/                        ← iOS app
+    ├── PubkyCore/                 ← Swift package: libpubkycore from the fork's release
     └── iosApp/
         ├── Views/                 ← SwiftUI screens
         ├── Navigation/            ← NavigationStack
         ├── DI/                    ← Koin bootstrap + the Flow→SwiftUI bridge
         ├── Pubky/                 ← IosPubkyClient.swift + generated pubkycore.swift
-        ├── Frameworks/            ← PubkyCore.xcframework
         └── iOSApp.swift           ← @main
 ```
 
@@ -340,10 +340,10 @@ new source for the same spine, not a new one: material → text → `StudyMateri
 
 ### 7.3 iOS wiring
 
-- `PubkyCore.xcframework` lives at `iosApp/iosApp/Frameworks/PubkyCore.xcframework`.
+- `iosApp/PubkyCore/` is a local Swift package whose `binaryTarget` downloads `ios.zip` from the fork's release, pinned by checksum. It holds the static library and its C header.
 - UniFFI-generated `pubkycore.swift` lives at `iosApp/iosApp/Pubky/pubkycore.swift`.
 - `iosApp/iosApp/Pubky/IosPubkyClient.swift` conforms to **`RawPubkyClient`**, not `PubkyClient` — a dumb pass-through returning the FFI's native `[status, payload]` arrays, because `kotlin.Result` and suspend functions cannot be implemented from Swift. `IosPubkyClientAdapter` (`shared/iosMain/.../data/pubky/`) wraps it into the shared `PubkyClient` contract on the Kotlin side and does the threading. Binary payloads cross the boundary Base64-encoded and are decoded in the Swift layer so blobs land raw on the homeserver.
-- The Xcode target already embeds `PubkyCore.xcframework` and compiles `pubkycore.swift` + `IosPubkyClient.swift`; `iOSApp.swift` hands the client to Koin via `doInitKoin(rawPubkyClient:)`.
+- The Xcode target links the `PubkyCore` package and compiles `pubkycore.swift` + `IosPubkyClient.swift`; `iOSApp.swift` hands the client to Koin via `doInitKoin(rawPubkyClient:)`.
 
 The iOS app runs against a real homeserver; `journeys/README.md` lists what has not been driven there.
 
@@ -386,17 +386,14 @@ MCP server have no such check, so never ship one built with these flags:
 `:cli` and `:mcp` need both desktop libraries, because `:shared` depends on both. Take the one you
 did not build from a release, and run `publishToMavenLocal` without naming modules.
 
-**iOS** is still committed. Its files are in the same release (`ios.zip`), or can be built. The ones
-committed today are an earlier build, from fork commit `c14d6ce`, of the same source:
+**iOS** takes `ios.zip` from the same release. Set the version in the `url` of
+`iosApp/PubkyCore/Package.swift` and the `checksum` from `SHA256SUMS-apple`, and copy the binding,
+which only works with the library of its own release:
 
 ```shell
-cd ../pubky-core-ffi-fork
-./build_ios.sh
-# then, from loopky/
-cp -R ../pubky-core-ffi-fork/bindings/ios/PubkyCore.xcframework \
-      iosApp/iosApp/Frameworks/
-cp  ../pubky-core-ffi-fork/bindings/ios/pubkycore.swift \
-    iosApp/iosApp/Pubky/pubkycore.swift
+gh release download "$TAG" -R jvsena42/pubky-core-ffi-fork -D /tmp/ffi -p ios.zip
+(cd /tmp/ffi && sha256sum -c --ignore-missing SHA256SUMS-apple)
+unzip -p /tmp/ffi/ios.zip pubkycore.swift > iosApp/iosApp/Pubky/pubkycore.swift
 ```
 
 ### 7.5 Session & key storage
