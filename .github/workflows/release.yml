@@ -288,6 +288,9 @@ jobs:
           gzip -9 -n -c androidApp/build/outputs/mapping/release/mapping.txt \
             > "dist/Loopky-${VERSION#v}-mapping.txt.gz"
           cp androidApp/build/outputs/bundle/release/androidApp-release.aab "bundle/Loopky-${VERSION#v}.aab"
+          # Uploaded to Play beside the bundle. Kept for good on the fork's release.
+          .github/scripts/native-symbols.sh "bundle/Loopky-${VERSION#v}-native-debug-symbols.zip" \
+            "bundle/Loopky-${VERSION#v}.aab"
 
       - uses: actions/upload-artifact@v7
         if: steps.keystore.outputs.present == 'true'
@@ -754,7 +757,10 @@ jobs:
             echo
             echo "1. Download **play-bundle** from this run and upload \`Loopky-$NUM.aab\`"
             echo "   to the Play Console. An AAB is not a release asset — it cannot be installed."
-            echo "2. Read the generated notes and rewrite them if they need it:"
+            echo "2. In the Play Console, App bundle explorer → this version → Downloads, upload"
+            echo "   \`Loopky-$NUM-native-debug-symbols.zip\` from the same artifact as the native"
+            echo "   debug symbols. The R8 mapping needs nothing: Play reads it from the bundle."
+            echo "3. Read the generated notes and rewrite them if they need it:"
             echo "   \`gh release edit $VERSION --notes-file <file>\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
