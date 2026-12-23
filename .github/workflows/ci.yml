@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   changes:
-    # **Per-job path filtering, because three of the jobs below run on `macos-15`** — which bills at
+    # **Per-job path filtering, because three of the jobs below run on macOS** — which bills at
     # a 10× minute multiplier, and GitHub's own `paths:` filter is workflow-wide. So one cheap
     # ubuntu job works out what the push or the PR actually touched and publishes the booleans the
     # expensive jobs gate on.
@@ -784,7 +784,8 @@ jobs:
     name: The iOS app links libpubkycore
     needs: changes
     if: needs.changes.outputs.ios_app == 'true'
-    runs-on: macos-15
+    # AppleOnDeviceModel.swift uses names that only the iOS 27 SDK has.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
 
