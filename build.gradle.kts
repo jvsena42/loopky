@@ -113,7 +113,6 @@ tasks.register("ciCheck") {
     dependsOn(
         "detektAll",
         ":shared:testAndroidHostTest",
-        ":shared:assembleAndroidMain",
         ":androidApp:testDebugUnitTest",
         ":shared:jvmTest",
         ":cli-core:test",

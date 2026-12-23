@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pins the pubky-core-ffi artifacts, which hold libpubkycore and its Kotlin binding, by the hashes of
+     their release. Every other group is trusted, so this changes only with `pubkyCoreFfi` in
+     libs.versions.toml. Architecture.md §7.4 says how. -->
+<verification-metadata xmlns="https://schema.gradle.org/dependency-verification" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://schema.gradle.org/dependency-verification https://schema.gradle.org/dependency-verification/dependency-verification-1.3.xsd">
+   <configuration>
+      <verify-metadata>true</verify-metadata>
+      <verify-signatures>false</verify-signatures>
+      <trusted-artifacts>
+         <trust group="^(?!io[.]github[.]jvsena42$).*$" regex="true" reason="Only libpubkycore is pinned here"/>
+      </trusted-artifacts>
+   </configuration>
+   <components>
+      <component group="io.github.jvsena42" name="pubky-core-ffi-android" version="0.20.2">
+         <artifact name="pubky-core-ffi-android-0.20.2.aar">
+            <sha256 value="7fdc83471dad7f70b6c906c2c9dce45502cacdf86560f2648437142e6710b325" origin="Attested release fork-v0.20.2"/>
+         </artifact>
+         <artifact name="pubky-core-ffi-android-0.20.2.module">
+            <sha256 value="7e97c483feea50b0f441189468cbd422d1729b600ff5f94d337639079b1598a9" origin="Attested release fork-v0.20.2"/>
+         </artifact>
+         <artifact name="pubky-core-ffi-android-0.20.2.pom">
+            <sha256 value="3062656fcd67db5111606414b63d3602286a71ce4fd3374c238aa6a8730bd894" origin="Attested release fork-v0.20.2"/>
+         </artifact>
+      </component>
+      <component group="io.github.jvsena42" name="pubky-core-ffi-darwin-aarch64" version="0.20.2">
+         <artifact name="pubky-core-ffi-darwin-aarch64-0.20.2.jar">
+            <sha256 value="4ef7df781cc5bc6c050d1da1683582a1d052b712fdf93911705402c4397669be" origin="Attested release fork-v0.20.2"/>
+         </artifact>
+         <artifact name="pubky-core-ffi-darwin-aarch64-0.20.2.module">
+            <sha256 value="26caed421cdc2dbb63f08d023739e1a46ffa1548351e4ee88104cc8022755908" origin="Attested release fork-v0.20.2"/>
+         </artifact>
+         <artifact name="pubky-core-ffi-darwin-aarch64-0.20.2.pom">
+            <sha256 value="1c2732b12c6dc3da3a2ec5b16bab4c7827ef10896fcf9e2c771d4846a46c5671" origin="Attested release fork-v0.20.2"/>
+         </artifact>
+      </component>
+      <component group="io.github.jvsena42" name="pubky-core-ffi-kotlin" version="0.20.2">
+         <artifact name="pubky-core-ffi-kotlin-0.20.2-sources.jar">
+            <sha256 value="cce745ab8eb66cd6378486fa9796b36d2b96a5d48facda9a1857a0692b1a3a6e" origin="Attested release fork-v0.20.2"/>
+         </artifact>
+         <artifact name="pubky-core-ffi-kotlin-0.20.2.jar">
+            <sha256 value="0b9caa1d2125ae4e6ee669bf394e598504fceccd7dbc5f27ff821cbf5b4fd78f" origin="Attested release fork-v0.20.2"/>
+         </artifact>
+         <artifact name="pubky-core-ffi-kotlin-0.20.2.module">
+            <sha256 value="3e484390a691dc97a9a97e238b1cdd7c26bdd616b5a917c268eaf97009464a10" origin="Attested release fork-v0.20.2"/>
+         </artifact>
+         <artifact name="pubky-core-ffi-kotlin-0.20.2.pom">
+            <sha256 value="1d3f69e0e4bdb0d20d2b86858cf4d513dde71fea83e5f26cda0b11b566d06d17" origin="Attested release fork-v0.20.2"/>
+         </artifact>
+      </component>
+      <component group="io.github.jvsena42" name="pubky-core-ffi-linux-x86-64" version="0.20.2">
+         <artifact name="pubky-core-ffi-linux-x86-64-0.20.2.jar">
+            <sha256 value="0d6d824be562af9d7421395b12bc197c6462b2c09e8fb0bc5ceea91152cb5463" origin="Attested release fork-v0.20.2"/>
+         </artifact>
+         <artifact name="pubky-core-ffi-linux-x86-64-0.20.2.module">
+            <sha256 value="2b22081542f5a35009419864331caed8f160619d0bd61e9e493286e6b50ac960" origin="Attested release fork-v0.20.2"/>
+         </artifact>
+         <artifact name="pubky-core-ffi-linux-x86-64-0.20.2.pom">
+            <sha256 value="ada4dfaf01f7c761a83dd6b06b03d9a866f400dc42ec4e537d4b587f38063d08" origin="Attested release fork-v0.20.2"/>
+         </artifact>
+      </component>
+   </components>
+</verification-metadata>

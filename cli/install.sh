@@ -48,7 +48,7 @@ asset_for_host() {
 target — see cli/README.md. (If this *is* an Apple Silicon Mac, you are in a Rosetta shell.)" ;;
         Linux:aarch64|Linux:arm64)
             die "no Linux arm64 build yet. What is missing is a libpubkycore for that host, not
-this client — see shared/src/jvmMain/resources/README.md." ;;
+this client — see cli/README.md." ;;
         # Git Bash, MSYS or Cygwin. Named rather than left to the catch-all, because there is a
         # route for Windows — just not this binary.
         MINGW*|MSYS*|CYGWIN*)
