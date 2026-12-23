@@ -2,7 +2,7 @@
 
 **A tag is the release.** `.github/workflows/release.yml` builds, signs, verifies and publishes
 everything a version consists of; the human half is bumping four numbers, merging that, pushing the
-tag, and doing the two things a workflow cannot do. `.claude/skills/release/SKILL.md` is the
+tag, and doing the few things a workflow cannot do. `.claude/skills/release/SKILL.md` is the
 runbook that walks it.
 
 ## What the tag produces
@@ -12,6 +12,7 @@ runbook that walks it.
 | `Loopky-<version>.apk` | attached to the GitHub release |
 | `Loopky-<version>-mapping.txt.gz` | attached to the GitHub release. Reads stack traces from that build — see [Minified builds](#minified-builds) |
 | `Loopky-<version>.aab` | the **`play-bundle` workflow artifact** on the run — never a release asset, because an AAB cannot be installed. Download it from the run page and upload it to the Play Console. |
+| `Loopky-<version>-native-debug-symbols.zip` | in the same **`play-bundle`** artifact. Upload it to the Play Console with the bundle, so a crash inside `libpubkycore.so` shows function names |
 | `loopky-linux-x86-64`, `loopky-macos-aarch64`, their `.sha256`s | attached to the release |
 | `loopky_<version>_amd64.deb` | attached to the release |
 | `install.sh`, `install.ps1`, `latest.json` | attached to the release — the installer *at this tag*, the Windows tombstone that tells an old `irm … \| iex` link where Windows went, and the manifest every installed `loopky` reads to learn it is stale |
@@ -116,16 +117,18 @@ nowhere. The run summary says so on every release where the token is missing.
    git push origin v0.9.0
    ```
 
-4. Watch it, then do the two manual things:
+4. Watch it, then do the manual things:
 
    ```shell
    gh run watch "$(gh run list --workflow=release.yml --limit 1 --json databaseId -q '.[0].databaseId')"
    ```
 
    - Download the **`play-bundle`** artifact from the run and upload the `.aab` to the Play Console.
+   - Upload `Loopky-<version>-native-debug-symbols.zip` from the same artifact: App bundle explorer →
+     the version → Downloads → native debug symbols.
    - Read the generated notes and rewrite them if they need it.
 
-   The run summary lists both, with the release URL and the image tag.
+   The run summary lists them, with the release URL and the image tag.
 
 ## When it goes wrong
 
@@ -154,6 +157,12 @@ else, use the mapping of the same version:
 gh release download v1.19.0 --pattern '*-mapping.txt.gz' && gunzip Loopky-1.19.0-mapping.txt.gz
 "$ANDROID_HOME"/cmdline-tools/latest/bin/retrace Loopky-1.19.0-mapping.txt trace.txt
 ```
+
+**Native crashes** need the symbols of the exact `libpubkycore.so` that shipped. The libraries are
+committed stripped, and `shared/pubkycore-android.release` names the `pubky-core-ffi-fork` release that
+holds their symbols. CI fails when the two are not from the same build, so change them together
+(Architecture.md §7.4). AGP's `debugSymbolLevel` stays unset: it reads symbols out of the packaged
+libraries, and there are none in them.
 
 ## Store listing as code
 
