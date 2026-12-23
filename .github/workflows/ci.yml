@@ -151,6 +151,9 @@ jobs:
       - name: The AAR carries libpubkycore.so for every ABI
         run: ./gradlew :shared:assembleAndroidMain
 
+      - name: The native debug symbols match the committed libraries
+        run: .github/scripts/native-symbols.sh "$RUNNER_TEMP/symbols.zip"
+
       - name: Assemble Android debug
         run: ./gradlew :androidApp:assembleDebug
 
