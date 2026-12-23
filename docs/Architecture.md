@@ -353,7 +353,7 @@ The iOS app runs against a real homeserver; `journeys/README.md` lists what has 
 symbols of its libraries, and symbols only fit the build they came from.
 
 ```shell
-TAG=fork-v0.20.0
+TAG=fork-v0.20.1
 gh release download "$TAG" -R jvsena42/pubky-core-ffi-fork -D /tmp/ffi \
     -p android-jniLibs.zip -p android-native-debug-symbols.zip -p SHA256SUMS
 (cd /tmp/ffi && sha256sum -c --ignore-missing SHA256SUMS && unzip -q android-jniLibs.zip)
@@ -364,8 +364,9 @@ cp /tmp/ffi/pubkycore.kt shared/src/jvmSharedMain/kotlin/uniffi/pubkycore/pubkyc
 .github/scripts/native-symbols.sh /tmp/ffi/checked.zip
 ```
 
-The other rows are in the same release (`ios.zip`, `desktop-*.tar.gz`), or can be built. The ones
-committed today are earlier builds, from fork commit `c14d6ce`, of the same source as `fork-v0.20.0`:
+The other rows are in the same release (`desktop-linux-x86-64.tar.gz`, and later `ios.zip` and
+`desktop-darwin-aarch64.tar.gz`, once GitHub finds a Mac to build them), or can be built. The ones
+committed today are earlier builds, from fork commit `c14d6ce`, of the same source as `fork-v0.20.1`:
 
 ```shell
 cd ../pubky-core-ffi-fork
