@@ -154,6 +154,12 @@ jobs:
       - name: Assemble Android debug
         run: ./gradlew :androidApp:assembleDebug
 
+      # R8 runs on release builds only, so without this a missing class is first seen on a tag. It
+      # says the rules compile, not that they are enough: a class reached by name fails at runtime,
+      # which only a minified build on a device shows (docs/releasing.md).
+      - name: R8 accepts the release build
+        run: ./gradlew :androidApp:minifyReleaseWithR8
+
       # Which test failed and why, in the log. The artifact below is still uploaded; this is so
       # that reading the failure does not require downloading it (#239).
       - name: Say which tests failed
