@@ -12,7 +12,7 @@ private let loopkyClientId = "loopky.app"
 
 /// Swift implementation of the shared `RawPubkyClient` interface — a dumb pass-through to
 /// the UniFFI-generated free functions in `pubkycore.swift` (backed by
-/// `PubkyCore.xcframework`). Every method returns the FFI's native `[status, payload]`
+/// `PubkyCore` package). Every method returns the FFI's native `[status, payload]`
 /// array; all `Result` conversion and threading happens on the Kotlin side in
 /// `IosPubkyClientAdapter` (see `shared/src/iosMain/.../data/pubky/`).
 ///
