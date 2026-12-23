@@ -38,6 +38,10 @@ class PubkyLinksTest {
         assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("pk:pubky$PUBKY"))
         assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("Add me: pubky$PUBKY."))
         assertEquals(PubkyLink.Profile(PUBKY), PubkyLinks.parse("pubky://pubky$PUBKY"))
+        assertEquals(
+            PubkyLink.Deck(PUBKY, "deck1"),
+            PubkyLinks.parse("pubky://pubky$PUBKY/pub/loopky/decks/deck1"),
+        )
         assertNull(PubkyLinks.parse("pubky${PUBKY.dropLast(1)}"))
     }
 
