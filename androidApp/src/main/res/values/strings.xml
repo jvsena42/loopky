@@ -1282,4 +1282,26 @@
     <string name="drive_failed">Couldn\'t load your cards. Try again in a moment.</string>
     <string name="drive_no_decks">No deck can be read aloud yet. Set both languages on a deck on your phone.</string>
     <string name="drive_tutorial_spoken">You can study with your car\'s buttons, so keep your eyes on the road. I read a question and give you time to think. Press next to hear the answer, or previous to hear the question again. After the answer, press next if you knew it, or previous if you didn\'t. Press next twice if it was easy. Press previous twice to hear the card again. If you press nothing, I move on and the card stays due. Press pause at any time. Press next to begin.</string>
+
+    <!-- The phone's page about studying in the car (Settings). -->
+    <string name="drive_guide_title">Study while driving</string>
+    <string name="drive_guide_intro">Open Loopky on your car\'s screen with Android Auto and press play. It reads your due cards aloud, and you answer with the car\'s buttons.</string>
+    <string name="drive_guide_question_section">While you hear the question</string>
+    <string name="drive_guide_answer_section">After the answer</string>
+    <string name="drive_guide_any_time_section">Any time</string>
+    <string name="drive_guide_next">Next</string>
+    <string name="drive_guide_next_twice">Next, twice</string>
+    <string name="drive_guide_previous">Previous</string>
+    <string name="drive_guide_previous_twice">Previous, twice</string>
+    <string name="drive_guide_pause">Play or pause</string>
+    <string name="drive_guide_hear_answer">Hear the answer</string>
+    <string name="drive_guide_hear_question">Hear the question again</string>
+    <string name="drive_guide_knew">You knew it</string>
+    <string name="drive_guide_easy">It was easy</string>
+    <string name="drive_guide_missed">You didn\'t know it</string>
+    <string name="drive_guide_hear_card">Hear the card again</string>
+    <string name="drive_guide_pause_meaning">Pause, or carry on</string>
+    <string name="drive_guide_paused">While paused, Next and Previous only carry on. Hard is a button on the car\'s screen.</string>
+    <string name="drive_guide_silence">If you press nothing, Loopky moves on and the card stays due.</string>
+    <string name="drive_guide_languages">Only decks with both languages set can be read aloud. You can set them when you edit a deck.</string>
 </resources>

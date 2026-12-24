@@ -105,6 +105,8 @@ object Routes {
     /** The apps this account approved, and the approval of a new one (Loopky as a signer). */
     const val SESSIONS = "settings/sessions"
 
+    const val DRIVING_GUIDE = "settings/driving"
+
     const val RECAP = "recap/{year}"
 
     const val COMMUNITY_THREAD = "community/thread?uri={uri}"

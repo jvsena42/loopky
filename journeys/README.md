@@ -1,6 +1,6 @@
 # Journeys
 
-39 numbered `*.xml` scripts, driven by hand on a device: `android-cli` on Android, `xcodebuildmcp`
+40 numbered `*.xml` scripts, driven by hand on a device: `android-cli` on Android, `xcodebuildmcp`
 on iOS. The CLI has none — it has no screen — and its equivalent is the `cli-linux` and `cli-binary`
 jobs in `.github/workflows/ci.yml`.
 
@@ -171,6 +171,11 @@ a line when you close it.
   with Apple's real model, and the files reached the reader through a temporary launch argument,
   because the pickers are out of reach. Not driven: the document scanner, the two iOS pickers, a
   phone still downloading its model, and VoiceOver and TalkBack.
+- **40 — Android Auto itself.** Driven on 2026-12-24 on the `medium_tablet` emulator (Android 15,
+  staging) through a platform `MediaBrowser` client, because the image has only a stub of Android
+  Auto: signed out, browsing, voice search by name, every press, and studying with the screen off.
+  **Never run in a car, on the Desktop Head Unit or on a phone**, and nobody has listened to it. Also
+  not driven: a navigation prompt, a call, Bluetooth, and a refused third-party app.
 - **CLI:** `card edit` clearing an image and `card check-images`, against staging (#453, #454); a
   write behind a refusing proxy from the macOS binary; a host without AVX2; a
   **failed** remote revoke on `signOut`, which tells the user "Signed out" while the token is live.

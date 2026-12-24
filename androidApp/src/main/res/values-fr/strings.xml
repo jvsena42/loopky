@@ -1201,4 +1201,26 @@
     <string name="drive_failed">Impossible de charger tes cartes. Réessaie dans un instant.</string>
     <string name="drive_no_decks">Aucun paquet ne peut encore être lu à voix haute. Choisis les deux langues d\'un paquet sur ton téléphone.</string>
     <string name="drive_tutorial_spoken">Tu peux étudier avec les boutons de ta voiture, alors garde les yeux sur la route. Je lis une question et je te laisse le temps de réfléchir. Appuie sur suivant pour entendre la réponse, ou sur précédent pour réentendre la question. Après la réponse, appuie sur suivant si tu la savais, ou sur précédent sinon. Appuie deux fois sur suivant si c\'était facile. Appuie deux fois sur précédent pour réentendre la carte. Si tu n\'appuies sur rien, je continue et la carte reste à réviser. Tu peux mettre en pause à tout moment. Appuie sur suivant pour commencer.</string>
+
+    <!-- The phone's page about studying in the car (Settings). -->
+    <string name="drive_guide_title">Étudier en conduisant</string>
+    <string name="drive_guide_intro">Ouvre Loopky sur l\'écran de ta voiture avec Android Auto et lance la lecture. Loopky lit tes cartes à réviser à voix haute, et tu réponds avec les boutons de la voiture.</string>
+    <string name="drive_guide_question_section">Pendant que tu entends la question</string>
+    <string name="drive_guide_answer_section">Après la réponse</string>
+    <string name="drive_guide_any_time_section">À tout moment</string>
+    <string name="drive_guide_next">Suivant</string>
+    <string name="drive_guide_next_twice">Suivant, deux fois</string>
+    <string name="drive_guide_previous">Précédent</string>
+    <string name="drive_guide_previous_twice">Précédent, deux fois</string>
+    <string name="drive_guide_pause">Lecture ou pause</string>
+    <string name="drive_guide_hear_answer">Entendre la réponse</string>
+    <string name="drive_guide_hear_question">Réentendre la question</string>
+    <string name="drive_guide_knew">Tu la savais</string>
+    <string name="drive_guide_easy">C\'était facile</string>
+    <string name="drive_guide_missed">Tu ne la savais pas</string>
+    <string name="drive_guide_hear_card">Réentendre la carte</string>
+    <string name="drive_guide_pause_meaning">Mettre en pause ou reprendre</string>
+    <string name="drive_guide_paused">En pause, suivant et précédent ne font que reprendre. Difficile est un bouton sur l\'écran de la voiture.</string>
+    <string name="drive_guide_silence">Si tu n\'appuies sur rien, Loopky continue et la carte reste à réviser.</string>
+    <string name="drive_guide_languages">Seuls les paquets dont les deux langues sont choisies peuvent être lus à voix haute. Tu peux les choisir en modifiant un paquet.</string>
 </resources>

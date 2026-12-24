@@ -1,0 +1,29 @@
+<journey name="Android Auto — studying with the car's buttons">
+  <description>
+    Loopky in Android Auto reads due cards aloud and is worked with Next, Previous and Play/Pause.
+    Android only. Needs a signed-in account with due cards in a deck that declares both languages,
+    and a text-to-speech voice for each. The car half needs a phone with the real Android Auto and
+    either a car or the Desktop Head Unit (`sdkmanager "extras;google;auto"`); emulator images carry
+    only a stub. Without one, press the buttons with `adb shell input keyevent 87` (next), `88`
+    (previous) and `85` (play/pause) once the service is playing, a double press being one call,
+    `keyevent 87 87`, since two calls can miss the window, and read the state with
+    `adb shell dumpsys media_session`. Sound has to be listened to: nothing on screen shows it.
+  </description>
+  <actions>
+    <action>On the phone open Settings and tap "Study while driving" (resource-id: settings_driving_guide); verify the page lists what Next, Previous and Play/Pause do while the question is read and after the answer, with the grade beside each press that gives one</action>
+    <action>Repeat on a tablet in both orientations; verify the column is capped and centred and scrolls clear of the bars. Go back with driving_guide_back</action>
+    <action>Signed out on the phone, open Loopky on the car's screen: verify the Study tab asks to sign in on the phone. Sign in on the phone and verify the decks appear within a few seconds, without reopening the app on the car</action>
+    <action>Verify two tabs, Study and Help. Study has "Everything due" first, then only decks with both languages declared, with their card counts</action>
+    <action>Play "Everything due" for the first time on this install: verify the spoken guide comes first, and that Next skips it. On the next session verify it does not play again</action>
+    <action>Verify the car shows the deck's name and "Question 1 of N", and never the card's text</action>
+    <action>During the question press Previous: it is read again. Press Next: the answer is read</action>
+    <action>After the answer press Next: "Good" is said and the next question starts. On the next cards try Next twice quickly ("Easy"), Previous ("Again"), Previous twice (question and answer are read again) and the Hard button on the screen</action>
+    <action>Press nothing for a whole card: verify no grade is said and the session moves on. Back on the phone, verify that card is still due and the ones graded Hard, Good or Easy are not</action>
+    <action>Press Pause mid-word: speech stops at once. Press Next: the session resumes and nothing is graded</action>
+    <action>With navigation running, verify a spoken direction pauses the card and it is read again afterwards. Answer a phone call and verify the same</action>
+    <action>Turn the phone's screen off and study five cards from the buttons only</action>
+    <action>Say "Play [deck title] on Loopky" to the Assistant and verify that deck starts</action>
+    <action>From Help play "How to use the buttons" and verify the whole guide is read, in the app's language</action>
+    <action>Install any third-party media browser app (such as Media Controller Test) on a release build, refuse it notification access, and verify it cannot connect to Loopky</action>
+  </actions>
+</journey>

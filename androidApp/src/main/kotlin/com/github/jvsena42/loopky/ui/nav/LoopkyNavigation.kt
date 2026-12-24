@@ -44,6 +44,7 @@ import com.github.jvsena42.loopky.ui.restore.RestoreFileRoute
 import com.github.jvsena42.loopky.ui.restore.RestorePhraseRoute
 import com.github.jvsena42.loopky.ui.restore.RestoreStartRoute
 import com.github.jvsena42.loopky.ui.settings.BlockedUsersRoute
+import com.github.jvsena42.loopky.ui.settings.DrivingGuideScreen
 import com.github.jvsena42.loopky.ui.settings.SessionsRoute
 import com.github.jvsena42.loopky.ui.settings.SettingsRoute
 import com.github.jvsena42.loopky.ui.signup.InviteCodeRoute
@@ -199,8 +200,12 @@ internal fun LoopkyNavHost(
                 onBackUpNow = { navController.navigateTo(Routes.BACKUP_START) },
                 focus = entry.arguments?.getString("focus"),
                 onOpenBlockedUsers = { navController.navigateTo(Routes.BLOCKED_USERS) },
+                onOpenDrivingGuide = { navController.navigateTo(Routes.DRIVING_GUIDE) },
                 onOpenSessions = { navController.navigateTo(Routes.SESSIONS) },
             )
+        }
+        composable(Routes.DRIVING_GUIDE) {
+            DrivingGuideScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.BLOCKED_USERS) {
             BlockedUsersRoute(onBack = { navController.popBackStack() })

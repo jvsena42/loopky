@@ -1206,4 +1206,26 @@
     <string name="drive_failed">无法加载你的卡片。请稍后再试。</string>
     <string name="drive_no_decks">还没有可以朗读的卡组。请在手机上为卡组设置两面的语言。</string>
     <string name="drive_tutorial_spoken">你可以用车上的按键学习，所以请注视前方道路。我会读出问题，并给你时间思考。按下一首听答案，按上一首再听一遍问题。听完答案后，如果你答对了，按下一首；没答对，按上一首。如果很简单，连按两次下一首。想再听一遍这张卡片，连按两次上一首。如果你什么都不按，我会继续下一张，这张卡片仍然待复习。你可以随时暂停。按下一首开始。</string>
+
+    <!-- The phone's page about studying in the car (Settings). -->
+    <string name="drive_guide_title">开车时学习</string>
+    <string name="drive_guide_intro">通过 Android Auto 在车载屏幕上打开 Loopky，然后按播放。它会朗读待复习的卡片，你用车上的按键作答。</string>
+    <string name="drive_guide_question_section">听问题时</string>
+    <string name="drive_guide_answer_section">听完答案后</string>
+    <string name="drive_guide_any_time_section">任何时候</string>
+    <string name="drive_guide_next">下一首</string>
+    <string name="drive_guide_next_twice">连按两次下一首</string>
+    <string name="drive_guide_previous">上一首</string>
+    <string name="drive_guide_previous_twice">连按两次上一首</string>
+    <string name="drive_guide_pause">播放或暂停</string>
+    <string name="drive_guide_hear_answer">听答案</string>
+    <string name="drive_guide_hear_question">再听一遍问题</string>
+    <string name="drive_guide_knew">你答对了</string>
+    <string name="drive_guide_easy">很简单</string>
+    <string name="drive_guide_missed">你没答对</string>
+    <string name="drive_guide_hear_card">再听一遍卡片</string>
+    <string name="drive_guide_pause_meaning">暂停或继续</string>
+    <string name="drive_guide_paused">暂停时，上一首和下一首只会继续学习。“困难”是车载屏幕上的按钮。</string>
+    <string name="drive_guide_silence">如果你什么都不按，Loopky 会继续下一张，这张卡片仍然待复习。</string>
+    <string name="drive_guide_languages">只有两面都设置了语言的卡组才能朗读。你可以在编辑卡组时设置。</string>
 </resources>

@@ -13,6 +13,8 @@ shares decks with your class through one link.
 - **Spaced repetition** with Again, Hard, Good and Easy. Each button shows the interval it gives,
   and you can change the intervals.
 - **Import** Anki `.apkg` files, `.txt` and `.csv`, or paste a list straight in.
+- **Android Auto**: due cards from decks with both languages set are read aloud, and you answer with
+  the car's own buttons.
 - **Listen, Speak and Type** modes in 35 languages: hear the card, say the answer and have your
   pronunciation checked, or type it.
 - **Reverse cards and images** on either side of a card.

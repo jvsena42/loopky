@@ -1201,4 +1201,26 @@
     <string name="drive_failed">Impossibile caricare le tue carte. Riprova tra un attimo.</string>
     <string name="drive_no_decks">Nessun mazzo può ancora essere letto ad alta voce. Imposta le due lingue di un mazzo dal telefono.</string>
     <string name="drive_tutorial_spoken">Puoi studiare con i pulsanti dell\'auto, quindi tieni gli occhi sulla strada. Leggo una domanda e ti lascio il tempo di pensare. Premi avanti per sentire la risposta, o indietro per risentire la domanda. Dopo la risposta, premi avanti se la sapevi, o indietro se non la sapevi. Premi avanti due volte se era facile. Premi indietro due volte per risentire la carta. Se non premi nulla, vado avanti e la carta resta da ripassare. Puoi mettere in pausa quando vuoi. Premi avanti per iniziare.</string>
+
+    <!-- The phone's page about studying in the car (Settings). -->
+    <string name="drive_guide_title">Studiare mentre guidi</string>
+    <string name="drive_guide_intro">Apri Loopky sullo schermo dell\'auto con Android Auto e premi play. Legge ad alta voce le carte da ripassare e tu rispondi con i pulsanti dell\'auto.</string>
+    <string name="drive_guide_question_section">Mentre senti la domanda</string>
+    <string name="drive_guide_answer_section">Dopo la risposta</string>
+    <string name="drive_guide_any_time_section">In qualsiasi momento</string>
+    <string name="drive_guide_next">Avanti</string>
+    <string name="drive_guide_next_twice">Avanti, due volte</string>
+    <string name="drive_guide_previous">Indietro</string>
+    <string name="drive_guide_previous_twice">Indietro, due volte</string>
+    <string name="drive_guide_pause">Play o pausa</string>
+    <string name="drive_guide_hear_answer">Senti la risposta</string>
+    <string name="drive_guide_hear_question">Risenti la domanda</string>
+    <string name="drive_guide_knew">La sapevi</string>
+    <string name="drive_guide_easy">Era facile</string>
+    <string name="drive_guide_missed">Non la sapevi</string>
+    <string name="drive_guide_hear_card">Risenti la carta</string>
+    <string name="drive_guide_pause_meaning">Metti in pausa o riprendi</string>
+    <string name="drive_guide_paused">In pausa, avanti e indietro fanno solo riprendere. Difficile è un pulsante sullo schermo dell\'auto.</string>
+    <string name="drive_guide_silence">Se non premi nulla, Loopky va avanti e la carta resta da ripassare.</string>
+    <string name="drive_guide_languages">Solo i mazzi con entrambe le lingue impostate possono essere letti ad alta voce. Puoi impostarle quando modifichi un mazzo.</string>
 </resources>

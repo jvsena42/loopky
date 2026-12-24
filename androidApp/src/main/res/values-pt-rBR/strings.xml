@@ -1201,4 +1201,26 @@
     <string name="drive_failed">Não foi possível carregar suas cartas. Tente de novo daqui a pouco.</string>
     <string name="drive_no_decks">Nenhum baralho pode ser lido em voz alta ainda. Defina os dois idiomas de um baralho no celular.</string>
     <string name="drive_tutorial_spoken">Você pode estudar com os botões do carro, então fique de olho na estrada. Eu leio uma pergunta e dou um tempo para você pensar. Aperte próxima para ouvir a resposta, ou anterior para ouvir a pergunta de novo. Depois da resposta, aperte próxima se você sabia, ou anterior se não sabia. Aperte próxima duas vezes se foi fácil. Aperte anterior duas vezes para ouvir a carta de novo. Se você não apertar nada, eu sigo em frente e a carta continua para revisar. Pause quando quiser. Aperte próxima para começar.</string>
+
+    <!-- The phone's page about studying in the car (Settings). -->
+    <string name="drive_guide_title">Estudar enquanto dirige</string>
+    <string name="drive_guide_intro">Abra o Loopky na tela do carro com o Android Auto e aperte o play. Ele lê em voz alta as cartas para revisar, e você responde com os botões do carro.</string>
+    <string name="drive_guide_question_section">Enquanto você ouve a pergunta</string>
+    <string name="drive_guide_answer_section">Depois da resposta</string>
+    <string name="drive_guide_any_time_section">A qualquer momento</string>
+    <string name="drive_guide_next">Próxima</string>
+    <string name="drive_guide_next_twice">Próxima, duas vezes</string>
+    <string name="drive_guide_previous">Anterior</string>
+    <string name="drive_guide_previous_twice">Anterior, duas vezes</string>
+    <string name="drive_guide_pause">Play ou pausa</string>
+    <string name="drive_guide_hear_answer">Ouvir a resposta</string>
+    <string name="drive_guide_hear_question">Ouvir a pergunta de novo</string>
+    <string name="drive_guide_knew">Você sabia</string>
+    <string name="drive_guide_easy">Foi fácil</string>
+    <string name="drive_guide_missed">Você não sabia</string>
+    <string name="drive_guide_hear_card">Ouvir a carta de novo</string>
+    <string name="drive_guide_pause_meaning">Pausar ou continuar</string>
+    <string name="drive_guide_paused">Em pausa, próxima e anterior só continuam o estudo. Difícil é um botão na tela do carro.</string>
+    <string name="drive_guide_silence">Se você não apertar nada, o Loopky segue em frente e a carta continua para revisar.</string>
+    <string name="drive_guide_languages">Só baralhos com os dois idiomas definidos podem ser lidos em voz alta. Você pode defini-los ao editar um baralho.</string>
 </resources>
