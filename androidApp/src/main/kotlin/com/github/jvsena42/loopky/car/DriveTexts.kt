@@ -1,0 +1,84 @@
+package com.github.jvsena42.loopky.car
+
+import android.content.ContentResolver
+import android.content.Context
+import android.net.Uri
+import androidx.annotation.DrawableRes
+import com.github.jvsena42.loopky.R
+import com.github.jvsena42.loopky.domain.model.SrsGrade
+import com.github.jvsena42.loopky.presentation.drive.DriveChoice
+import com.github.jvsena42.loopky.presentation.drive.DriveDeck
+import com.github.jvsena42.loopky.presentation.drive.DriveMode
+import com.github.jvsena42.loopky.presentation.drive.DriveScript
+import com.github.jvsena42.loopky.presentation.drive.DriveState
+
+/** Everything the car shows or says in the app's language. */
+class DriveTexts(private val context: Context) {
+
+    val studyTab: String get() = context.getString(R.string.drive_tab_study)
+    val helpTab: String get() = context.getString(R.string.drive_tab_help)
+    val hard: String get() = context.getString(R.string.srs_grade_hard)
+    val signedOut: String get() = context.getString(R.string.drive_signed_out)
+    val failed: String get() = context.getString(R.string.drive_failed)
+    val noDecks: String get() = context.getString(R.string.drive_no_decks)
+
+    fun script(): DriveScript = DriveScript(
+        languageTag = context.getString(R.string.drive_voice_language),
+        tutorial = context.getString(R.string.drive_tutorial_spoken),
+        gradeNames = mapOf(
+            SrsGrade.Again to context.getString(R.string.srs_grade_again),
+            SrsGrade.Hard to context.getString(R.string.srs_grade_hard),
+            SrsGrade.Good to context.getString(R.string.srs_grade_good),
+            SrsGrade.Easy to context.getString(R.string.srs_grade_easy),
+        ),
+        loading = context.getString(R.string.drive_loading),
+        finished = { reviewed ->
+            listOfNotNull(
+                context.getString(R.string.drive_finished),
+                context.resources.getQuantityString(R.plurals.cards_reviewed, reviewed, reviewed)
+                    .takeIf { reviewed > 0 },
+            ).joinToString(" ")
+        },
+        problems = listOf(
+            DriveMode.NothingDue,
+            DriveMode.SignedOut,
+            DriveMode.VoiceMissing,
+            DriveMode.Failed,
+        ).associateWith { requireNotNull(problemOf(it)) },
+    )
+
+    fun titleOf(choice: DriveChoice): String = when (choice) {
+        DriveChoice.Tutorial -> context.getString(R.string.drive_tutorial_title)
+        DriveChoice.Everything, is DriveChoice.SingleDeck -> context.getString(R.string.drive_everything)
+    }
+
+    fun statusOf(state: DriveState): String? = when (state.mode) {
+        DriveMode.Question -> context.getString(R.string.drive_question, state.position, state.total)
+        DriveMode.Answer -> context.getString(R.string.drive_answer, state.position, state.total)
+        DriveMode.Loading -> context.getString(R.string.drive_loading)
+        DriveMode.Finished -> context.getString(R.string.drive_finished)
+        DriveMode.Tutorial -> context.getString(R.string.drive_tutorial_title)
+        DriveMode.Idle -> null
+        else -> problemOf(state.mode)
+    }
+
+    fun countOf(deck: DriveDeck): String? = deck.counts?.let {
+        val cards = it.due + it.new
+        context.resources.getQuantityString(R.plurals.card_count, cards, cards)
+    }
+
+    /** A form the car can load, being another process. */
+    fun iconUri(@DrawableRes icon: Int): Uri = Uri.Builder()
+        .scheme(ContentResolver.SCHEME_ANDROID_RESOURCE)
+        .authority(context.packageName)
+        .appendPath(icon.toString())
+        .build()
+
+    private fun problemOf(mode: DriveMode): String? = when (mode) {
+        DriveMode.NothingDue -> context.getString(R.string.drive_nothing_due)
+        DriveMode.SignedOut -> signedOut
+        DriveMode.VoiceMissing -> context.getString(R.string.drive_voice_missing)
+        DriveMode.Failed -> failed
+        else -> null
+    }
+}

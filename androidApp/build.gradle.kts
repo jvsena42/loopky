@@ -197,6 +197,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.credentials)
+    implementation(libs.androidx.media3.session)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.koin.android)
     implementation(libs.play.services.code.scanner)

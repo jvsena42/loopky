@@ -1,0 +1,133 @@
+package com.github.jvsena42.loopky.car
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaSession
+import com.github.jvsena42.loopky.MainActivity
+import com.github.jvsena42.loopky.R
+import com.github.jvsena42.loopky.data.repository.DeckRepository
+import com.github.jvsena42.loopky.data.repository.IdentityRepository
+import com.github.jvsena42.loopky.locale.AppLocale
+import com.github.jvsena42.loopky.platform.AndroidSpeaker
+import com.github.jvsena42.loopky.presentation.drive.DriveLibrary
+import com.github.jvsena42.loopky.presentation.drive.DriveStudySession
+import com.github.jvsena42.loopky.presentation.drive.SpeakerDriveVoice
+import com.google.common.collect.ImmutableList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.get
+import org.koin.core.parameter.parametersOf
+import java.io.ByteArrayOutputStream
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * Loopky in the car. Android Auto runs on the phone and binds this service, so it studies with the
+ * account the phone is already signed in to. Architecture.md §8.9.
+ */
+@OptIn(UnstableApi::class)
+class DriveMediaService : MediaLibraryService() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** Its own engine: the study screen's Listen would otherwise cut a card off mid-word. */
+    private lateinit var speaker: AndroidSpeaker
+    private lateinit var player: DrivePlayer
+    private lateinit var librarySession: MediaLibrarySession
+    private var awaitingSignIn: Job? = null
+
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLocale.wrap(newBase))
+
+    override fun onCreate() {
+        super.onCreate()
+        val texts = DriveTexts(this)
+        speaker = AndroidSpeaker(this)
+        val study = get<DriveStudySession> {
+            parametersOf(scope, SpeakerDriveVoice(speaker), texts.script())
+        }
+        player = DrivePlayer(this, scope, study, texts, launcherArtwork())
+        librarySession = MediaLibrarySession.Builder(
+            this,
+            player,
+            DriveLibraryCallback(
+                scope = scope,
+                callers = DriveCallers(this),
+                library = get<DriveLibrary>(),
+                texts = texts,
+                player = player,
+                onSignedOut = ::refreshOnceSignedIn,
+            ),
+        )
+            .setSessionActivity(openLoopky())
+            .setMediaButtonPreferences(
+                ImmutableList.of(
+                    CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+                        .setCustomIconResId(R.drawable.ic_drive_hard)
+                        .setDisplayName(texts.hard)
+                        .setSessionCommand(DriveLibraryCallback.GRADE_HARD)
+                        .setSlots(CommandButton.SLOT_OVERFLOW)
+                        .build(),
+                ),
+            )
+            .build()
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_drive_cards) },
+        )
+        scope.launch { study.state.collect(player::onSessionChanged) }
+        scope.launch { get<DeckRepository>().changes.collect { refreshDecks() } }
+    }
+
+    private fun refreshDecks() {
+        librarySession.notifyChildrenChanged(DriveCatalog.TAB_STUDY, Int.MAX_VALUE, null)
+    }
+
+    /** The driver was just told to sign in on the phone. Nothing announces that they did. */
+    private fun refreshOnceSignedIn() {
+        if (awaitingSignIn?.isActive == true) return
+        awaitingSignIn = scope.launch {
+            val identityRepository = get<IdentityRepository>()
+            while (identityRepository.currentSession() == null) delay(SIGN_IN_CHECK)
+            refreshDecks()
+        }
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = librarySession
+
+    override fun onDestroy() {
+        librarySession.release()
+        player.release()
+        scope.cancel()
+        speaker.shutdown()
+        super.onDestroy()
+    }
+
+    private fun openLoopky(): PendingIntent = PendingIntent.getActivity(
+        this,
+        0,
+        Intent(this, MainActivity::class.java),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    private fun launcherArtwork(): ByteArray? =
+        ContextCompat.getDrawable(this, R.mipmap.ic_launcher)?.toBitmap(ARTWORK_PX, ARTWORK_PX)?.let { bitmap ->
+            ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        }
+
+    private companion object {
+        const val ARTWORK_PX = 320
+        val SIGN_IN_CHECK = 3.seconds
+    }
+}

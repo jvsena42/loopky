@@ -1184,4 +1184,21 @@
     <string name="material_error_quota">Questo dispositivo ha raggiunto il limite per ora. Riprova più tardi.</string>
     <string name="material_error_no_cards">Da questi appunti non è uscita nessuna carta. Prova con appunti più ricchi di fatti.</string>
     <string name="material_error_failed">Qualcosa è andato storto durante la scrittura delle carte. Riprova.</string>
+
+    <!-- Studying in the car. drive_voice_language is the voice that reads drive_tutorial_spoken and the rest of these, so it is the language of this file, never the reader's. -->
+    <string name="drive_voice_language">it-IT</string>
+    <string name="drive_tab_study">Studia</string>
+    <string name="drive_tab_help">Aiuto</string>
+    <string name="drive_everything">Tutto da ripassare</string>
+    <string name="drive_tutorial_title">Come usare i pulsanti</string>
+    <string name="drive_question">Domanda %1$d di %2$d</string>
+    <string name="drive_answer">Risposta %1$d di %2$d</string>
+    <string name="drive_loading">Recupero delle tue carte…</string>
+    <string name="drive_finished">Per ora è tutto.</string>
+    <string name="drive_nothing_due">Niente da studiare in questo momento.</string>
+    <string name="drive_signed_out">Prima accedi a Loopky dal telefono.</string>
+    <string name="drive_voice_missing">Il telefono non ha una voce per queste carte.</string>
+    <string name="drive_failed">Impossibile caricare le tue carte. Riprova tra un attimo.</string>
+    <string name="drive_no_decks">Nessun mazzo può ancora essere letto ad alta voce. Imposta le due lingue di un mazzo dal telefono.</string>
+    <string name="drive_tutorial_spoken">Puoi studiare con i pulsanti dell\'auto, quindi tieni gli occhi sulla strada. Leggo una domanda e ti lascio il tempo di pensare. Premi avanti per sentire la risposta, o indietro per risentire la domanda. Dopo la risposta, premi avanti se la sapevi, o indietro se non la sapevi. Premi avanti due volte se era facile. Premi indietro due volte per risentire la carta. Se non premi nulla, vado avanti e la carta resta da ripassare. Puoi mettere in pausa quando vuoi. Premi avanti per iniziare.</string>
 </resources>

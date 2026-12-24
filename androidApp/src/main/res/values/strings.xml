@@ -1265,4 +1265,21 @@
     <string name="material_error_quota">This device has reached its limit for now. Try again later.</string>
     <string name="material_error_no_cards">No cards came out of these notes. Try notes with more facts in them.</string>
     <string name="material_error_failed">Something went wrong while writing the cards. Try again.</string>
+
+    <!-- Studying in the car. drive_voice_language is the voice that reads drive_tutorial_spoken and the rest of these, so it is the language of this file, never the reader's. -->
+    <string name="drive_voice_language">en-US</string>
+    <string name="drive_tab_study">Study</string>
+    <string name="drive_tab_help">Help</string>
+    <string name="drive_everything">Everything due</string>
+    <string name="drive_tutorial_title">How to use the buttons</string>
+    <string name="drive_question">Question %1$d of %2$d</string>
+    <string name="drive_answer">Answer %1$d of %2$d</string>
+    <string name="drive_loading">Getting your cards…</string>
+    <string name="drive_finished">That\'s everything for now.</string>
+    <string name="drive_nothing_due">Nothing to study right now.</string>
+    <string name="drive_signed_out">Sign in to Loopky on your phone first.</string>
+    <string name="drive_voice_missing">Your phone has no voice for these cards.</string>
+    <string name="drive_failed">Couldn\'t load your cards. Try again in a moment.</string>
+    <string name="drive_no_decks">No deck can be read aloud yet. Set both languages on a deck on your phone.</string>
+    <string name="drive_tutorial_spoken">You can study with your car\'s buttons, so keep your eyes on the road. I read a question and give you time to think. Press next to hear the answer, or previous to hear the question again. After the answer, press next if you knew it, or previous if you didn\'t. Press next twice if it was easy. Press previous twice to hear the card again. If you press nothing, I move on and the card stays due. Press pause at any time. Press next to begin.</string>
 </resources>

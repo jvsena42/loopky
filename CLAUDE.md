@@ -152,6 +152,8 @@ Kotlin lint is detekt (`config/detekt/detekt.yml`, with `detekt-formatting` + `d
   `SpeechRecognizer`/`BackgroundTasks`.
 - `shared/src/{android,ios}Main/` — platform glue only (Pubky FFI, TTS, speech recognition, haptics, file I/O). Nothing else lives here. Some is `expect`/`actual`; some is a plain interface bound per-platform in Koin (`Speaker`, `SpeechRecognizer`, `BackgroundTasks`, `PubkyRingPresence`), which is the right form when the implementation needs platform context or lifecycle.
 - `androidApp/src/main/` — Android app. Compose screens in `ui/`, Koin in `di/`, `MainActivity` as entry point. Uses Jetpack Navigation Compose.
+  `car/` is Android Auto: `DriveMediaService` puts the shared `DriveStudySession`
+  (`presentation/drive/`) behind a car's media buttons. Architecture.md §8.9.
 - `cli/` — `loopky`, the headless client. A plain JVM module on `:shared`'s `jvm()` target; it
   resolves repositories from Koin and never touches `presentation/`. See `cli/README.md` for the
   surface and Architecture.md §13 for the decisions.
@@ -646,6 +648,17 @@ Kotlin lint is detekt (`config/detekt/detekt.yml`, with `detekt-formatting` + `d
   on its own and its lower edge simply passes behind it; the rows under the card stay reserved in
   every state for the same reason. Read the flip measurements in Architecture.md §5.1 before touching any
   of it — seven other explanations were measured and all seven were wrong.
+- **Studying while driving is worked blind, so a wrong press must never cost a review.**
+  `DriveStudySession` reads cards aloud and takes Next/Previous, single and double; Android Auto
+  reaches it through `DriveMediaService`. Six things not to undo. **Silence never grades**, and
+  Play/Pause acts at once and is never half of a double press. A press is ignored for a moment after
+  the answer starts or a paused session resumes, because it was aimed at what came before. The
+  `index` moves on **before** the grade is announced, or a pause during that word grades the card
+  twice, and a reload waits for reviews still being written, for the same reason. The player says it
+  is playing **before** it holds audio focus, since Android 15 refuses focus to an app with no
+  foreground service. No card text goes in the media metadata, where the car would draw it. And the
+  service is exported, so `DriveCallers` is what keeps other apps from reading deck titles: a new
+  caller is added there by name *and* must be preinstalled. Architecture.md §8.9.
 - **The study loop's haptics are decided in the ViewModel, never fired on tap by a screen.**
   `StudySessionEffect.Haptic(StudyHaptic)` rides the ordinary effect flow, and the platforms only
   map it — `StudyHapticPlayer` on Android, `UIImpactFeedbackGenerator`/

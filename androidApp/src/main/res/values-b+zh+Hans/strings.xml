@@ -1189,4 +1189,21 @@
     <string name="material_error_quota">此设备已达到当前上限，请稍后再试。</string>
     <string name="material_error_no_cards">这些笔记没有生成卡片。请试试包含更多知识点的笔记。</string>
     <string name="material_error_failed">编写卡片时出错，请重试。</string>
+
+    <!-- Studying in the car. drive_voice_language is the voice that reads drive_tutorial_spoken and the rest of these, so it is the language of this file, never the reader's. -->
+    <string name="drive_voice_language">zh-CN</string>
+    <string name="drive_tab_study">学习</string>
+    <string name="drive_tab_help">帮助</string>
+    <string name="drive_everything">全部待复习</string>
+    <string name="drive_tutorial_title">如何使用按键</string>
+    <string name="drive_question">问题 %1$d/%2$d</string>
+    <string name="drive_answer">答案 %1$d/%2$d</string>
+    <string name="drive_loading">正在获取你的卡片…</string>
+    <string name="drive_finished">现在就这些了。</string>
+    <string name="drive_nothing_due">目前没有要学习的卡片。</string>
+    <string name="drive_signed_out">请先在手机上登录 Loopky。</string>
+    <string name="drive_voice_missing">你的手机没有适合这些卡片的语音。</string>
+    <string name="drive_failed">无法加载你的卡片。请稍后再试。</string>
+    <string name="drive_no_decks">还没有可以朗读的卡组。请在手机上为卡组设置两面的语言。</string>
+    <string name="drive_tutorial_spoken">你可以用车上的按键学习，所以请注视前方道路。我会读出问题，并给你时间思考。按下一首听答案，按上一首再听一遍问题。听完答案后，如果你答对了，按下一首；没答对，按上一首。如果很简单，连按两次下一首。想再听一遍这张卡片，连按两次上一首。如果你什么都不按，我会继续下一张，这张卡片仍然待复习。你可以随时暂停。按下一首开始。</string>
 </resources>

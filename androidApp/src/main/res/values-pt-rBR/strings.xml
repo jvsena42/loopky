@@ -1184,4 +1184,21 @@
     <string name="material_error_quota">Este dispositivo atingiu o limite por enquanto. Tente mais tarde.</string>
     <string name="material_error_no_cards">Essas anotações não renderam cartões. Tente anotações com mais fatos.</string>
     <string name="material_error_failed">Algo deu errado ao escrever os cartões. Tente de novo.</string>
+
+    <!-- Studying in the car. drive_voice_language is the voice that reads drive_tutorial_spoken and the rest of these, so it is the language of this file, never the reader's. -->
+    <string name="drive_voice_language">pt-BR</string>
+    <string name="drive_tab_study">Estudar</string>
+    <string name="drive_tab_help">Ajuda</string>
+    <string name="drive_everything">Tudo para revisar</string>
+    <string name="drive_tutorial_title">Como usar os botões</string>
+    <string name="drive_question">Pergunta %1$d de %2$d</string>
+    <string name="drive_answer">Resposta %1$d de %2$d</string>
+    <string name="drive_loading">Buscando seus cartões…</string>
+    <string name="drive_finished">Por enquanto é só.</string>
+    <string name="drive_nothing_due">Nada para estudar agora.</string>
+    <string name="drive_signed_out">Entre no Loopky pelo celular primeiro.</string>
+    <string name="drive_voice_missing">Seu celular não tem voz para esses cartões.</string>
+    <string name="drive_failed">Não foi possível carregar seus cartões. Tente de novo daqui a pouco.</string>
+    <string name="drive_no_decks">Nenhum baralho pode ser lido em voz alta ainda. Defina os dois idiomas de um baralho no celular.</string>
+    <string name="drive_tutorial_spoken">Você pode estudar com os botões do carro, então fique de olho na estrada. Eu leio uma pergunta e dou um tempo para você pensar. Aperte próxima para ouvir a resposta, ou anterior para ouvir a pergunta de novo. Depois da resposta, aperte próxima se você sabia, ou anterior se não sabia. Aperte próxima duas vezes se foi fácil. Aperte anterior duas vezes para ouvir o cartão de novo. Se você não apertar nada, eu sigo em frente e o cartão continua pendente. Pause quando quiser. Aperte próxima para começar.</string>
 </resources>

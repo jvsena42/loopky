@@ -1657,6 +1657,26 @@ Hard has no button, only a control on the car's screen.
 It is a plain class rather than a ViewModel because no screen of Loopky's owns it: a media service
 does, and hands over its scope.
 
+**Android Auto** (`androidApp/.../car/`) is that service: `DriveMediaService`, a media3
+`MediaLibraryService`. Android Auto projects from the phone, so it runs in the phone app's process
+and studies with the account already signed in there. It is a *media* app because that is the only
+category that may run while driving and that receives the steering-wheel buttons; games are allowed
+only while parked, and a Car App Library app gets no media keys.
+
+- **`DrivePlayer` is a `SimpleBasePlayer` that always holds exactly one item.** With no neighbour to
+  move to, Next and Previous still reach `handleSeek`, as button presses.
+- **Play/Pause is handled in `onMediaButtonEvent`**, or media3 holds each press back to see whether a
+  second follows and turns two into Next. A held button's repeats are dropped there for the same
+  reason.
+- **The player reports playing before it has the speakers.** Android 15 grants audio focus only to an
+  app on screen or with a foreground service, and media3 starts that service because the player says
+  it is playing. Asking first is refused every time the phone is in a pocket.
+- **The service is exported, because Android Auto binds it, so `DriveCallers` decides who is
+  answered.** Deck titles would otherwise be readable by any installed app, and its cards gradable.
+- **Card text never goes in the metadata.** The car would draw it, for a driver to read.
+- The deck list is refreshed on `DeckRepository.changes`, and a service that
+  answered "signed out" checks until somebody signs in on the phone.
+
 ## 9. Cross-cutting concerns
 
 ### 9.1 Dependency injection

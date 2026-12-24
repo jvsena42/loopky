@@ -1184,4 +1184,21 @@
     <string name="material_error_quota">Dieses Gerät hat sein Limit vorerst erreicht. Versuch es später noch einmal.</string>
     <string name="material_error_no_cards">Aus diesen Notizen sind keine Karten entstanden. Versuch es mit Notizen, die mehr Fakten enthalten.</string>
     <string name="material_error_failed">Beim Schreiben der Karten ist etwas schiefgelaufen. Versuch es noch einmal.</string>
+
+    <!-- Studying in the car. drive_voice_language is the voice that reads drive_tutorial_spoken and the rest of these, so it is the language of this file, never the reader's. -->
+    <string name="drive_voice_language">de-DE</string>
+    <string name="drive_tab_study">Lernen</string>
+    <string name="drive_tab_help">Hilfe</string>
+    <string name="drive_everything">Alles Fällige</string>
+    <string name="drive_tutorial_title">So nutzt du die Tasten</string>
+    <string name="drive_question">Frage %1$d von %2$d</string>
+    <string name="drive_answer">Antwort %1$d von %2$d</string>
+    <string name="drive_loading">Deine Karten werden geladen…</string>
+    <string name="drive_finished">Das war erst mal alles.</string>
+    <string name="drive_nothing_due">Im Moment gibt es nichts zu lernen.</string>
+    <string name="drive_signed_out">Melde dich zuerst auf deinem Handy bei Loopky an.</string>
+    <string name="drive_voice_missing">Dein Handy hat keine Stimme für diese Karten.</string>
+    <string name="drive_failed">Deine Karten konnten nicht geladen werden. Versuch es gleich noch einmal.</string>
+    <string name="drive_no_decks">Noch kann kein Stapel vorgelesen werden. Lege auf deinem Handy beide Sprachen eines Stapels fest.</string>
+    <string name="drive_tutorial_spoken">Du kannst mit den Tasten deines Autos lernen, also behalte die Straße im Blick. Ich lese eine Frage vor und gebe dir Zeit zum Nachdenken. Drücke Weiter, um die Antwort zu hören, oder Zurück, um die Frage noch einmal zu hören. Nach der Antwort drückst du Weiter, wenn du sie wusstest, oder Zurück, wenn nicht. Drücke zweimal Weiter, wenn es leicht war. Drücke zweimal Zurück, um die Karte noch einmal zu hören. Wenn du nichts drückst, mache ich weiter und die Karte bleibt fällig. Du kannst jederzeit pausieren. Drücke Weiter, um zu beginnen.</string>
 </resources>

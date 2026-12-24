@@ -1239,4 +1239,21 @@
     <string name="material_error_quota">この端末の利用上限に達しました。後でもう一度お試しください。</string>
     <string name="material_error_no_cards">このノートからはカードを作れませんでした。事実が多く書かれたノートでお試しください。</string>
     <string name="material_error_failed">カードの作成中に問題が発生しました。もう一度お試しください。</string>
+
+    <!-- Studying in the car. drive_voice_language is the voice that reads drive_tutorial_spoken and the rest of these, so it is the language of this file, never the reader's. -->
+    <string name="drive_voice_language">ja-JP</string>
+    <string name="drive_tab_study">学習</string>
+    <string name="drive_tab_help">ヘルプ</string>
+    <string name="drive_everything">復習するカードすべて</string>
+    <string name="drive_tutorial_title">ボタンの使い方</string>
+    <string name="drive_question">問題 %1$d/%2$d</string>
+    <string name="drive_answer">答え %1$d/%2$d</string>
+    <string name="drive_loading">カードを読み込んでいます…</string>
+    <string name="drive_finished">今回はこれで終わりです。</string>
+    <string name="drive_nothing_due">今は学習するカードがありません。</string>
+    <string name="drive_signed_out">先にスマートフォンで Loopky にサインインしてください。</string>
+    <string name="drive_voice_missing">このカードを読み上げる音声がスマートフォンにありません。</string>
+    <string name="drive_failed">カードを読み込めませんでした。少し待ってからもう一度お試しください。</string>
+    <string name="drive_no_decks">読み上げられるデッキがまだありません。スマートフォンでデッキの両面の言語を設定してください。</string>
+    <string name="drive_tutorial_spoken">車のボタンで学習できます。視線は道路に向けたままにしてください。問題を読み上げたあと、考える時間があります。次へのボタンを押すと答えを、前へのボタンを押すと問題をもう一度聞けます。答えのあとは、分かっていたら次へ、分からなかったら前へを押してください。簡単だったら、次へを二回押します。カードをもう一度聞くには、前へを二回押します。何も押さなければ次のカードに進み、そのカードは未復習のまま残ります。いつでも一時停止できます。始めるには、次へを押してください。</string>
 </resources>
