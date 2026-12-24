@@ -9,7 +9,7 @@
 # change what it runs. Dependabot proposes digest bumps for both in one PR (#522), but only while
 # Adoptium rebuilds these jammy tags: a long stretch with no PR means check the tags, not that
 # the image is current.
-FROM --platform=linux/amd64 eclipse-temurin:17-jdk-jammy@sha256:8fa8154a51eb54bcc7d2579576ed1003beeb81e1efd6b9b2e2bee92d3e42ece3 AS builder
+FROM --platform=linux/amd64 eclipse-temurin:17-jdk-jammy@sha256:163b4478e9f04b27dfa6e0c598fe27727b7bf79b75acd2638cff9d264c258735 AS builder
 
 ENV GRADLE_USER_HOME=/gradle
 WORKDIR /src
@@ -18,7 +18,7 @@ COPY . /src
 # No Android SDK in the image and none needed: `:mcp` reaches only `:shared`'s jvm() target.
 RUN ./gradlew --no-daemon --stacktrace :mcp:installDist
 
-FROM --platform=linux/amd64 eclipse-temurin:17-jre-jammy@sha256:fd8fcfc0a08450cb9989b780d5c2d4e62d10d94bb7a0624e41d5431dc09fbaf9 AS runtime
+FROM --platform=linux/amd64 eclipse-temurin:17-jre-jammy@sha256:5a08413e590b6e5a47435cd77447bd965c76317a627dcc9b8239a43db5bde096 AS runtime
 
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y curl \
