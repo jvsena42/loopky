@@ -374,7 +374,8 @@ The iOS app runs against a real homeserver; `journeys/README.md` lists what has 
 
 Never pin what Gradle downloaded: `--write-verification-metadata` would record whatever arrived.
 
-No native library is committed, and CI refuses one anywhere in the history of a branch.
+No native library is committed. CI refuses one anywhere in the history of a branch, and also a new
+archive or a file over 1 MB: `.github/scripts/no-native-libraries.sh` lists what is allowed.
 
 To try an unreleased build, put its libraries in the fork's `maven/libs` and publish it to the local
 Maven repository. A release build of the Android app still verifies the `.so` pins. The CLI and the
