@@ -3,6 +3,7 @@ package com.github.jvsena42.loopky.platform
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import kotlinx.coroutines.CompletableDeferred
 import java.util.Locale
 
 /**
@@ -20,6 +21,7 @@ class AndroidSpeaker(context: Context) : Speaker {
 
     /** The engine will not come up, so an utterance queued for it would wait forever. */
     private var failed = false
+    private val started = CompletableDeferred<Unit>()
 
     /**
      * The engine initializes asynchronously, so a Listen tap in the first moments after launch
@@ -38,6 +40,7 @@ class AndroidSpeaker(context: Context) : Speaker {
     private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
         ready = status == TextToSpeech.SUCCESS
         failed = !ready
+        started.complete(Unit)
         val queued = pending
         pending = null
         if (queued == null) return@TextToSpeech
@@ -100,6 +103,8 @@ class AndroidSpeaker(context: Context) : Speaker {
             }
         }
     }
+
+    override suspend fun awaitReady() = started.await()
 
     override fun stop() {
         pending = null

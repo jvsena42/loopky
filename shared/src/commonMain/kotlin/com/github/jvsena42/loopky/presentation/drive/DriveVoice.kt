@@ -20,6 +20,7 @@ class SpeakerDriveVoice(private val speaker: Speaker) : DriveVoice {
      */
     override suspend fun say(text: String, languageTag: String, rate: Float): SpeakOutcome =
         withTimeoutOrNull(BASE_TIMEOUT_MILLIS + text.length * MILLIS_PER_CHAR) {
+            speaker.awaitReady()
             suspendCancellableCoroutine { continuation ->
                 continuation.invokeOnCancellation { speaker.stop() }
                 val outcome = speaker.speak(text, languageTag, rate) {

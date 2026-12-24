@@ -53,6 +53,8 @@ data class DriveScript(
     val languageTag: String,
     val tutorial: String,
     val gradeNames: Map<SrsGrade, String>,
+    /** Said only when the cards take long enough to arrive that silence would worry the driver. */
+    val loading: String,
     val finished: (reviewed: Int) -> String,
     /** Said when a session cannot run, because a driver will not read the reason off the screen. */
     val problems: Map<DriveMode, String>,

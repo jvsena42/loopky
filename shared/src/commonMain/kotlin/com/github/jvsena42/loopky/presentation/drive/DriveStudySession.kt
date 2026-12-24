@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -229,9 +230,15 @@ class DriveStudySession(
 
     /** The first session ever opens with the guide, which covers the wait for the cards. */
     private suspend fun prepareQueue(pubky: String) = coroutineScope {
-        val loading = async { runSuspendCatching { loadCards() } }
+        val loading = async {
+            runSuspendCatching {
+                checkNotNull(withTimeoutOrNull(LOADING_TIMEOUT) { loadCards() }) { "Loading the cards timed out" }
+            }
+        }
         if (!appPreferences.driveTutorialHeard.first()) readTutorial()
         _state.update { DriveState(mode = DriveMode.Loading, isPlaying = true) }
+        // Silence on a slow network sounds like the app having died.
+        if (withTimeoutOrNull(QUIET_LOADING_TIME) { loading.join() } == null) sayOwn(script.loading)
         val cards = loading.await().getOrThrow()
         queue = cards
         owner = pubky
@@ -258,10 +265,11 @@ class DriveStudySession(
     private suspend fun readTutorial() {
         _state.update { DriveState(mode = DriveMode.Tutorial, isPlaying = true) }
         val line = Line(script.tutorial, script.languageTag)
+        var input: Input
         do {
-            val input = readAndWait(listOf(line), wait = Duration.ZERO, rate = 1f)
+            input = readAndWait(line, wait = Duration.ZERO, rate = 1f)
         } while (input == Input.Repeat)
-        appPreferences.setDriveTutorialHeard(true)
+        if (input !is Input.Unvoiced) appPreferences.setDriveTutorialHeard(true)
     }
 
     private suspend fun study() {
@@ -273,12 +281,20 @@ class DriveStudySession(
                 queue = null
                 return stopWith(DriveMode.SignedOut)
             }
-            val outcome = if (current.deck.id in unvoicedDecks) null else readCard(current)
-            if (outcome == SpeakOutcome.EngineUnavailable) return stopWith(DriveMode.VoiceMissing)
-            if (outcome == SpeakOutcome.LanguageUnavailable) unvoicedDecks += current.deck.id
-            if (outcome == SpeakOutcome.Spoken) cardsRead++
+            val result = if (current.deck.id in unvoicedDecks) null else readCard(current)
+            when ((result as? Input.Unvoiced)?.outcome) {
+                SpeakOutcome.EngineUnavailable -> return stopWith(DriveMode.VoiceMissing)
+                SpeakOutcome.LanguageUnavailable -> unvoicedDecks += current.deck.id
+                else -> if (result != null) cardsRead++
+            }
+            // Before anything else is said: a pause during the grade's name must resume on the next
+            // card, or this one is asked again and graded twice.
             index++
             isAnswering = false
+            if (result is Input.Grade) {
+                record(current.card, result.grade)
+                sayOwn(script.gradeNames.getValue(result.grade))
+            }
         }
         queue = null
         flushAfterWrites()
@@ -288,32 +304,27 @@ class DriveStudySession(
         _state.update { it.copy(isPlaying = false) }
     }
 
-    /** One card from wherever a pause left it to its grade, or to silence. */
-    private suspend fun readCard(current: DriveCard): SpeakOutcome {
+    /** One card, from wherever a pause left it, to the [Input] that ended it. */
+    private suspend fun readCard(current: DriveCard): Input {
         val rate = appPreferences.listenSpeed.first()
-        if (!isAnswering) {
-            show(DriveMode.Question, current)
-            var input: Input
-            do {
-                input = readAndWait(listOf(current.question), THINKING_TIME, rate)
-            } while (input == Input.Repeat)
-            if (input is Input.Unvoiced) return input.outcome
-            isAnswering = true
-            answerGuard = scope.launch { delay(ANSWER_GUARD) }
-        }
-        show(DriveMode.Answer, current)
-        var lines = listOf(current.answer)
+        var thinkingTime = THINKING_TIME
         while (true) {
-            when (val input = readAndWait(lines, GRADING_TIME, rate)) {
-                Input.Repeat -> lines = listOf(current.question, current.answer)
-                is Input.Unvoiced -> return input.outcome
-                is Input.Grade -> {
-                    record(current.card, input.grade)
-                    sayOwn(script.gradeNames.getValue(input.grade))
-                    return SpeakOutcome.Spoken
-                }
-                Input.Advance, Input.Silence -> return SpeakOutcome.Spoken
+            if (!isAnswering) {
+                show(DriveMode.Question, current)
+                val input = readAndWait(current.question, thinkingTime, rate)
+                if (input is Input.Unvoiced) return input
+                if (input == Input.Repeat) continue
+                isAnswering = true
             }
+            // Every way into the answer, resuming included: a second press meant for whatever came
+            // before must not grade it.
+            answerGuard = scope.launch { delay(ANSWER_GUARD) }
+            show(DriveMode.Answer, current)
+            val input = readAndWait(current.answer, GRADING_TIME, rate)
+            if (input != Input.Repeat) return input
+            // Back to a real question, where Next means "the answer" again rather than Good.
+            isAnswering = false
+            thinkingTime = REPLAY_PAUSE
         }
     }
 
@@ -321,21 +332,20 @@ class DriveStudySession(
         it.copy(mode = mode, deckTitle = current.deck.title, position = index + 1)
     }
 
-    /** Read [lines], then wait. Any press ends it, mid-word included. */
-    private suspend fun readAndWait(lines: List<Line>, wait: Duration, rate: Float): Input = coroutineScope {
+    /** Read [line], then wait. Any press ends it, mid-word included. */
+    private suspend fun readAndWait(line: Line, wait: Duration, rate: Float): Input = coroutineScope {
         val waiting = CompletableDeferred<Input>()
         step = waiting
         val reading = launch {
-            for (line in lines) {
-                val outcome = voice.say(line.text, line.languageTag, rate)
-                if (outcome != SpeakOutcome.Spoken) {
-                    waiting.complete(Input.Unvoiced(outcome))
-                    return@launch
-                }
+            val outcome = voice.say(line.text, line.languageTag, rate)
+            if (outcome != SpeakOutcome.Spoken) {
+                waiting.complete(Input.Unvoiced(outcome))
+                return@launch
             }
             delay(wait)
-            // A press made as the time ran out is still the driver's answer.
-            pendingPress?.job?.join()
+            // A press made as the time ran out is still the driver's answer, and so is the one that
+            // replaced it while this waited.
+            while (pendingPress?.job?.isActive == true) pendingPress?.job?.join()
             waiting.complete(Input.Silence)
         }
         val input = waiting.await()
@@ -388,6 +398,11 @@ class DriveStudySession(
         internal val ANSWER_GUARD = 800.milliseconds
         internal val THINKING_TIME = 5.seconds
         internal val GRADING_TIME = 6.seconds
+
+        /** Between question and answer when the whole card is being heard again. */
+        internal val REPLAY_PAUSE = 1.seconds
+        private val QUIET_LOADING_TIME = 3.seconds
+        private val LOADING_TIMEOUT = 60.seconds
 
         /** Past this a side is an article, not something to hold in mind at the wheel. */
         internal const val MAX_SPOKEN_CHARS = 400

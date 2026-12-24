@@ -805,7 +805,11 @@ class FakeSrsRepository : SrsRepository {
     /** cardId → deckId, learned the same way the real repo learns it: from the write. */
     private val stateDecks = mutableMapOf<String, String>()
 
+    /** Holds [dueToday] open, as a homeserver out of reach does. */
+    var dueGate: CompletableDeferred<Unit>? = null
+
     override suspend fun dueToday(): List<Card> {
+        dueGate?.await()
         knownDecks += due.map { it.deckId }
         return due
     }

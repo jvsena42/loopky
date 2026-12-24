@@ -35,6 +35,12 @@ interface Speaker {
      */
     fun speak(text: String, languageTag: String, rate: Float = 1f, onDone: () -> Unit = {}): SpeakOutcome
 
+    /**
+     * Suspends while the engine is starting. [speak] works without this, but an utterance it has to
+     * queue answers [SpeakOutcome.Spoken] before anyone knows whether there is a voice for it.
+     */
+    suspend fun awaitReady() = Unit
+
     /** Silence whatever is being read, or is queued to be. Nothing to do when nothing is. */
     fun stop() = Unit
 

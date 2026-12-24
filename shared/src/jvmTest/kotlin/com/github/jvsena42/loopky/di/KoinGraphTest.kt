@@ -74,7 +74,7 @@ class KoinGraphTest {
     fun `the drive session resolves with what the car's service hands it`() {
         startGraph()
         val koin = KoinPlatform.getKoin()
-        val script = DriveScript("en-US", "", emptyMap(), { "" }, emptyMap())
+        val script = DriveScript("en-US", "", emptyMap(), "", { "" }, emptyMap())
         koin.get<DriveLibrary>()
         koin.get<DriveStudySession> {
             parametersOf(CoroutineScope(SupervisorJob()), SpeakerDriveVoice(NoSpeaker()), script)

@@ -9,6 +9,7 @@ import com.github.jvsena42.loopky.testing.FakeSrsRepository
 import com.github.jvsena42.loopky.testing.fakeSession
 import com.github.jvsena42.loopky.testing.testCard
 import com.github.jvsena42.loopky.testing.testDeck
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
@@ -34,6 +35,7 @@ class DriveStudySessionTest {
         languageTag = "en-US",
         tutorial = "TUTORIAL",
         gradeNames = SrsGrade.entries.associateWith { it.name },
+        loading = "LOADING",
         finished = { "FINISHED $it" },
         problems = DriveMode.entries.associateWith { "PROBLEM $it" },
     )
@@ -151,7 +153,10 @@ class DriveStudySessionTest {
         session.previous()
         advanceTimeBy(200)
         session.previous()
-        advanceTimeBy(SPEECH_MILLIS * 2 + 1)
+        runCurrent()
+        // Reading the question again, Next still means "the answer".
+        assertEquals(DriveMode.Question, session.state.value.mode)
+        advanceTimeBy(SPEECH_MILLIS * 2 + DriveStudySession.REPLAY_PAUSE.inWholeMilliseconds)
 
         assertEquals(listOf("hola", "hello"), voice.said.map { it.first })
         assertEquals(emptyList(), grades())
@@ -281,6 +286,85 @@ class DriveStudySessionTest {
 
         assertTrue(session.state.value.isPlaying)
         assertEquals(emptyList(), grades())
+    }
+
+    @Test
+    fun aPauseWhileTheGradeIsAnnouncedResumesOnTheNextCard() = runTest {
+        seed()
+        val session = session()
+        session.play()
+        reachAnswer(session)
+        session.next()
+        advanceTimeBy(DriveStudySession.DOUBLE_PRESS_WINDOW.inWholeMilliseconds + 100)
+        assertEquals("Good", voice.said.last().first)
+
+        session.pause()
+        session.play()
+        runCurrent()
+
+        assertEquals("gracias", voice.said.last().first)
+        assertEquals(listOf("c1" to SrsGrade.Good), grades())
+    }
+
+    @Test
+    fun aSecondPressToResumeDoesNotGrade() = runTest {
+        seed()
+        val session = session()
+        session.play()
+        reachAnswer(session)
+        session.pause()
+
+        session.next()
+        advanceTimeBy(200)
+        session.next()
+        advanceTimeBy(1_000)
+
+        assertEquals(emptyList(), grades())
+        assertEquals(DriveMode.Answer, session.state.value.mode)
+    }
+
+    @Test
+    fun aChangeOfMindAsTheTimeRunsOutStillGrades() = runTest {
+        seed()
+        val session = session()
+        session.play()
+        runCurrent()
+        session.next()
+        runCurrent()
+        advanceTimeBy(SPEECH_MILLIS + DriveStudySession.GRADING_TIME.inWholeMilliseconds - 100)
+
+        session.next()
+        advanceTimeBy(200)
+        session.previous()
+        advanceTimeBy(1_000)
+
+        assertEquals(listOf("c1" to SrsGrade.Again), grades())
+    }
+
+    @Test
+    fun aSlowLoadIsSaidAndAnEndlessOneIsGivenUpOn() = runTest {
+        seed()
+        srs.dueGate = CompletableDeferred()
+        val session = session()
+
+        session.play()
+        advanceTimeBy(ONE_HOUR)
+
+        assertEquals(listOf("LOADING", "PROBLEM Failed"), voice.said.map { it.first })
+        assertFalse(session.state.value.isPlaying)
+    }
+
+    @Test
+    fun aGuideNobodyCouldHearIsNotMarkedHeard() = runTest {
+        seed()
+        preferences.setDriveTutorialHeard(false)
+        voice.missing += "en-US"
+        val session = session()
+
+        session.play()
+        advanceTimeBy(SPEECH_MILLIS)
+
+        assertFalse(preferences.driveTutorialHeardValue)
     }
 
     @Test

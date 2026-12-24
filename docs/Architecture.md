@@ -1641,7 +1641,7 @@ Hard has no button, only a control on the car's screen.
    Next, which on an answer is a grade.
 3. **A press aimed at the question must not grade the answer.** The answer can replace the question
    in the moment the driver reaches for the button, so for `ANSWER_GUARD` after it does, Next is
-   ignored and Previous repeats.
+   ignored and Previous repeats. That holds however the answer was reached, resuming included.
 4. **Only decks with `speechReady` are offered**, whatever `listenEnabled` says. Reading aloud is the
    whole mode here, so the author's Listen switch is not consulted, but the declared pair is: without
    it the engine reads in the phone's own language.
@@ -1651,7 +1651,8 @@ Hard has no button, only a control on the car's screen.
    built for.
 6. A deck studied both ways is asked forwards only, typing is ignored, and a side with no words or
    more than `MAX_SPOKEN_CHARS` leaves its card out of the queue. The card is untouched and waits for
-   the phone.
+   the phone. A prompt with a *picture* stays in: on a language deck it nearly always illustrates the
+   word, and the odd card that needs it is one the driver can leave unanswered.
 
 It is a plain class rather than a ViewModel because no screen of Loopky's owns it: a media service
 does, and hands over its scope.
