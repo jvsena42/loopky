@@ -420,6 +420,35 @@ class DriveStudySessionTest {
     }
 
     @Test
+    fun nextAfterTheGuideBeginsTheCards() = runTest {
+        seed()
+        val session = session()
+        session.select(DriveChoice.Tutorial)
+        session.play()
+        advanceTimeBy(ONE_HOUR)
+        assertFalse(session.state.value.isPlaying)
+
+        session.next()
+        runCurrent()
+
+        assertEquals(DriveMode.Question, session.state.value.mode)
+    }
+
+    @Test
+    fun nextDuringTheGuideBeginsTheCards() = runTest {
+        seed()
+        val session = session()
+        session.select(DriveChoice.Tutorial)
+        session.play()
+        runCurrent()
+
+        session.next()
+        runCurrent()
+
+        assertEquals(DriveMode.Question, session.state.value.mode)
+    }
+
+    @Test
     fun aGuideNobodyCouldHearIsNotMarkedHeard() = runTest {
         seed()
         preferences.setDriveTutorialHeard(false)

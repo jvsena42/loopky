@@ -66,7 +66,9 @@ class DriveStudySession(
     private val _state = MutableStateFlow(DriveState())
     val state: StateFlow<DriveState> = _state.asStateFlow()
 
-    private var choice: DriveChoice = DriveChoice.Everything
+    /** What [play] plays. A guide that was heard gives way to the cards it leads to. */
+    var choice: DriveChoice = DriveChoice.Everything
+        private set
 
     /** Null until loaded, and again once finished, so another Play asks what is due now. */
     private var queue: List<DriveCard>? = null
@@ -233,9 +235,13 @@ class DriveStudySession(
     private suspend fun runSession() {
         _state.update { it.copy(error = null) }
         if (choice == DriveChoice.Tutorial) {
-            readTutorial()
-            _state.update { DriveState() }
-            return
+            val ending = readTutorial()
+            choice = DriveChoice.Everything
+            // The guide ends with "press next to begin".
+            if (ending != Input.Advance) {
+                _state.update { DriveState() }
+                return
+            }
         }
         val pubky = identityRepository.signedIn() ?: return stopWith(DriveMode.SignedOut)
         if (pubky != owner) queue = null
@@ -279,7 +285,7 @@ class DriveStudySession(
         }
     }
 
-    private suspend fun readTutorial() {
+    private suspend fun readTutorial(): Input {
         _state.update { DriveState(mode = DriveMode.Tutorial, isPlaying = true) }
         val line = Line(script.tutorial, script.languageTag)
         var input: Input
@@ -287,6 +293,7 @@ class DriveStudySession(
             input = readAndWait(line, wait = Duration.ZERO, rate = 1f)
         } while (input == Input.Repeat)
         if (input !is Input.Unvoiced) appPreferences.setDriveTutorialHeard(true)
+        return input
     }
 
     private suspend fun study() {

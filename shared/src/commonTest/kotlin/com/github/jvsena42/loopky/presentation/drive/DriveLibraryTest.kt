@@ -8,12 +8,15 @@ import com.github.jvsena42.loopky.testing.FakeSrsRepository
 import com.github.jvsena42.loopky.testing.testCard
 import com.github.jvsena42.loopky.testing.testDeck
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DriveLibraryTest {
 
     private val srs = FakeSrsRepository()
@@ -67,5 +70,14 @@ class DriveLibraryTest {
         assertEquals("es", library.find("my Spanish Basics deck")?.id)
         assertNull(library.find("german"))
         assertNull(library.find("  "))
+    }
+
+    @Test
+    fun aSpokenRequestDoesNotWaitForTheNetworkWhenTheDeckIsKnown() = runTest {
+        decks.listOwnedGate = CompletableDeferred()
+        decks.cached = CachedDecks(owned = listOf(spanish), followed = emptyList())
+
+        assertEquals("es", library.find("spanish")?.id)
+        assertEquals(0, currentTime)
     }
 }

@@ -1,6 +1,7 @@
 package com.github.jvsena42.loopky.presentation.drive
 
 import com.github.jvsena42.loopky.data.pubky.toErrorReason
+import com.github.jvsena42.loopky.data.repository.CachedDecks
 import com.github.jvsena42.loopky.data.repository.DeckRepository
 import com.github.jvsena42.loopky.data.repository.IdentityRepository
 import com.github.jvsena42.loopky.data.repository.SrsRepository
@@ -56,14 +57,20 @@ class DriveLibrary(
         if (wanted.isEmpty()) return null
         identityRepository.signedIn() ?: return null
         // Not [decks]: a driver who has just spoken is waiting, and nobody is shown the counts.
-        val decks = runSuspendCatching { withTimeoutOrNull(LISTING_TIMEOUT) { listFresh() } ?: listCached() }
+        return runSuspendCatching {
+            deckRepository.listCached()?.all()?.matching(wanted)
+                ?: withTimeoutOrNull(LISTING_TIMEOUT) { listFresh() }?.matching(wanted)
+        }
             .onFailure { Log.e(TAG, "find: FAILED — ${it.message}", it) }
-            .getOrDefault(emptyList())
-            .filter { it.isOffered }
-            .map { DriveDeck(it.id, it.title, counts = null) }
-        return decks.firstOrNull { it.title.equals(wanted, ignoreCase = true) }
-            ?: decks.firstOrNull { it.title.contains(wanted, ignoreCase = true) }
-            ?: decks.firstOrNull { it.title.isNotBlank() && wanted.contains(it.title, ignoreCase = true) }
+            .getOrNull()
+    }
+
+    private fun List<Deck>.matching(wanted: String): DriveDeck? {
+        val offered = filter { it.isOffered && it.title.isNotBlank() }
+        val match = offered.firstOrNull { it.title.equals(wanted, ignoreCase = true) }
+            ?: offered.firstOrNull { it.title.contains(wanted, ignoreCase = true) }
+            ?: offered.firstOrNull { wanted.contains(it.title, ignoreCase = true) }
+        return match?.let { DriveDeck(it.id, it.title, counts = null) }
     }
 
     private val Deck.isOffered: Boolean get() = speechReady && !incomplete
@@ -83,10 +90,10 @@ class DriveLibrary(
         return (owned + followed).distinctBy { it.id }
     }
 
-    private suspend fun listCached(): List<Deck> {
-        val cached = checkNotNull(deckRepository.listCached()) { "The deck listing timed out" }
-        return (cached.owned + cached.followed).distinctBy { it.id }
-    }
+    private suspend fun listCached(): List<Deck> =
+        checkNotNull(deckRepository.listCached()) { "The deck listing timed out" }.all()
+
+    private fun CachedDecks.all(): List<Deck> = (owned + followed).distinctBy { it.id }
 
     private companion object {
         const val TAG = "Loopky/DriveLibrary"
