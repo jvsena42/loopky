@@ -21,7 +21,8 @@ class DriveAudioFocus(
     private val audioManager = requireNotNull(context.getSystemService(AudioManager::class.java))
 
     /** Set while something else has the speakers for a moment, so only that brings the speech back. */
-    private var isInterrupted = false
+    var isInterrupted = false
+        private set
     private var isHeld = false
 
     /** Asked for and not given back, which outlasts [isHeld] while something else interrupts. */

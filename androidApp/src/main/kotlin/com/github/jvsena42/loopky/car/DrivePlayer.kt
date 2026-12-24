@@ -38,7 +38,11 @@ class DrivePlayer(
     private val artwork: ByteArray?,
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
 
-    private var choice: DriveChoice = DriveChoice.Everything
+    /** What the car last asked for by name, shown until a card's own deck is known. */
+    private var chosenTitle: String? = null
+
+    /** Merely connecting must not put a paused player in the phone's notifications. */
+    private var isPrepared = false
 
     /** Play was pressed and the speakers are not ours yet. Shown as playing: see [startWhenHeard]. */
     private var starting: Job? = null
@@ -66,7 +70,9 @@ class DrivePlayer(
 
     /** To be called on every change of the session's state. */
     fun onSessionChanged(state: DriveState) {
-        if (!state.isPlaying && state.mode.isOver) focus.release()
+        // Not while interrupted: a navigation prompt during the loading leaves the session idle too,
+        // and that has to be resumed from.
+        if (!state.isPlaying && state.mode.isOver && !focus.isInterrupted) focus.release()
         invalidateState()
     }
 
@@ -81,13 +87,19 @@ class DrivePlayer(
         val state = session.state.value
         return State.Builder()
             .setAvailableCommands(commands)
-            .setPlaybackState(if (isStarting || state.mode == DriveMode.Loading) STATE_BUFFERING else STATE_READY)
+            .setPlaybackState(
+                when {
+                    !isPrepared -> STATE_IDLE
+                    isStarting || state.mode == DriveMode.Loading -> STATE_BUFFERING
+                    else -> STATE_READY
+                },
+            )
             .setPlayWhenReady(state.isPlaying || isStarting, PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
             .setContentPositionMs(PositionSupplier.ZERO)
             .setPlaylist(
                 listOf(
-                    MediaItemData.Builder(DriveCatalog.idOf(choice))
-                        .setMediaItem(MediaItem.Builder().setMediaId(DriveCatalog.idOf(choice)).build())
+                    MediaItemData.Builder(DriveCatalog.idOf(session.choice))
+                        .setMediaItem(MediaItem.Builder().setMediaId(DriveCatalog.idOf(session.choice)).build())
                         .setMediaMetadata(metadataOf(state))
                         .build(),
                 ),
@@ -96,8 +108,11 @@ class DrivePlayer(
             .build()
     }
 
+    private fun titleOf(choice: DriveChoice): String =
+        chosenTitle?.takeIf { choice is DriveChoice.SingleDeck } ?: texts.titleOf(choice)
+
     private fun metadataOf(state: DriveState): MediaMetadata = MediaMetadata.Builder()
-        .setTitle(state.deckTitle.ifBlank { texts.titleOf(choice) })
+        .setTitle(state.deckTitle.ifBlank { titleOf(session.choice) })
         .setArtist(texts.statusOf(state))
         .apply { artwork?.let { setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) } }
         .build()
@@ -120,6 +135,7 @@ class DrivePlayer(
      */
     private fun startWhenHeard(start: () -> Unit) {
         if (isStarting) return
+        isPrepared = true
         if (focus.request()) return start()
         starting = scope.launch {
             repeat(FOCUS_ATTEMPTS) {
@@ -142,7 +158,7 @@ class DrivePlayer(
     ): ListenableFuture<*> {
         val chosen = mediaItems.getOrNull(startIndex.takeIf { it != C.INDEX_UNSET } ?: 0)
         DriveCatalog.choiceOf(chosen?.mediaId.orEmpty())?.let {
-            choice = it
+            chosenTitle = chosen?.mediaMetadata?.title?.toString()
             session.select(it)
         }
         return Futures.immediateVoidFuture()
@@ -159,7 +175,10 @@ class DrivePlayer(
         return Futures.immediateVoidFuture()
     }
 
-    override fun handlePrepare(): ListenableFuture<*> = Futures.immediateVoidFuture()
+    override fun handlePrepare(): ListenableFuture<*> {
+        isPrepared = true
+        return Futures.immediateVoidFuture()
+    }
 
     override fun handleStop(): ListenableFuture<*> = handleSetPlayWhenReady(false)
 
@@ -170,13 +189,10 @@ class DrivePlayer(
         return Futures.immediateVoidFuture()
     }
 
-    /**
-     * The session stopped by itself, as opposed to waiting for the driver to press Play again. Idle
-     * is not that: a navigation prompt during the loading lands there, and has to be resumed from.
-     */
+    /** The session stopped by itself, as opposed to waiting for the driver to press Play again. */
     private val DriveMode.isOver: Boolean
         get() = when (this) {
-            DriveMode.Idle, DriveMode.Loading, DriveMode.Tutorial, DriveMode.Question, DriveMode.Answer -> false
+            DriveMode.Loading, DriveMode.Tutorial, DriveMode.Question, DriveMode.Answer -> false
             else -> true
         }
 

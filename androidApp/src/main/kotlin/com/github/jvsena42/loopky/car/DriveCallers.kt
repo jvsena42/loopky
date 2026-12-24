@@ -12,7 +12,10 @@ import com.github.jvsena42.loopky.BuildConfig
 /**
  * Who may browse decks and press buttons through the exported media service. The service has to be
  * exported for Android Auto to bind it, and without this any installed app could read the deck
- * titles and grade cards.
+ * titles and start a session.
+ *
+ * Media keys are not judged here. Android hands them to whichever session is playing, and any app
+ * may send one, as button remappers do.
  *
  * It starts from the uid, the one thing about a caller the system vouches for. media3's `isTrusted`
  * does not: it checks permissions against a pid the caller may have written itself. Its

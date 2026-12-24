@@ -39,6 +39,8 @@ class DriveLibraryCallback(
     private val onSignedOut: () -> Unit,
 ) : MediaLibrarySession.Callback {
 
+    private var deckTitles: Map<String, String> = emptyMap()
+
     override fun onConnect(
         session: MediaSession,
         controller: MediaSession.ControllerInfo,
@@ -96,7 +98,7 @@ class DriveLibraryCallback(
         browser: MediaSession.ControllerInfo,
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<MediaItem>> =
-        Futures.immediateFuture(LibraryResult.ofItem(folder(DriveCatalog.ROOT, ""), params))
+        Futures.immediateFuture(LibraryResult.ofItem(requireNotNull(folderOf(DriveCatalog.ROOT)), params))
 
     override fun onGetChildren(
         session: MediaLibrarySession,
@@ -108,10 +110,7 @@ class DriveLibraryCallback(
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = when (parentId) {
         DriveCatalog.ROOT -> Futures.immediateFuture(
             LibraryResult.ofItemList(
-                listOf(
-                    folder(DriveCatalog.TAB_STUDY, texts.studyTab, R.drawable.ic_drive_cards),
-                    folder(DriveCatalog.TAB_HELP, texts.helpTab, R.drawable.ic_drive_help),
-                ),
+                listOfNotNull(folderOf(DriveCatalog.TAB_STUDY), folderOf(DriveCatalog.TAB_HELP)),
                 params,
             ),
         )
@@ -127,9 +126,11 @@ class DriveLibraryCallback(
         browser: MediaSession.ControllerInfo,
         mediaId: String,
     ): ListenableFuture<LibraryResult<MediaItem>> {
-        val choice = DriveCatalog.choiceOf(mediaId)
+        // The folders too: media3 looks a parent up here before it lets a car subscribe to it, and
+        // without a subscription the car is never told that its list changed.
+        val item = folderOf(mediaId) ?: DriveCatalog.choiceOf(mediaId)?.let { playable(it, titleOf(it)) }
             ?: return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
-        return Futures.immediateFuture(LibraryResult.ofItem(playable(choice), null))
+        return Futures.immediateFuture(LibraryResult.ofItem(item, null))
     }
 
     private suspend fun studyItems(params: LibraryParams?): LibraryResult<ImmutableList<MediaItem>> =
@@ -144,6 +145,7 @@ class DriveLibraryCallback(
             is DriveDecks.Loaded -> if (answer.decks.isEmpty()) {
                 LibraryResult.ofError(SessionError(SessionError.ERROR_NOT_SUPPORTED, texts.noDecks))
             } else {
+                deckTitles = answer.decks.associate { it.id to it.title }
                 LibraryResult.ofItemList(
                     listOf(playable(DriveChoice.Everything)) + answer.decks.map {
                         playable(DriveChoice.SingleDeck(it.id), it.title, texts.countOf(it))
@@ -162,9 +164,10 @@ class DriveLibraryCallback(
         mediaItems: MutableList<MediaItem>,
     ): ListenableFuture<List<MediaItem>> = answer {
         mediaItems.map { item ->
+            val choice = DriveCatalog.choiceOf(item.mediaId)
             val query = item.requestMetadata.searchQuery
             when {
-                DriveCatalog.choiceOf(item.mediaId) != null -> item
+                choice != null -> playable(choice, titleOf(choice))
                 query.isNullOrBlank() -> playable(DriveChoice.Everything)
                 else -> library.find(query)
                     ?.let { playable(DriveChoice.SingleDeck(it.id), it.title) }
@@ -189,6 +192,17 @@ class DriveLibraryCallback(
                 .build(),
         )
         .build()
+
+    /** A car asks to play by id alone, so the names are remembered from the list it was given. */
+    private fun titleOf(choice: DriveChoice): String =
+        (choice as? DriveChoice.SingleDeck)?.let { deckTitles[it.deckId] } ?: texts.titleOf(choice)
+
+    private fun folderOf(id: String): MediaItem? = when (id) {
+        DriveCatalog.ROOT -> folder(id, title = "")
+        DriveCatalog.TAB_STUDY -> folder(id, texts.studyTab, R.drawable.ic_drive_cards)
+        DriveCatalog.TAB_HELP -> folder(id, texts.helpTab, R.drawable.ic_drive_help)
+        else -> null
+    }
 
     private fun folder(id: String, title: String, icon: Int? = null): MediaItem = MediaItem.Builder()
         .setMediaId(id)
