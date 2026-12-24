@@ -13,11 +13,18 @@ import com.github.jvsena42.loopky.data.repository.SettingsRepository
 import com.github.jvsena42.loopky.data.repository.SignupRepository
 import com.github.jvsena42.loopky.data.repository.SrsRepository
 import com.github.jvsena42.loopky.data.repository.TagRepository
+import com.github.jvsena42.loopky.platform.NoSpeaker
 import com.github.jvsena42.loopky.platform.PassThroughMediaProcessor
+import com.github.jvsena42.loopky.presentation.drive.DriveLibrary
+import com.github.jvsena42.loopky.presentation.drive.DriveScript
+import com.github.jvsena42.loopky.presentation.drive.DriveStudySession
+import com.github.jvsena42.loopky.presentation.drive.SpeakerDriveVoice
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.isActive
 import org.koin.core.Koin
 import org.koin.core.context.stopKoin
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import org.koin.mp.KoinPlatform
 import kotlin.io.path.createTempDirectory
@@ -61,6 +68,17 @@ class KoinGraphTest {
         koin.get<SrsRepository>()
         koin.get<MediaRepository>()
         koin.get<SettingsRepository>()
+    }
+
+    @Test
+    fun `the drive session resolves with what the car's service hands it`() {
+        startGraph()
+        val koin = KoinPlatform.getKoin()
+        val script = DriveScript("en-US", "", emptyMap(), { "" }, emptyMap())
+        koin.get<DriveLibrary>()
+        koin.get<DriveStudySession> {
+            parametersOf(CoroutineScope(SupervisorJob()), SpeakerDriveVoice(NoSpeaker()), script)
+        }
     }
 
     // A per-user graph on a server is closed many times per process; a repository scope that
