@@ -1590,6 +1590,7 @@ class FakeAppPreferences(
     updatePromptDay: Int = NO_UPDATE_PROMPT_DAY,
     storeRatingHistory: StoreRatingHistory = StoreRatingHistory(),
     listenSpeed: Float = ListenSpeed.DEFAULT,
+    driveTutorialHeard: Boolean = false,
     recentTopics: Map<TopicScreen, List<Tag>> = emptyMap(),
 ) : AppPreferences {
     private val _shareOnPubky = MutableStateFlow(shareOnPubky)
@@ -1707,6 +1708,16 @@ class FakeAppPreferences(
 
     override suspend fun setListenSpeed(rate: Float) {
         _listenSpeed.update { ListenSpeed.sanitized(rate) }
+    }
+
+    private val _driveTutorialHeard = MutableStateFlow(driveTutorialHeard)
+    override val driveTutorialHeard: Flow<Boolean> = _driveTutorialHeard.asStateFlow()
+
+    /** The current value, for a test that asserts on it without collecting. */
+    val driveTutorialHeardValue: Boolean get() = _driveTutorialHeard.value
+
+    override suspend fun setDriveTutorialHeard(heard: Boolean) {
+        _driveTutorialHeard.update { heard }
     }
 
     private val _recentTopics = TopicScreen.entries.associateWith { MutableStateFlow(recentTopics[it].orEmpty()) }

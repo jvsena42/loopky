@@ -32,6 +32,7 @@ class InMemorySecureSessionStore : SecureSessionStore {
     override suspend fun clear() = session.update { null }
 }
 
+@Suppress("TooManyFunctions") // One getter and one setter per preference.
 class InMemoryAppPreferences : AppPreferences {
 
     private val _shareOnPubky = MutableStateFlow(DEFAULT_SHARE_ON_PUBKY)
@@ -82,6 +83,10 @@ class InMemoryAppPreferences : AppPreferences {
     private val _listenSpeed = MutableStateFlow(ListenSpeed.DEFAULT)
     override val listenSpeed: Flow<Float> = _listenSpeed.asStateFlow()
     override suspend fun setListenSpeed(rate: Float) = _listenSpeed.update { ListenSpeed.sanitized(rate) }
+
+    private val _driveTutorialHeard = MutableStateFlow(false)
+    override val driveTutorialHeard: Flow<Boolean> = _driveTutorialHeard.asStateFlow()
+    override suspend fun setDriveTutorialHeard(heard: Boolean) = _driveTutorialHeard.update { heard }
 
     private val _recentTopics = TopicScreen.entries.associateWith { MutableStateFlow(emptyList<Tag>()) }
     override fun recentTopics(screen: TopicScreen): Flow<List<Tag>> = _recentTopics.getValue(screen).asStateFlow()

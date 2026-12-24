@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /** Android [AppPreferences] over plain `SharedPreferences` — no encryption, none needed. */
+@Suppress("TooManyFunctions") // One getter and one setter per preference.
 class AndroidAppPreferences(context: Context) : AppPreferences {
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
@@ -173,6 +174,16 @@ class AndroidAppPreferences(context: Context) : AppPreferences {
             prefs.edit().putFloat(KEY_LISTEN_SPEED, sanitized).apply()
         }
         _listenSpeed.update { sanitized }
+    }
+
+    private val _driveTutorialHeard = MutableStateFlow(prefs.getBoolean(KEY_DRIVE_TUTORIAL_HEARD, false))
+    override val driveTutorialHeard: Flow<Boolean> = _driveTutorialHeard.asStateFlow()
+
+    override suspend fun setDriveTutorialHeard(heard: Boolean) {
+        withContext(Dispatchers.IO) {
+            prefs.edit().putBoolean(KEY_DRIVE_TUTORIAL_HEARD, heard).apply()
+        }
+        _driveTutorialHeard.update { heard }
     }
 
     private val _recentTopics = TopicScreen.entries.associateWith {
