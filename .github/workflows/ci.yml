@@ -39,6 +39,10 @@ jobs:
           # The base commit has to be in the history for any of this to be answerable.
           fetch-depth: 0
 
+      # In this job because it has the whole history.
+      - name: No native library in the history
+        run: .github/scripts/no-native-libraries.sh
+
       - id: filter
         env:
           EVENT: ${{ github.event_name }}
