@@ -2,6 +2,7 @@ package com.github.jvsena42.loopky.presentation.drive
 
 import com.github.jvsena42.loopky.platform.SpeakOutcome
 import com.github.jvsena42.loopky.platform.Speaker
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
@@ -23,10 +24,13 @@ class SpeakerDriveVoice(private val speaker: Speaker) : DriveVoice {
             speaker.awaitReady()
             suspendCancellableCoroutine { continuation ->
                 continuation.invokeOnCancellation { speaker.stop() }
-                val outcome = speaker.speak(text, languageTag, rate) {
-                    if (continuation.isActive) continuation.resume(SpeakOutcome.Spoken)
+                // An engine can report the end from its own thread while also refusing here.
+                val isFinished = CompletableDeferred<Unit>()
+                fun finish(outcome: SpeakOutcome) {
+                    if (isFinished.complete(Unit) && continuation.isActive) continuation.resume(outcome)
                 }
-                if (outcome != SpeakOutcome.Spoken && continuation.isActive) continuation.resume(outcome)
+                val outcome = speaker.speak(text, languageTag, rate) { finish(SpeakOutcome.Spoken) }
+                if (outcome != SpeakOutcome.Spoken) finish(outcome)
             }
         } ?: SpeakOutcome.Spoken
 

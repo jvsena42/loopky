@@ -355,6 +355,71 @@ class DriveStudySessionTest {
     }
 
     @Test
+    fun aReloadWaitsForReviewsStillBeingWritten() = runTest {
+        seed()
+        srs.reviewGate = CompletableDeferred()
+        val session = session()
+        session.play()
+        reachAnswer(session)
+        session.grade(SrsGrade.Good)
+        runCurrent()
+
+        session.select(DriveChoice.SingleDeck("deck1"))
+        advanceTimeBy(1_000)
+        assertEquals(DriveMode.Loading, session.state.value.mode)
+        srs.reviewGate?.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf("c1" to SrsGrade.Good), grades())
+        assertEquals(DriveMode.Question, session.state.value.mode)
+    }
+
+    @Test
+    fun playAfterNothingDueAsksAgain() = runTest {
+        seed()
+        val due = srs.due
+        srs.due = emptyList()
+        val session = session()
+        session.play()
+        advanceTimeBy(ONE_HOUR)
+        assertEquals(DriveMode.NothingDue, session.state.value.mode)
+
+        srs.due = due
+        session.play()
+        runCurrent()
+
+        assertEquals(DriveMode.Question, session.state.value.mode)
+    }
+
+    @Test
+    fun aSecondPressToResumeDoesNotSkipTheQuestion() = runTest {
+        seed()
+        val session = session()
+        session.play()
+        runCurrent()
+        session.pause()
+
+        session.next()
+        advanceTimeBy(200)
+        session.next()
+        runCurrent()
+
+        assertEquals(DriveMode.Question, session.state.value.mode)
+    }
+
+    @Test
+    fun theQuestionAgainComesWithTheFullTimeToThink() = runTest {
+        seed()
+        val session = session()
+        session.play()
+        advanceTimeBy(SPEECH_MILLIS + DriveStudySession.THINKING_TIME.inWholeMilliseconds + 100)
+        session.previous()
+        advanceTimeBy(SPEECH_MILLIS + DriveStudySession.THINKING_TIME.inWholeMilliseconds - 100)
+
+        assertEquals(DriveMode.Question, session.state.value.mode)
+    }
+
+    @Test
     fun aGuideNobodyCouldHearIsNotMarkedHeard() = runTest {
         seed()
         preferences.setDriveTutorialHeard(false)

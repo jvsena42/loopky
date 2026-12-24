@@ -90,6 +90,9 @@ class DriveStudySession(
     private var pendingPress: PendingPress? = null
     private var answerGuard: Job? = null
 
+    /** Set while a second press may still belong to the one that resumed a paused session. */
+    private var resumeGuard: Job? = null
+
     private class DriveCard(val card: Card, val deck: Deck) {
         val question = Line(card.front.text.spoken(), requireNotNull(deck.frontLang))
         val answer = Line(card.back.text.spoken(), requireNotNull(deck.backLang))
@@ -101,7 +104,12 @@ class DriveStudySession(
         /** The wait ran out with no press. */
         data object Silence : Input
         data object Advance : Input
+
+        /** The question again, with the full time to think. */
         data object Repeat : Input
+
+        /** The whole card again, from its answer. */
+        data object Replay : Input
         data class Grade(val grade: SrsGrade) : Input
         data class Unvoiced(val outcome: SpeakOutcome) : Input
     }
@@ -134,8 +142,14 @@ class DriveStudySession(
     }
 
     /** A press while paused only resumes: the driver may not remember which card it was on. */
+    private fun resume() {
+        resumeGuard = scope.launch { delay(ANSWER_GUARD) }
+        play()
+    }
+
     fun next() {
-        if (!_state.value.isPlaying) return play()
+        if (!_state.value.isPlaying) return resume()
+        if (resumeGuard?.isActive == true) return
         when (_state.value.mode) {
             DriveMode.Tutorial, DriveMode.Question -> step?.complete(Input.Advance)
             DriveMode.Answer -> if (answerGuard?.isActive != true) pressForGrade(Button.Next)
@@ -144,7 +158,8 @@ class DriveStudySession(
     }
 
     fun previous() {
-        if (!_state.value.isPlaying) return play()
+        if (!_state.value.isPlaying) return resume()
+        if (resumeGuard?.isActive == true) return
         when (_state.value.mode) {
             DriveMode.Tutorial, DriveMode.Question -> step?.complete(Input.Repeat)
             DriveMode.Answer ->
@@ -173,7 +188,7 @@ class DriveStudySession(
     private fun pressForGrade(button: Button) {
         val waiting = step ?: return
         if (pendingPress?.takeIf { it.job.isActive }?.button == button) {
-            settle(if (button == Button.Next) Input.Grade(SrsGrade.Easy) else Input.Repeat)
+            settle(if (button == Button.Next) Input.Grade(SrsGrade.Easy) else Input.Replay)
             return
         }
         // The other button within the window is a change of mind, so it starts over.
@@ -250,6 +265,8 @@ class DriveStudySession(
     }
 
     private suspend fun loadCards(): List<DriveCard> {
+        // A review still being written leaves its card due, and it would be asked and graded again.
+        lastWrite?.join()
         val cards = when (val chosen = choice) {
             is DriveChoice.SingleDeck -> srsRepository.dueForDeck(chosen.deckId)
             else -> srsRepository.dueToday()
@@ -274,7 +291,10 @@ class DriveStudySession(
 
     private suspend fun study() {
         val cards = queue.orEmpty()
-        if (cards.isEmpty()) return stopWith(DriveMode.NothingDue)
+        if (cards.isEmpty()) {
+            queue = null
+            return stopWith(DriveMode.NothingDue)
+        }
         while (index < cards.size) {
             val current = cards[index]
             if (currentPubky() != owner) {
@@ -321,10 +341,10 @@ class DriveStudySession(
             answerGuard = scope.launch { delay(ANSWER_GUARD) }
             show(DriveMode.Answer, current)
             val input = readAndWait(current.answer, GRADING_TIME, rate)
-            if (input != Input.Repeat) return input
+            if (input != Input.Repeat && input != Input.Replay) return input
             // Back to a real question, where Next means "the answer" again rather than Good.
             isAnswering = false
-            thinkingTime = REPLAY_PAUSE
+            if (input == Input.Replay) thinkingTime = REPLAY_PAUSE
         }
     }
 
@@ -385,7 +405,8 @@ class DriveStudySession(
     }
 
     private suspend fun sayOwn(text: String) {
-        voice.say(text, script.languageTag)
+        runSuspendCatching { voice.say(text, script.languageTag) }
+            .onFailure { Log.e(TAG, "sayOwn: FAILED — ${it.message}", it) }
     }
 
     private suspend fun currentPubky(): String? = identityRepository.currentSession()?.identity?.pubky

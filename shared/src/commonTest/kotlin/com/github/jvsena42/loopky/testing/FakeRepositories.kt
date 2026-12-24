@@ -930,7 +930,11 @@ class FakeSrsRepository : SrsRepository {
         }
     }
 
+    /** Holds [review] open, as every twentieth one waits for the homeserver. */
+    var reviewGate: CompletableDeferred<Unit>? = null
+
     override suspend fun review(card: Card, grade: SrsGrade): Result<SrsState> {
+        reviewGate?.await()
         reviews.add(card to grade)
         val wasNew = states[card.id] == null
         _dailyProgress.update {
