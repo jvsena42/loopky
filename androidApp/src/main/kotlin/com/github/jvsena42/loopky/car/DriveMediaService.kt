@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.Process
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
@@ -32,6 +33,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
 import org.koin.core.parameter.parametersOf
 import java.io.ByteArrayOutputStream
+import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -71,6 +73,8 @@ class DriveMediaService : MediaLibraryService() {
                 onSignedOut = ::refreshOnceSignedIn,
             ),
         )
+            // Unguessable, because an intent naming this session is obeyed. See [onGetSession].
+            .setId(UUID.randomUUID().toString())
             .setSessionActivity(openLoopky())
             .setMediaButtonPreferences(
                 ImmutableList.of(
@@ -104,7 +108,16 @@ class DriveMediaService : MediaLibraryService() {
         }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = librarySession
+    /**
+     * Any app can start an exported service, and media3 obeys a media button sent that way as if it
+     * were our own notification, without [DriveCallers] being asked. Ours name the session; one that
+     * does not arrives here with no uid. So does a browser's first bind, which [DriveCallers] sees next.
+     */
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
+        librarySession.takeIf {
+            controllerInfo.uid != Process.INVALID_UID ||
+                controllerInfo.packageName == MediaSession.ControllerInfo.LEGACY_CONTROLLER_PACKAGE_NAME
+        }
 
     override fun onDestroy() {
         librarySession.release()

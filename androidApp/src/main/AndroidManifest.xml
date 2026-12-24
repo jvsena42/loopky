@@ -43,6 +43,10 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- DriveCallers looks these up before letting them study in the car. -->
+        <package android:name="com.google.android.projection.gearhead" />
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <package android:name="com.google.android.carassistant" />
     </queries>
 
     <!-- Backup is off, and this is not an oversight waiting to be "fixed" into a restore feature.

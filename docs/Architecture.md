@@ -1673,6 +1673,9 @@ only while parked, and a Car App Library app gets no media keys.
   it is playing. Asking first is refused every time the phone is in a pocket.
 - **The service is exported, because Android Auto binds it, so `DriveCallers` decides who is
   answered.** Deck titles would otherwise be readable by any installed app, and its cards gradable.
+  It judges by uid, because media3's `isTrusted` believes a pid the caller supplies. A media button
+  sent with `startService` never reaches it, so the session's id is random and `onGetSession` refuses
+  an intent that does not carry it.
 - **Card text never goes in the metadata.** The car would draw it, for a driver to read.
 - The deck list is refreshed on `DeckRepository.changes`, and a service that
   answered "signed out" checks until somebody signs in on the phone.

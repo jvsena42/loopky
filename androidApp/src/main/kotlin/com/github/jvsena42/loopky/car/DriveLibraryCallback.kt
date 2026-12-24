@@ -20,6 +20,7 @@ import com.github.jvsena42.loopky.domain.model.SrsGrade
 import com.github.jvsena42.loopky.presentation.drive.DriveChoice
 import com.github.jvsena42.loopky.presentation.drive.DriveDecks
 import com.github.jvsena42.loopky.presentation.drive.DriveLibrary
+import com.github.jvsena42.loopky.util.runSuspendCatching
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -204,7 +205,9 @@ class DriveLibraryCallback(
 
     private fun <T> answer(block: suspend () -> T): ListenableFuture<T> {
         val future = SettableFuture.create<T>()
-        val job = scope.launch { future.set(block()) }
+        val job = scope.launch {
+            runSuspendCatching { block() }.onSuccess(future::set).onFailure(future::setException)
+        }
         job.invokeOnCompletion { if (!future.isDone) future.cancel(false) }
         return future
     }

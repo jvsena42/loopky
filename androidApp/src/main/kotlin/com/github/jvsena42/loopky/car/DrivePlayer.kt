@@ -170,10 +170,13 @@ class DrivePlayer(
         return Futures.immediateVoidFuture()
     }
 
-    /** The session stopped by itself, as opposed to waiting for the driver to press Play again. */
+    /**
+     * The session stopped by itself, as opposed to waiting for the driver to press Play again. Idle
+     * is not that: a navigation prompt during the loading lands there, and has to be resumed from.
+     */
     private val DriveMode.isOver: Boolean
         get() = when (this) {
-            DriveMode.Tutorial, DriveMode.Question, DriveMode.Answer, DriveMode.Loading -> false
+            DriveMode.Idle, DriveMode.Loading, DriveMode.Tutorial, DriveMode.Question, DriveMode.Answer -> false
             else -> true
         }
 

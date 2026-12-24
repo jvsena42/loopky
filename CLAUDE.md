@@ -658,7 +658,7 @@ Kotlin lint is detekt (`config/detekt/detekt.yml`, with `detekt-formatting` + `d
   is playing **before** it holds audio focus, since Android 15 refuses focus to an app with no
   foreground service. No card text goes in the media metadata, where the car would draw it. And the
   service is exported, so `DriveCallers` is what keeps other apps from reading deck titles: a new
-  caller is added there by name *and* must be preinstalled. Architecture.md §8.9.
+  caller is added there by name *and* must be preinstalled, and `isTrusted` is not a substitute. Architecture.md §8.9.
 - **The study loop's haptics are decided in the ViewModel, never fired on tap by a screen.**
   `StudySessionEffect.Haptic(StudyHaptic)` rides the ordinary effect flow, and the platforms only
   map it — `StudyHapticPlayer` on Android, `UIImpactFeedbackGenerator`/

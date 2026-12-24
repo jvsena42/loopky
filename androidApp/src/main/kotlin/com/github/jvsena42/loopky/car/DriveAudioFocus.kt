@@ -24,6 +24,9 @@ class DriveAudioFocus(
     private var isInterrupted = false
     private var isHeld = false
 
+    /** Asked for and not given back, which outlasts [isHeld] while something else interrupts. */
+    private var isRequested = false
+
     private val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
         .setAudioAttributes(
             AudioAttributes.Builder()
@@ -44,10 +47,12 @@ class DriveAudioFocus(
     }
 
     fun request(): Boolean {
-        isInterrupted = false
         if (isHeld) return true
+        // Refused during a call, which leaves the interruption standing: the end of it resumes.
         isHeld = audioManager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        if (isHeld) {
+        if (isHeld) isInterrupted = false
+        if (isHeld && !isRequested) {
+            isRequested = true
             ContextCompat.registerReceiver(
                 context,
                 becomingNoisy,
@@ -60,17 +65,21 @@ class DriveAudioFocus(
 
     fun release() {
         isInterrupted = false
-        if (!isHeld) return
         isHeld = false
+        if (!isRequested) return
+        isRequested = false
         audioManager.abandonAudioFocusRequest(request)
         context.unregisterReceiver(becomingNoisy)
     }
 
     private fun onFocusChange(change: Int) {
         when (change) {
-            AudioManager.AUDIOFOCUS_GAIN -> if (isInterrupted) {
-                isInterrupted = false
-                onResumed()
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                isHeld = true
+                if (isInterrupted) {
+                    isInterrupted = false
+                    onResumed()
+                }
             }
             AudioManager.AUDIOFOCUS_LOSS -> {
                 release()
@@ -79,6 +88,7 @@ class DriveAudioFocus(
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
             -> {
+                isHeld = false
                 isInterrupted = true
                 onInterrupted()
             }
