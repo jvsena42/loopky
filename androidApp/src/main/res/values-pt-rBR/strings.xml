@@ -1193,12 +1193,12 @@
     <string name="drive_tutorial_title">Como usar os botões</string>
     <string name="drive_question">Pergunta %1$d de %2$d</string>
     <string name="drive_answer">Resposta %1$d de %2$d</string>
-    <string name="drive_loading">Buscando seus cartões…</string>
+    <string name="drive_loading">Buscando suas cartas…</string>
     <string name="drive_finished">Por enquanto é só.</string>
     <string name="drive_nothing_due">Nada para estudar agora.</string>
     <string name="drive_signed_out">Entre no Loopky pelo celular primeiro.</string>
-    <string name="drive_voice_missing">Seu celular não tem voz para esses cartões.</string>
-    <string name="drive_failed">Não foi possível carregar seus cartões. Tente de novo daqui a pouco.</string>
+    <string name="drive_voice_missing">Seu celular não tem voz para essas cartas.</string>
+    <string name="drive_failed">Não foi possível carregar suas cartas. Tente de novo daqui a pouco.</string>
     <string name="drive_no_decks">Nenhum baralho pode ser lido em voz alta ainda. Defina os dois idiomas de um baralho no celular.</string>
-    <string name="drive_tutorial_spoken">Você pode estudar com os botões do carro, então fique de olho na estrada. Eu leio uma pergunta e dou um tempo para você pensar. Aperte próxima para ouvir a resposta, ou anterior para ouvir a pergunta de novo. Depois da resposta, aperte próxima se você sabia, ou anterior se não sabia. Aperte próxima duas vezes se foi fácil. Aperte anterior duas vezes para ouvir o cartão de novo. Se você não apertar nada, eu sigo em frente e o cartão continua pendente. Pause quando quiser. Aperte próxima para começar.</string>
+    <string name="drive_tutorial_spoken">Você pode estudar com os botões do carro, então fique de olho na estrada. Eu leio uma pergunta e dou um tempo para você pensar. Aperte próxima para ouvir a resposta, ou anterior para ouvir a pergunta de novo. Depois da resposta, aperte próxima se você sabia, ou anterior se não sabia. Aperte próxima duas vezes se foi fácil. Aperte anterior duas vezes para ouvir a carta de novo. Se você não apertar nada, eu sigo em frente e a carta continua para revisar. Pause quando quiser. Aperte próxima para começar.</string>
 </resources>
