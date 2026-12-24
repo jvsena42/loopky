@@ -54,7 +54,13 @@ class DriveLibrary(
     suspend fun find(query: String): DriveDeck? {
         val wanted = query.trim()
         if (wanted.isEmpty()) return null
-        val decks = (decks() as? DriveDecks.Loaded)?.decks.orEmpty()
+        identityRepository.signedIn() ?: return null
+        // Not [decks]: a driver who has just spoken is waiting, and nobody is shown the counts.
+        val decks = runSuspendCatching { withTimeoutOrNull(LISTING_TIMEOUT) { listFresh() } ?: listCached() }
+            .onFailure { Log.e(TAG, "find: FAILED — ${it.message}", it) }
+            .getOrDefault(emptyList())
+            .filter { it.isOffered }
+            .map { DriveDeck(it.id, it.title, counts = null) }
         return decks.firstOrNull { it.title.equals(wanted, ignoreCase = true) }
             ?: decks.firstOrNull { it.title.contains(wanted, ignoreCase = true) }
             ?: decks.firstOrNull { it.title.isNotBlank() && wanted.contains(it.title, ignoreCase = true) }
