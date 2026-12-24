@@ -35,6 +35,9 @@ interface Speaker {
      */
     fun speak(text: String, languageTag: String, rate: Float = 1f, onDone: () -> Unit = {}): SpeakOutcome
 
+    /** Silence whatever is being read, or is queued to be. Nothing to do when nothing is. */
+    fun stop() = Unit
+
     /**
      * BCP-47 tags the installed engine can actually voice, for the deck language picker. Empty
      * while the engine is still initializing or when there is none, in which case the picker

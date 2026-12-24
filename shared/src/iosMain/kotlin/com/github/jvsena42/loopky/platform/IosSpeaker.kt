@@ -44,6 +44,10 @@ class IosSpeaker : Speaker {
         return SpeakOutcome.Spoken
     }
 
+    override fun stop() {
+        synthesizer.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
+    }
+
     /**
      * `AVSpeechUtterance.rate` is a 0..1 scale, not a multiplier: the default is normal speed and
      * the minimum about half of it.
