@@ -6,7 +6,7 @@ android-minSdk = "29"
 android-targetSdk = "36"
 androidx-activity = "1.13.0"
 androidx-appcompat = "1.8.0"
-androidx-core = "1.19.1"
+androidx-core = "1.20.0"
 androidx-core-splashscreen = "1.2.0"
 androidx-credentials = "1.6.0"
 androidx-espresso = "3.7.0"
@@ -17,7 +17,7 @@ androidx-work = "2.12.0"
 # material3-adaptive, the icon pack — to a set Google released together, so the artifacts below
 # carry no version of their own. Loopky left Compose Multiplatform at #273: iOS is SwiftUI, and
 # `:shared` has no Compose in it, so the JetBrains build bought nothing and cost an alpha pin.
-composeBom = "2026.11.01"
+composeBom = "2026.12.00"
 junit = "4.13.2"
 kotlin = "2.4.21"
 kotlinx-coroutines = "1.11.0"
@@ -51,7 +51,7 @@ playReview = "2.0.2"
 mlkitGenaiPrompt = "1.0.0"
 playServicesTextRecognition = "19.0.2"
 playServicesTextRecognitionCjk = "16.0.2"
-coil = "3.6.3"
+coil = "3.7.0"
 # QR encoding for the tablet Pubky Ring sign-in panel. Core only — the `android` artifact
 # pulls in a camera/scanner stack we already cover with play-services-code-scanner.
 zxing = "3.5.4"
