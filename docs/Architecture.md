@@ -1677,6 +1677,11 @@ only while parked, and a Car App Library app gets no media keys.
   sent with `startService` never reaches it, so the session's id is random and `onGetSession` refuses
   an intent that does not carry it.
 - **Card text never goes in the metadata.** The car would draw it, for a driver to read.
+- **Spoken answers are not offered in the car, and the reason is the platform's.** Measured on
+  Android 15 (2026-12-24): with the app in the background, `AudioRecord` is silenced while
+  `SpeechRecognizer` still reports ready and then "no match", so it fails looking like a driver who
+  said nothing. It hears again only if a `microphone` foreground service was started while the app was
+  on the phone's screen. Speech would therefore need starting on the phone before every drive.
 - **`DriveButtonClaim` plays a moment of silence whenever the speakers are ours.** Android routes the
   media buttons to the last app that played sound itself, and speech plays from the engine's process.
   On a car that dispatches keys through the system, every steering-wheel press was dropped.
