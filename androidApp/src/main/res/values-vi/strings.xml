@@ -1276,4 +1276,26 @@
     <string name="drive_failed">Không tải được thẻ của bạn. Hãy thử lại sau giây lát.</string>
     <string name="drive_no_decks">Chưa có bộ thẻ nào đọc thành tiếng được. Hãy chọn cả hai ngôn ngữ cho một bộ thẻ trên điện thoại.</string>
     <string name="drive_tutorial_spoken">Bạn có thể học bằng các nút trên xe, nên hãy luôn nhìn đường. Tôi đọc một câu hỏi và cho bạn thời gian suy nghĩ. Nhấn nút tiếp theo để nghe câu trả lời, hoặc nút trước đó để nghe lại câu hỏi. Sau câu trả lời, nhấn tiếp theo nếu bạn đã biết, hoặc trước đó nếu chưa. Nhấn tiếp theo hai lần nếu thẻ dễ. Nhấn trước đó hai lần để nghe lại thẻ. Nếu bạn không nhấn gì, tôi sẽ chuyển sang thẻ khác và thẻ này vẫn cần ôn. Bạn có thể tạm dừng bất cứ lúc nào. Nhấn tiếp theo để bắt đầu.</string>
+
+    <!-- The phone's page about studying in the car (Settings). -->
+    <string name="drive_guide_title">Học khi lái xe</string>
+    <string name="drive_guide_intro">Mở Loopky trên màn hình xe bằng Android Auto rồi nhấn phát. Loopky đọc to các thẻ cần ôn và bạn trả lời bằng các nút trên xe.</string>
+    <string name="drive_guide_question_section">Khi đang nghe câu hỏi</string>
+    <string name="drive_guide_answer_section">Sau câu trả lời</string>
+    <string name="drive_guide_any_time_section">Bất cứ lúc nào</string>
+    <string name="drive_guide_next">Tiếp theo</string>
+    <string name="drive_guide_next_twice">Tiếp theo, hai lần</string>
+    <string name="drive_guide_previous">Trước đó</string>
+    <string name="drive_guide_previous_twice">Trước đó, hai lần</string>
+    <string name="drive_guide_pause">Phát hoặc tạm dừng</string>
+    <string name="drive_guide_hear_answer">Nghe câu trả lời</string>
+    <string name="drive_guide_hear_question">Nghe lại câu hỏi</string>
+    <string name="drive_guide_knew">Bạn đã biết</string>
+    <string name="drive_guide_easy">Thẻ này dễ</string>
+    <string name="drive_guide_missed">Bạn chưa biết</string>
+    <string name="drive_guide_hear_card">Nghe lại thẻ</string>
+    <string name="drive_guide_pause_meaning">Tạm dừng hoặc tiếp tục</string>
+    <string name="drive_guide_paused">Khi đang tạm dừng, nút tiếp theo và trước đó chỉ để học tiếp. Khó là nút trên màn hình xe.</string>
+    <string name="drive_guide_silence">Nếu bạn không nhấn gì, Loopky sẽ chuyển sang thẻ khác và thẻ này vẫn cần ôn.</string>
+    <string name="drive_guide_languages">Chỉ những bộ thẻ đã chọn cả hai ngôn ngữ mới đọc thành tiếng được. Bạn có thể chọn khi chỉnh sửa bộ thẻ.</string>
 </resources>

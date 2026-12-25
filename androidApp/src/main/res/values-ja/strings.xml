@@ -1256,4 +1256,26 @@
     <string name="drive_failed">カードを読み込めませんでした。少し待ってからもう一度お試しください。</string>
     <string name="drive_no_decks">読み上げられるデッキがまだありません。スマートフォンでデッキの両面の言語を設定してください。</string>
     <string name="drive_tutorial_spoken">車のボタンで学習できます。視線は道路に向けたままにしてください。問題を読み上げたあと、考える時間があります。次へのボタンを押すと答えを、前へのボタンを押すと問題をもう一度聞けます。答えのあとは、分かっていたら次へ、分からなかったら前へを押してください。簡単だったら、次へを二回押します。カードをもう一度聞くには、前へを二回押します。何も押さなければ次のカードに進み、そのカードは未復習のまま残ります。いつでも一時停止できます。始めるには、次へを押してください。</string>
+
+    <!-- The phone's page about studying in the car (Settings). -->
+    <string name="drive_guide_title">運転中に学習する</string>
+    <string name="drive_guide_intro">Android Auto で車の画面に Loopky を開き、再生を押してください。復習するカードを読み上げるので、車のボタンで答えます。</string>
+    <string name="drive_guide_question_section">問題を聞いているとき</string>
+    <string name="drive_guide_answer_section">答えのあと</string>
+    <string name="drive_guide_any_time_section">いつでも</string>
+    <string name="drive_guide_next">次へ</string>
+    <string name="drive_guide_next_twice">次へを2回</string>
+    <string name="drive_guide_previous">前へ</string>
+    <string name="drive_guide_previous_twice">前へを2回</string>
+    <string name="drive_guide_pause">再生・一時停止</string>
+    <string name="drive_guide_hear_answer">答えを聞く</string>
+    <string name="drive_guide_hear_question">問題をもう一度聞く</string>
+    <string name="drive_guide_knew">分かっていた</string>
+    <string name="drive_guide_easy">簡単だった</string>
+    <string name="drive_guide_missed">分からなかった</string>
+    <string name="drive_guide_hear_card">カードをもう一度聞く</string>
+    <string name="drive_guide_pause_meaning">一時停止、または再開</string>
+    <string name="drive_guide_paused">一時停止中は、次へも前へも再開するだけです。「難しい」は車の画面のボタンです。</string>
+    <string name="drive_guide_silence">何も押さなければ次のカードに進み、そのカードは未復習のまま残ります。</string>
+    <string name="drive_guide_languages">読み上げられるのは、両面の言語を設定したデッキだけです。言語はデッキの編集画面で設定できます。</string>
 </resources>

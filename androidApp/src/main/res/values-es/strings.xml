@@ -1201,4 +1201,26 @@
     <string name="drive_failed">No se pudieron cargar tus tarjetas. Inténtalo de nuevo en un momento.</string>
     <string name="drive_no_decks">Todavía no se puede leer ningún mazo en voz alta. Define los dos idiomas de un mazo en tu teléfono.</string>
     <string name="drive_tutorial_spoken">Puedes estudiar con los botones del coche, así que no apartes la vista de la carretera. Leo una pregunta y te doy tiempo para pensar. Pulsa siguiente para oír la respuesta, o anterior para oír la pregunta otra vez. Después de la respuesta, pulsa siguiente si la sabías, o anterior si no. Pulsa siguiente dos veces si fue fácil. Pulsa anterior dos veces para oír la tarjeta otra vez. Si no pulsas nada, sigo adelante y la tarjeta queda pendiente. Puedes pausar en cualquier momento. Pulsa siguiente para empezar.</string>
+
+    <!-- The phone's page about studying in the car (Settings). -->
+    <string name="drive_guide_title">Estudiar mientras conduces</string>
+    <string name="drive_guide_intro">Abre Loopky en la pantalla del coche con Android Auto y pulsa reproducir. Lee en voz alta tus tarjetas pendientes y tú respondes con los botones del coche.</string>
+    <string name="drive_guide_question_section">Mientras oyes la pregunta</string>
+    <string name="drive_guide_answer_section">Después de la respuesta</string>
+    <string name="drive_guide_any_time_section">En cualquier momento</string>
+    <string name="drive_guide_next">Siguiente</string>
+    <string name="drive_guide_next_twice">Siguiente, dos veces</string>
+    <string name="drive_guide_previous">Anterior</string>
+    <string name="drive_guide_previous_twice">Anterior, dos veces</string>
+    <string name="drive_guide_pause">Reproducir o pausar</string>
+    <string name="drive_guide_hear_answer">Oír la respuesta</string>
+    <string name="drive_guide_hear_question">Oír la pregunta otra vez</string>
+    <string name="drive_guide_knew">La sabías</string>
+    <string name="drive_guide_easy">Fue fácil</string>
+    <string name="drive_guide_missed">No la sabías</string>
+    <string name="drive_guide_hear_card">Oír la tarjeta otra vez</string>
+    <string name="drive_guide_pause_meaning">Pausar o continuar</string>
+    <string name="drive_guide_paused">En pausa, siguiente y anterior solo reanudan. Difícil es un botón en la pantalla del coche.</string>
+    <string name="drive_guide_silence">Si no pulsas nada, Loopky sigue adelante y la tarjeta queda pendiente.</string>
+    <string name="drive_guide_languages">Solo se pueden leer en voz alta los mazos con los dos idiomas definidos. Puedes definirlos al editar un mazo.</string>
 </resources>

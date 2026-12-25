@@ -1201,4 +1201,26 @@
     <string name="drive_failed">Deine Karten konnten nicht geladen werden. Versuch es gleich noch einmal.</string>
     <string name="drive_no_decks">Noch kann kein Stapel vorgelesen werden. Lege auf deinem Handy beide Sprachen eines Stapels fest.</string>
     <string name="drive_tutorial_spoken">Du kannst mit den Tasten deines Autos lernen, also behalte die Straße im Blick. Ich lese eine Frage vor und gebe dir Zeit zum Nachdenken. Drücke Weiter, um die Antwort zu hören, oder Zurück, um die Frage noch einmal zu hören. Nach der Antwort drückst du Weiter, wenn du sie wusstest, oder Zurück, wenn nicht. Drücke zweimal Weiter, wenn es leicht war. Drücke zweimal Zurück, um die Karte noch einmal zu hören. Wenn du nichts drückst, mache ich weiter und die Karte bleibt fällig. Du kannst jederzeit pausieren. Drücke Weiter, um zu beginnen.</string>
+
+    <!-- The phone's page about studying in the car (Settings). -->
+    <string name="drive_guide_title">Beim Fahren lernen</string>
+    <string name="drive_guide_intro">Öffne Loopky mit Android Auto auf dem Display deines Autos und drücke auf Play. Loopky liest deine fälligen Karten vor, und du antwortest mit den Tasten des Autos.</string>
+    <string name="drive_guide_question_section">Während du die Frage hörst</string>
+    <string name="drive_guide_answer_section">Nach der Antwort</string>
+    <string name="drive_guide_any_time_section">Jederzeit</string>
+    <string name="drive_guide_next">Weiter</string>
+    <string name="drive_guide_next_twice">Zweimal Weiter</string>
+    <string name="drive_guide_previous">Zurück</string>
+    <string name="drive_guide_previous_twice">Zweimal Zurück</string>
+    <string name="drive_guide_pause">Play oder Pause</string>
+    <string name="drive_guide_hear_answer">Antwort hören</string>
+    <string name="drive_guide_hear_question">Frage noch einmal hören</string>
+    <string name="drive_guide_knew">Du wusstest es</string>
+    <string name="drive_guide_easy">Es war leicht</string>
+    <string name="drive_guide_missed">Du wusstest es nicht</string>
+    <string name="drive_guide_hear_card">Karte noch einmal hören</string>
+    <string name="drive_guide_pause_meaning">Pausieren oder fortsetzen</string>
+    <string name="drive_guide_paused">Während der Pause setzen Weiter und Zurück nur fort. Schwer ist eine Taste auf dem Display des Autos.</string>
+    <string name="drive_guide_silence">Wenn du nichts drückst, macht Loopky weiter und die Karte bleibt fällig.</string>
+    <string name="drive_guide_languages">Nur Stapel mit zwei festgelegten Sprachen können vorgelesen werden. Du legst sie beim Bearbeiten eines Stapels fest.</string>
 </resources>

@@ -114,6 +114,7 @@ fun SettingsRoute(
     focus: String? = null,
     onOpenBlockedUsers: () -> Unit = {},
     onOpenSessions: () -> Unit = {},
+    onOpenDrivingGuide: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val appVersion = rememberAppVersion()
@@ -151,6 +152,7 @@ fun SettingsRoute(
         onShareOnPubkyChange = viewModel::onShareOnPubkyChange,
         onBlockedUsersClick = onOpenBlockedUsers,
         onSessionsClick = onOpenSessions,
+        onDrivingGuideClick = onOpenDrivingGuide,
         onThemeModeChange = viewModel::onThemeModeChange,
         onNewCardsGoalChange = viewModel::onNewCardsGoalChange,
         onListenSpeedChange = viewModel::onListenSpeedChange,
@@ -193,6 +195,7 @@ private fun SettingsScreen(
     onShareOnPubkyChange: (Boolean) -> Unit,
     onBlockedUsersClick: () -> Unit,
     onSessionsClick: () -> Unit,
+    onDrivingGuideClick: () -> Unit,
     onThemeModeChange: (AppTheme) -> Unit,
     onNewCardsGoalChange: (Int) -> Unit,
     onListenSpeedChange: (Float) -> Unit,
@@ -386,6 +389,18 @@ private fun SettingsScreen(
                     onIntervalChange = onIntervalChange,
                 )
                 ListenSpeedSection(speed = state.listenSpeed, onSpeedChange = onListenSpeedChange)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(colors.surfaceSecondary),
+                ) {
+                    SettingsNavRow(
+                        label = stringResource(R.string.drive_guide_title),
+                        onClick = onDrivingGuideClick,
+                        modifier = Modifier.testTag("settings_driving_guide"),
+                    )
+                }
 
                 // --- Sharing section ---
                 SettingsSectionLabel(text = stringResource(R.string.settings_section_sharing))
@@ -1041,6 +1056,7 @@ private fun SettingsScreenPreview() {
             onShareOnPubkyChange = {},
             onBlockedUsersClick = {},
             onSessionsClick = {},
+            onDrivingGuideClick = {},
             onThemeModeChange = {},
             onNewCardsGoalChange = {},
             onListenSpeedChange = {},
