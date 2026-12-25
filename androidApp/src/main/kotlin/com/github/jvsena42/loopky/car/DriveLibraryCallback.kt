@@ -132,7 +132,7 @@ class DriveLibraryCallback(
 
     /**
      * A problem is a row of the list, not an error: a car shows an error as "Something went wrong",
-     * and drops it as soon as another tab loads. Playing the row says the problem aloud.
+     * and drops it as soon as another tab loads.
      */
     private suspend fun studyItems(): List<MediaItem> = when (val answer = library.decks()) {
         DriveDecks.SignedOut -> listOf(playable(DriveChoice.Everything, texts.signedOut))

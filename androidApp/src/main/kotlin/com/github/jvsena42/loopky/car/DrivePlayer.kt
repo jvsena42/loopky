@@ -71,9 +71,10 @@ class DrivePlayer(
 
     /** To be called on every change of the session's state. */
     fun onSessionChanged(state: DriveState) {
-        // Not while interrupted: a navigation prompt during the loading leaves the session idle too,
-        // and that has to be resumed from.
-        if (!state.isPlaying && state.mode.isOver && !focus.isInterrupted) focus.release()
+        // A navigation prompt during the loading leaves the session idle, to be resumed. One over the
+        // closing line must not be: resuming a finished session starts it again.
+        val isLoadingInterrupted = focus.isInterrupted && state.mode == DriveMode.Idle
+        if (!state.isPlaying && state.mode.isOver && !isLoadingInterrupted) focus.release()
         invalidateState()
     }
 
@@ -88,6 +89,7 @@ class DrivePlayer(
     fun forgetAccount() {
         chosenTitle = null
         session.select(DriveChoice.Everything)
+        invalidateState()
     }
 
     override fun getState(): State {
