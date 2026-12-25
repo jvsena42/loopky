@@ -650,13 +650,15 @@ Kotlin lint is detekt (`config/detekt/detekt.yml`, with `detekt-formatting` + `d
   of it — seven other explanations were measured and all seven were wrong.
 - **Studying while driving is worked blind, so a wrong press must never cost a review.**
   `DriveStudySession` reads cards aloud and takes Next/Previous, single and double; Android Auto
-  reaches it through `DriveMediaService`. Six things not to undo. **Silence never grades**, and
+  reaches it through `DriveMediaService`. Seven things not to undo. **Silence never grades**, and
   Play/Pause acts at once and is never half of a double press. A press is ignored for a moment after
   the answer starts or a paused session resumes, because it was aimed at what came before. The
   `index` moves on **before** the grade is announced, or a pause during that word grades the card
   twice, and a reload waits for reviews still being written, for the same reason. The player says it
   is playing **before** it holds audio focus, since Android 15 refuses focus to an app with no
-  foreground service. No card text goes in the media metadata, where the car would draw it. And the
+  foreground service. `DriveButtonClaim`'s silent clip is what makes the steering wheel work at all:
+  Android gives the buttons to the last app that played sound itself, and speech plays elsewhere.
+  No card text goes in the media metadata, where the car would draw it. And the
   service is exported, so `DriveCallers` is what keeps other apps from reading deck titles: a new
   caller is added there by name *and* must be preinstalled, and `isTrusted` is not a substitute. Architecture.md §8.9.
 - **The study loop's haptics are decided in the ViewModel, never fired on tap by a screen.**

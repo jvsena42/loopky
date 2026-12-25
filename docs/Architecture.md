@@ -1677,8 +1677,18 @@ only while parked, and a Car App Library app gets no media keys.
   sent with `startService` never reaches it, so the session's id is random and `onGetSession` refuses
   an intent that does not carry it.
 - **Card text never goes in the metadata.** The car would draw it, for a driver to read.
-- The deck list is refreshed on `DeckRepository.changes`, and a service that
-  answered "signed out" checks until somebody signs in on the phone.
+- **`DriveButtonClaim` plays a moment of silence whenever the speakers are ours.** Android routes the
+  media buttons to the last app that played sound itself, and speech plays from the engine's process.
+  On a car that dispatches keys through the system, every steering-wheel press was dropped.
+- **A problem is a row in the deck list, not a library error**, which a car draws as "Something went
+  wrong". Icons and artwork are resource addresses by *name*: the form with an id crashes the car's
+  media centre, and it ignores artwork sent as bytes.
+- The deck list is refreshed on `DeckRepository.changes`, and when the phone's account changes, which
+  the service polls for because nothing announces it. The leaving account's cards are dropped too.
+- The Android Automotive emulator (`system-images;android-34-ext9;android-automotive-playstore`) runs
+  the same service in a car's own media screen. The driver is user 10, so press wheel buttons with
+  `adb shell cmd car_service inject-key 87`; `cmd media_session dispatch` goes to user 0 and
+  does nothing.
 
 ## 9. Cross-cutting concerns
 
