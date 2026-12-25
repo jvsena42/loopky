@@ -9,6 +9,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
+import com.github.jvsena42.loopky.R
 import com.github.jvsena42.loopky.domain.model.SrsGrade
 import com.github.jvsena42.loopky.presentation.drive.DriveChoice
 import com.github.jvsena42.loopky.presentation.drive.DriveMode
@@ -114,6 +115,8 @@ class DrivePlayer(
     private fun metadataOf(state: DriveState): MediaMetadata = MediaMetadata.Builder()
         .setTitle(state.deckTitle.ifBlank { titleOf(session.choice) })
         .setArtist(texts.statusOf(state))
+        // The phone's notification takes the bytes, a car's screen only the address.
+        .setArtworkUri(texts.iconUri(R.mipmap.ic_launcher))
         .apply { artwork?.let { setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) } }
         .build()
 

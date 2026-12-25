@@ -107,18 +107,16 @@ class DriveLibraryCallback(
         page: Int,
         pageSize: Int,
         params: LibraryParams?,
-    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = when (parentId) {
-        DriveCatalog.ROOT -> Futures.immediateFuture(
-            LibraryResult.ofItemList(
-                listOfNotNull(folderOf(DriveCatalog.TAB_STUDY), folderOf(DriveCatalog.TAB_HELP)),
-                params,
-            ),
-        )
-        DriveCatalog.TAB_HELP -> Futures.immediateFuture(
-            LibraryResult.ofItemList(listOf(playable(DriveChoice.Tutorial)), params),
-        )
-        DriveCatalog.TAB_STUDY -> answer { studyItems(params) }
-        else -> Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = answer {
+        val items = when (parentId) {
+            DriveCatalog.ROOT -> listOfNotNull(folderOf(DriveCatalog.TAB_STUDY), folderOf(DriveCatalog.TAB_HELP))
+            DriveCatalog.TAB_HELP -> listOf(playable(DriveChoice.Tutorial))
+            DriveCatalog.TAB_STUDY -> studyItems()
+            else -> null
+        }
+        // media3 throws on more items than were asked for.
+        items?.let { LibraryResult.ofItemList(it.chunked(pageSize).getOrElse(page) { emptyList() }, params) }
+            ?: LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
     }
 
     override fun onGetItem(
@@ -133,27 +131,25 @@ class DriveLibraryCallback(
         return Futures.immediateFuture(LibraryResult.ofItem(item, null))
     }
 
-    private suspend fun studyItems(params: LibraryParams?): LibraryResult<ImmutableList<MediaItem>> =
-        when (val answer = library.decks()) {
-            DriveDecks.SignedOut -> {
-                onSignedOut()
-                LibraryResult.ofError(
-                    SessionError(SessionError.ERROR_SESSION_AUTHENTICATION_EXPIRED, texts.signedOut),
-                )
-            }
-            is DriveDecks.Failed -> LibraryResult.ofError(SessionError(SessionError.ERROR_IO, texts.failed))
-            is DriveDecks.Loaded -> if (answer.decks.isEmpty()) {
-                LibraryResult.ofError(SessionError(SessionError.ERROR_NOT_SUPPORTED, texts.noDecks))
-            } else {
-                deckTitles = answer.decks.associate { it.id to it.title }
-                LibraryResult.ofItemList(
-                    listOf(playable(DriveChoice.Everything)) + answer.decks.map {
-                        playable(DriveChoice.SingleDeck(it.id), it.title, texts.countOf(it))
-                    },
-                    params,
-                )
+    /**
+     * A problem is a row of the list, not an error: a car shows an error as "Something went wrong",
+     * and drops it as soon as another tab loads. Playing the row says the problem aloud.
+     */
+    private suspend fun studyItems(): List<MediaItem> = when (val answer = library.decks()) {
+        DriveDecks.SignedOut -> {
+            onSignedOut()
+            listOf(playable(DriveChoice.Everything, texts.signedOut))
+        }
+        is DriveDecks.Failed -> listOf(playable(DriveChoice.Everything, texts.failed))
+        is DriveDecks.Loaded -> if (answer.decks.isEmpty()) {
+            listOf(playable(DriveChoice.Everything, texts.noDecks))
+        } else {
+            deckTitles = answer.decks.associate { it.id to it.title }
+            listOf(playable(DriveChoice.Everything)) + answer.decks.map {
+                playable(DriveChoice.SingleDeck(it.id), it.title, texts.countOf(it))
             }
         }
+    }
 
     // ── Choosing ─────────────────────────────────────────────────────────────
 
@@ -186,6 +182,7 @@ class DriveLibraryCallback(
             MediaMetadata.Builder()
                 .setTitle(title)
                 .setSubtitle(subtitle)
+                .setArtworkUri(texts.iconUri(R.mipmap.ic_launcher))
                 .setIsPlayable(true)
                 .setIsBrowsable(false)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_MIXED)

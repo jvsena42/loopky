@@ -67,11 +67,12 @@ class DriveTexts(private val context: Context) {
         context.resources.getQuantityString(R.plurals.card_count, cards, cards)
     }
 
-    /** A form the car can load, being another process. */
+    /** By name: a car's media screen crashes on the shorter form that carries the id. */
     fun iconUri(@DrawableRes icon: Int): Uri = Uri.Builder()
         .scheme(ContentResolver.SCHEME_ANDROID_RESOURCE)
         .authority(context.packageName)
-        .appendPath(icon.toString())
+        .appendPath(context.resources.getResourceTypeName(icon))
+        .appendPath(context.resources.getResourceEntryName(icon))
         .build()
 
     private fun problemOf(mode: DriveMode): String? = when (mode) {
