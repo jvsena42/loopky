@@ -5,10 +5,12 @@ import android.os.Bundle
 import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.core.content.IntentCompat
+import androidx.core.os.bundleOf
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaConstants
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
@@ -109,7 +111,7 @@ class DriveLibraryCallback(
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = answer {
         val items = when (parentId) {
             DriveCatalog.ROOT -> listOfNotNull(folderOf(DriveCatalog.TAB_STUDY), folderOf(DriveCatalog.TAB_HELP))
-            DriveCatalog.TAB_HELP -> listOf(playable(DriveChoice.Tutorial))
+            DriveCatalog.TAB_HELP -> listOf(playable(DriveChoice.Tutorial)) + texts.presses().mapIndexed(::pressRow)
             DriveCatalog.TAB_STUDY -> studyItems()
             else -> null
         }
@@ -182,6 +184,21 @@ class DriveLibraryCallback(
                 .setIsPlayable(true)
                 .setIsBrowsable(false)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_MIXED)
+                .build(),
+        )
+        .build()
+
+    private fun pressRow(index: Int, press: DrivePress): MediaItem = MediaItem.Builder()
+        .setMediaId(DriveCatalog.idOfPress(index))
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(press.title)
+                .setSubtitle(press.meaning)
+                .setArtworkUri(press.icon)
+                .setIsPlayable(true)
+                .setIsBrowsable(false)
+                .setMediaType(MediaMetadata.MEDIA_TYPE_MIXED)
+                .setExtras(bundleOf(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE to press.section))
                 .build(),
         )
         .build()

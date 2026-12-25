@@ -27,6 +27,7 @@
     <action>With navigation running, verify a spoken direction pauses the card and it is read again afterwards. Answer a phone call and verify the same</action>
     <action>Turn the phone's screen off and study five cards from the buttons only</action>
     <action>Say "Play [deck title] on Loopky" to the Assistant and verify that deck starts</action>
+    <action>Open the Help tab and verify it lists every press with what it does, grouped by question, answer and any time. Tapping a line plays the spoken guide</action>
     <action>From Help play "How to use the buttons" and verify the whole guide is read, in the app's language</action>
     <action>Install any third-party media browser app (such as Media Controller Test) on a release build, refuse it notification access, and verify it cannot connect to Loopky</action>
   </actions>

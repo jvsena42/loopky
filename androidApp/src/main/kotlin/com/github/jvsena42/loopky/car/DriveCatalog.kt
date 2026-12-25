@@ -11,6 +11,7 @@ object DriveCatalog {
     private const val EVERYTHING = "everything"
     private const val TUTORIAL = "tutorial"
     private const val DECK_PREFIX = "deck/"
+    private const val PRESS_PREFIX = "press/"
 
     fun idOf(choice: DriveChoice): String = when (choice) {
         DriveChoice.Everything -> EVERYTHING
@@ -18,9 +19,12 @@ object DriveCatalog {
         is DriveChoice.SingleDeck -> DECK_PREFIX + choice.deckId
     }
 
+    /** A line of the Help tab. A car has no row that is only read, so choosing one plays the guide. */
+    fun idOfPress(index: Int): String = PRESS_PREFIX + index
+
     fun choiceOf(mediaId: String): DriveChoice? = when {
         mediaId == EVERYTHING -> DriveChoice.Everything
-        mediaId == TUTORIAL -> DriveChoice.Tutorial
+        mediaId == TUTORIAL || mediaId.startsWith(PRESS_PREFIX) -> DriveChoice.Tutorial
         mediaId.startsWith(DECK_PREFIX) && mediaId.length > DECK_PREFIX.length ->
             DriveChoice.SingleDeck(mediaId.removePrefix(DECK_PREFIX))
         else -> null
