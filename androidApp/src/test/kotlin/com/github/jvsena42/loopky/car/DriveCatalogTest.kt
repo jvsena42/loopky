@@ -14,6 +14,11 @@ class DriveCatalogTest {
     }
 
     @Test
+    fun aLineOfTheHelpTabPlaysTheGuide() {
+        assertEquals(DriveChoice.Tutorial, DriveCatalog.choiceOf(DriveCatalog.idOfPress(3)))
+    }
+
+    @Test
     fun foldersAndUnknownIdsAreNotPlayable() {
         listOf(DriveCatalog.ROOT, DriveCatalog.TAB_STUDY, DriveCatalog.TAB_HELP, "deck/", "", "w5gr6w1hifc1").forEach {
             assertNull(DriveCatalog.choiceOf(it))

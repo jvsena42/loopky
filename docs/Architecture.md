@@ -1688,6 +1688,9 @@ only while parked, and a Car App Library app gets no media keys.
 - **A problem is a row in the deck list, not a library error**, which a car draws as "Something went
   wrong". Icons and artwork are resource addresses by *name*: the form with an id crashes the car's
   media centre, and it ignores artwork sent as bytes.
+- **The Help tab lists the presses as rows, from the phone guide's own strings.** A media app has no
+  screen of its own to draw them on, and a row that cannot be played is refused by a car, so choosing
+  one plays the spoken guide.
 - The deck list is refreshed on `DeckRepository.changes`, and when the phone's account changes, which
   the service polls for because nothing announces it. The leaving account's cards are dropped too.
 - The Android Automotive emulator (`system-images;android-34-ext9;android-automotive-playstore`) runs
