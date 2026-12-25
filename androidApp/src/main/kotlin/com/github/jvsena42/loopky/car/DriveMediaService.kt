@@ -22,10 +22,10 @@ import com.github.jvsena42.loopky.platform.AndroidSpeaker
 import com.github.jvsena42.loopky.presentation.drive.DriveLibrary
 import com.github.jvsena42.loopky.presentation.drive.DriveStudySession
 import com.github.jvsena42.loopky.presentation.drive.SpeakerDriveVoice
+import com.github.jvsena42.loopky.presentation.drive.signedIn
 import com.google.common.collect.ImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -49,7 +49,6 @@ class DriveMediaService : MediaLibraryService() {
     private lateinit var speaker: AndroidSpeaker
     private lateinit var player: DrivePlayer
     private lateinit var librarySession: MediaLibrarySession
-    private var awaitingSignIn: Job? = null
 
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLocale.wrap(newBase))
 
@@ -70,7 +69,6 @@ class DriveMediaService : MediaLibraryService() {
                 library = get<DriveLibrary>(),
                 texts = texts,
                 player = player,
-                onSignedOut = ::refreshOnceSignedIn,
             ),
         )
             // Unguessable, because an intent naming this session is obeyed. See [onGetSession].
@@ -92,18 +90,23 @@ class DriveMediaService : MediaLibraryService() {
         )
         scope.launch { study.state.collect(player::onSessionChanged) }
         scope.launch { get<DeckRepository>().changes.collect { refreshDecks() } }
+        scope.launch { followAccount() }
     }
 
     private fun refreshDecks() {
         librarySession.notifyChildrenChanged(DriveCatalog.TAB_STUDY, Int.MAX_VALUE, null)
     }
 
-    /** The driver was just told to sign in on the phone. Nothing announces that they did. */
-    private fun refreshOnceSignedIn() {
-        if (awaitingSignIn?.isActive == true) return
-        awaitingSignIn = scope.launch {
-            val identityRepository = get<IdentityRepository>()
-            while (identityRepository.currentSession() == null) delay(SIGN_IN_CHECK)
+    /** Nothing announces a sign-in or a sign-out made on the phone, and the car shows either late. */
+    private suspend fun followAccount() {
+        val identityRepository = get<IdentityRepository>()
+        var account = identityRepository.signedIn()
+        while (true) {
+            delay(ACCOUNT_CHECK)
+            val current = identityRepository.currentSession()?.identity?.pubky
+            if (current == account) continue
+            if (account != null) player.forgetAccount()
+            account = current
             refreshDecks()
         }
     }
@@ -141,6 +144,6 @@ class DriveMediaService : MediaLibraryService() {
 
     private companion object {
         const val ARTWORK_PX = 320
-        val SIGN_IN_CHECK = 3.seconds
+        val ACCOUNT_CHECK = 3.seconds
     }
 }

@@ -36,7 +36,6 @@ class DriveLibraryCallback(
     private val library: DriveLibrary,
     private val texts: DriveTexts,
     private val player: DrivePlayer,
-    private val onSignedOut: () -> Unit,
 ) : MediaLibrarySession.Callback {
 
     private var deckTitles: Map<String, String> = emptyMap()
@@ -136,10 +135,7 @@ class DriveLibraryCallback(
      * and drops it as soon as another tab loads. Playing the row says the problem aloud.
      */
     private suspend fun studyItems(): List<MediaItem> = when (val answer = library.decks()) {
-        DriveDecks.SignedOut -> {
-            onSignedOut()
-            listOf(playable(DriveChoice.Everything, texts.signedOut))
-        }
+        DriveDecks.SignedOut -> listOf(playable(DriveChoice.Everything, texts.signedOut))
         is DriveDecks.Failed -> listOf(playable(DriveChoice.Everything, texts.failed))
         is DriveDecks.Loaded -> if (answer.decks.isEmpty()) {
             listOf(playable(DriveChoice.Everything, texts.noDecks))

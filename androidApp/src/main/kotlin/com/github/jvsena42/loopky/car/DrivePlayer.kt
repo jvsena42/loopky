@@ -84,6 +84,12 @@ class DrivePlayer(
         playWhenReady = !playWhenReady
     }
 
+    /** The cards on hand are of an account that is gone. If playing, says so or goes on with the next. */
+    fun forgetAccount() {
+        chosenTitle = null
+        session.select(DriveChoice.Everything)
+    }
+
     override fun getState(): State {
         val state = session.state.value
         return State.Builder()
