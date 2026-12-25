@@ -28,13 +28,15 @@ class DriveAudioFocus(
     /** Asked for and not given back, which outlasts [isHeld] while something else interrupts. */
     private var isRequested = false
 
+    private val attributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        .build()
+
+    private val buttons = DriveButtonClaim(attributes)
+
     private val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-        .setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build(),
-        )
+        .setAudioAttributes(attributes)
         .setWillPauseWhenDucked(true)
         .setOnAudioFocusChangeListener(::onFocusChange)
         .build()
@@ -51,7 +53,10 @@ class DriveAudioFocus(
         if (isHeld) return true
         // Refused during a call, which leaves the interruption standing: the end of it resumes.
         isHeld = audioManager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        if (isHeld) isInterrupted = false
+        if (isHeld) {
+            isInterrupted = false
+            buttons.claim()
+        }
         if (isHeld && !isRequested) {
             isRequested = true
             ContextCompat.registerReceiver(
@@ -69,6 +74,7 @@ class DriveAudioFocus(
         isHeld = false
         if (!isRequested) return
         isRequested = false
+        buttons.release()
         audioManager.abandonAudioFocusRequest(request)
         context.unregisterReceiver(becomingNoisy)
     }
