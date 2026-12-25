@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -430,7 +431,9 @@ class DriveStudySession(
         /** Between question and answer when the whole card is being heard again. */
         internal val REPLAY_PAUSE = 1.seconds
         private val QUIET_LOADING_TIME = 3.seconds
-        private val LOADING_TIMEOUT = 60.seconds
+
+        /** Generous: 4,374 cards took 51 seconds on a cold start, and giving up keeps none of them. */
+        private val LOADING_TIMEOUT = 3.minutes
 
         /** Past this a side is an article, not something to hold in mind at the wheel. */
         internal const val MAX_SPOKEN_CHARS = 400
