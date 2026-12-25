@@ -1259,4 +1259,21 @@
     <string name="material_error_quota">Thiết bị này đã đạt giới hạn tạm thời. Hãy thử lại sau.</string>
     <string name="material_error_no_cards">Không tạo được thẻ nào từ ghi chú này. Hãy thử ghi chú có nhiều dữ kiện hơn.</string>
     <string name="material_error_failed">Đã xảy ra lỗi khi viết thẻ. Hãy thử lại.</string>
+
+    <!-- Studying in the car. drive_voice_language is the voice that reads drive_tutorial_spoken and the rest of these, so it is the language of this file, never the reader's. -->
+    <string name="drive_voice_language">vi-VN</string>
+    <string name="drive_tab_study">Học</string>
+    <string name="drive_tab_help">Trợ giúp</string>
+    <string name="drive_everything">Tất cả thẻ cần ôn</string>
+    <string name="drive_tutorial_title">Cách dùng các nút</string>
+    <string name="drive_question">Câu hỏi %1$d/%2$d</string>
+    <string name="drive_answer">Câu trả lời %1$d/%2$d</string>
+    <string name="drive_loading">Đang tải thẻ của bạn…</string>
+    <string name="drive_finished">Tạm thời hết rồi.</string>
+    <string name="drive_nothing_due">Hiện không có gì để học.</string>
+    <string name="drive_signed_out">Hãy đăng nhập Loopky trên điện thoại trước.</string>
+    <string name="drive_voice_missing">Điện thoại của bạn không có giọng đọc cho các thẻ này.</string>
+    <string name="drive_failed">Không tải được thẻ của bạn. Hãy thử lại sau giây lát.</string>
+    <string name="drive_no_decks">Chưa có bộ thẻ nào đọc thành tiếng được. Hãy chọn cả hai ngôn ngữ cho một bộ thẻ trên điện thoại.</string>
+    <string name="drive_tutorial_spoken">Bạn có thể học bằng các nút trên xe, nên hãy luôn nhìn đường. Tôi đọc một câu hỏi và cho bạn thời gian suy nghĩ. Nhấn nút tiếp theo để nghe câu trả lời, hoặc nút trước đó để nghe lại câu hỏi. Sau câu trả lời, nhấn tiếp theo nếu bạn đã biết, hoặc trước đó nếu chưa. Nhấn tiếp theo hai lần nếu thẻ dễ. Nhấn trước đó hai lần để nghe lại thẻ. Nếu bạn không nhấn gì, tôi sẽ chuyển sang thẻ khác và thẻ này vẫn cần ôn. Bạn có thể tạm dừng bất cứ lúc nào. Nhấn tiếp theo để bắt đầu.</string>
 </resources>

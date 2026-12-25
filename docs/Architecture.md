@@ -1657,6 +1657,39 @@ Hard has no button, only a control on the car's screen.
 It is a plain class rather than a ViewModel because no screen of Loopky's owns it: a media service
 does, and hands over its scope.
 
+**Android Auto** (`androidApp/.../car/`) is that service: `DriveMediaService`, a media3
+`MediaLibraryService`. Android Auto projects from the phone, so it runs in the phone app's process
+and studies with the account already signed in there. It is a *media* app because that is the only
+category that may run while driving and that receives the steering-wheel buttons; games are allowed
+only while parked, and a Car App Library app gets no media keys.
+
+- **`DrivePlayer` is a `SimpleBasePlayer` that always holds exactly one item.** With no neighbour to
+  move to, Next and Previous still reach `handleSeek`, as button presses.
+- **Play/Pause is handled in `onMediaButtonEvent`**, or media3 holds each press back to see whether a
+  second follows and turns two into Next. A held button's repeats are dropped there for the same
+  reason.
+- **The player reports playing before it has the speakers.** Android 15 grants audio focus only to an
+  app on screen or with a foreground service, and media3 starts that service because the player says
+  it is playing. Asking first is refused every time the phone is in a pocket.
+- **The service is exported, because Android Auto binds it, so `DriveCallers` decides who is
+  answered.** Deck titles would otherwise be readable by any installed app, and its cards gradable.
+  It judges by uid, because media3's `isTrusted` believes a pid the caller supplies. A media button
+  sent with `startService` never reaches it, so the session's id is random and `onGetSession` refuses
+  an intent that does not carry it.
+- **Card text never goes in the metadata.** The car would draw it, for a driver to read.
+- **`DriveButtonClaim` plays a moment of silence whenever the speakers are ours.** Android routes the
+  media buttons to the last app that played sound itself, and speech plays from the engine's process.
+  On a car that dispatches keys through the system, every steering-wheel press was dropped.
+- **A problem is a row in the deck list, not a library error**, which a car draws as "Something went
+  wrong". Icons and artwork are resource addresses by *name*: the form with an id crashes the car's
+  media centre, and it ignores artwork sent as bytes.
+- The deck list is refreshed on `DeckRepository.changes`, and when the phone's account changes, which
+  the service polls for because nothing announces it. The leaving account's cards are dropped too.
+- The Android Automotive emulator (`system-images;android-34-ext9;android-automotive-playstore`) runs
+  the same service in a car's own media screen. The driver is user 10, so press wheel buttons with
+  `adb shell cmd car_service inject-key 87`; `cmd media_session dispatch` goes to user 0 and
+  does nothing.
+
 ## 9. Cross-cutting concerns
 
 ### 9.1 Dependency injection

@@ -1196,4 +1196,21 @@
     <string name="material_error_quota">이 기기의 사용 한도에 도달했습니다. 나중에 다시 시도하세요.</string>
     <string name="material_error_no_cards">이 노트에서 카드가 나오지 않았습니다. 사실이 더 많이 담긴 노트를 사용해 보세요.</string>
     <string name="material_error_failed">카드를 작성하는 중 문제가 발생했습니다. 다시 시도하세요.</string>
+
+    <!-- Studying in the car. drive_voice_language is the voice that reads drive_tutorial_spoken and the rest of these, so it is the language of this file, never the reader's. -->
+    <string name="drive_voice_language">ko-KR</string>
+    <string name="drive_tab_study">학습</string>
+    <string name="drive_tab_help">도움말</string>
+    <string name="drive_everything">복습할 카드 전체</string>
+    <string name="drive_tutorial_title">버튼 사용법</string>
+    <string name="drive_question">문제 %1$d/%2$d</string>
+    <string name="drive_answer">정답 %1$d/%2$d</string>
+    <string name="drive_loading">카드를 불러오는 중…</string>
+    <string name="drive_finished">지금은 여기까지예요.</string>
+    <string name="drive_nothing_due">지금은 학습할 카드가 없어요.</string>
+    <string name="drive_signed_out">먼저 휴대전화에서 Loopky에 로그인하세요.</string>
+    <string name="drive_voice_missing">휴대전화에 이 카드를 읽을 음성이 없어요.</string>
+    <string name="drive_failed">카드를 불러오지 못했어요. 잠시 후 다시 시도하세요.</string>
+    <string name="drive_no_decks">아직 소리 내어 읽을 수 있는 덱이 없어요. 휴대전화에서 덱의 두 언어를 설정하세요.</string>
+    <string name="drive_tutorial_spoken">자동차 버튼으로 학습할 수 있으니 시선은 도로에 두세요. 문제를 읽고 생각할 시간을 드릴게요. 다음 버튼을 누르면 정답을, 이전 버튼을 누르면 문제를 다시 들을 수 있어요. 정답을 들은 뒤에는 알고 있었으면 다음을, 몰랐으면 이전을 누르세요. 쉬웠으면 다음을 두 번 누르세요. 카드를 다시 들으려면 이전을 두 번 누르세요. 아무것도 누르지 않으면 다음 카드로 넘어가고, 그 카드는 복습할 카드로 남아요. 언제든 일시정지할 수 있어요. 시작하려면 다음을 누르세요.</string>
 </resources>

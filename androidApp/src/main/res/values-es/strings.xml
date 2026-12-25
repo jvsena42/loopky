@@ -1184,4 +1184,21 @@
     <string name="material_error_quota">Este dispositivo alcanzó su límite por ahora. Inténtalo más tarde.</string>
     <string name="material_error_no_cards">De estos apuntes no salió ninguna tarjeta. Prueba con apuntes que tengan más datos.</string>
     <string name="material_error_failed">Algo salió mal al escribir las tarjetas. Inténtalo de nuevo.</string>
+
+    <!-- Studying in the car. drive_voice_language is the voice that reads drive_tutorial_spoken and the rest of these, so it is the language of this file, never the reader's. -->
+    <string name="drive_voice_language">es-ES</string>
+    <string name="drive_tab_study">Estudiar</string>
+    <string name="drive_tab_help">Ayuda</string>
+    <string name="drive_everything">Todo lo pendiente</string>
+    <string name="drive_tutorial_title">Cómo usar los botones</string>
+    <string name="drive_question">Pregunta %1$d de %2$d</string>
+    <string name="drive_answer">Respuesta %1$d de %2$d</string>
+    <string name="drive_loading">Buscando tus tarjetas…</string>
+    <string name="drive_finished">Eso es todo por ahora.</string>
+    <string name="drive_nothing_due">No hay nada que estudiar ahora.</string>
+    <string name="drive_signed_out">Primero inicia sesión en Loopky en tu teléfono.</string>
+    <string name="drive_voice_missing">Tu teléfono no tiene voz para estas tarjetas.</string>
+    <string name="drive_failed">No se pudieron cargar tus tarjetas. Inténtalo de nuevo en un momento.</string>
+    <string name="drive_no_decks">Todavía no se puede leer ningún mazo en voz alta. Define los dos idiomas de un mazo en tu teléfono.</string>
+    <string name="drive_tutorial_spoken">Puedes estudiar con los botones del coche, así que no apartes la vista de la carretera. Leo una pregunta y te doy tiempo para pensar. Pulsa siguiente para oír la respuesta, o anterior para oír la pregunta otra vez. Después de la respuesta, pulsa siguiente si la sabías, o anterior si no. Pulsa siguiente dos veces si fue fácil. Pulsa anterior dos veces para oír la tarjeta otra vez. Si no pulsas nada, sigo adelante y la tarjeta queda pendiente. Puedes pausar en cualquier momento. Pulsa siguiente para empezar.</string>
 </resources>

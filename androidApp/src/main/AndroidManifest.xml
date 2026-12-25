@@ -16,6 +16,10 @@
          goes through performHapticFeedback and would not. See StudyHapticPlayer.kt. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Reading cards aloud in the car keeps going with the phone's screen off. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+
     <!-- Android 11+ package visibility: without this, resolveActivity() returns null
          for the `pubkyauth://` deeplink even when Pubky Ring is installed. -->
     <queries>
@@ -39,6 +43,10 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- DriveCallers looks these up before letting them study in the car. -->
+        <package android:name="com.google.android.projection.gearhead" />
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <package android:name="com.google.android.carassistant" />
     </queries>
 
     <!-- Backup is off, and this is not an oversight waiting to be "fixed" into a restore feature.
@@ -234,6 +242,27 @@
                 <data android:host="signin_grant" />
             </intent-filter>
         </activity-alias>
+
+        <!-- Android Auto. The app runs on the phone, so there is no sign-in of its own. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <meta-data
+            android:name="androidx.car.app.TintableAttributionIcon"
+            android:resource="@drawable/ic_drive_cards" />
+
+        <!-- Exported because Android Auto binds it from another process, which leaves it open to
+             every app on the phone. DriveCallers decides who is answered. -->
+        <service
+            android:name=".car.DriveMediaService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
 
         <!-- play-services-code-scanner's manifest pins its trampoline to portrait, and Play
              attributes the merged entry to Loopky. 16.1.0 is the newest release, so the

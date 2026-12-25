@@ -103,5 +103,5 @@ class DriveLibrary(
 }
 
 /** The signed-in pubky, reading the stored session when this process has not yet. */
-internal suspend fun IdentityRepository.signedIn(): String? =
+suspend fun IdentityRepository.signedIn(): String? =
     (currentSession() ?: runSuspendCatching { loadPersistedSession() }.getOrNull())?.identity?.pubky
