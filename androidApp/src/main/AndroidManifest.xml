@@ -264,6 +264,14 @@
             </intent-filter>
         </service>
 
+        <!-- Deck covers for the car's screen, which takes pictures only by address. DriveCallers
+             decides who is answered here too. -->
+        <provider
+            android:name=".car.DriveCoverProvider"
+            android:authorities="${applicationId}.drivecovers"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+
         <!-- play-services-code-scanner's manifest pins its trampoline to portrait, and Play
              attributes the merged entry to Loopky. 16.1.0 is the newest release, so the
              restriction is dropped here rather than by a bump (#340). -->

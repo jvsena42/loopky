@@ -48,6 +48,7 @@ class DriveMediaService : MediaLibraryService() {
     /** Its own engine: the study screen's Listen would otherwise cut a card off mid-word. */
     private lateinit var speaker: AndroidSpeaker
     private lateinit var player: DrivePlayer
+    private lateinit var covers: DriveCovers
     private lateinit var librarySession: MediaLibrarySession
 
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLocale.wrap(newBase))
@@ -59,7 +60,8 @@ class DriveMediaService : MediaLibraryService() {
         val study = get<DriveStudySession> {
             parametersOf(scope, SpeakerDriveVoice(speaker), texts.script())
         }
-        player = DrivePlayer(this, scope, study, texts, launcherArtwork())
+        covers = DriveCovers(this, scope, get())
+        player = DrivePlayer(this, scope, study, texts, covers, launcherArtwork())
         librarySession = MediaLibrarySession.Builder(
             this,
             player,
@@ -69,6 +71,8 @@ class DriveMediaService : MediaLibraryService() {
                 library = get<DriveLibrary>(),
                 texts = texts,
                 player = player,
+                covers = covers,
+                onCoversReady = ::refreshDecks,
             ),
         )
             // Unguessable, because an intent naming this session is obeyed. See [onGetSession].
@@ -101,11 +105,14 @@ class DriveMediaService : MediaLibraryService() {
     private suspend fun followAccount() {
         val identityRepository = get<IdentityRepository>()
         var account = identityRepository.signedIn()
+        if (account == null) covers.clear()
         while (true) {
             delay(ACCOUNT_CHECK)
             val current = identityRepository.currentSession()?.identity?.pubky
             if (current == account) continue
-            if (account != null) player.forgetAccount()
+            // Also after a sign-in, or the player goes on asking for one.
+            player.forgetAccount()
+            covers.clear()
             account = current
             refreshDecks()
         }

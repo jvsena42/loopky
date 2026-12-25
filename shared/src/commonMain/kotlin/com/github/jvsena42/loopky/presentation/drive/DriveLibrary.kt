@@ -14,7 +14,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 
 /** [counts] is null when it could not be read in time, which is not the same as nothing due. */
-data class DriveDeck(val id: String, val title: String, val counts: DeckCounts?)
+data class DriveDeck(val id: String, val title: String, val counts: DeckCounts?, val cover: DriveCover? = null)
 
 sealed interface DriveDecks {
     data object SignedOut : DriveDecks
@@ -37,7 +37,7 @@ class DriveLibrary(
             // Cached manifests carry no chunk table, so counting their cards would find none.
             val counts = fresh?.let { countsFor(it) }
             (fresh ?: listCached().filter { it.isOffered })
-                .map { DriveDeck(it.id, it.title, counts?.get(it.id)) }
+                .map { DriveDeck(it.id, it.title, counts?.get(it.id), it.driveCover()) }
                 .sortedByDescending { it.counts?.due ?: 0 }
         }.fold(
             onSuccess = { DriveDecks.Loaded(it) },
@@ -70,7 +70,7 @@ class DriveLibrary(
         val match = offered.firstOrNull { it.title.equals(wanted, ignoreCase = true) }
             ?: offered.firstOrNull { it.title.contains(wanted, ignoreCase = true) }
             ?: offered.firstOrNull { wanted.contains(it.title, ignoreCase = true) }
-        return match?.let { DriveDeck(it.id, it.title, counts = null) }
+        return match?.let { DriveDeck(it.id, it.title, counts = null, it.driveCover()) }
     }
 
     private val Deck.isOffered: Boolean get() = speechReady && !incomplete

@@ -39,6 +39,8 @@ data class DriveState(
     val isPlaying: Boolean = false,
     /** Of the card being read; blank before the first one. */
     val deckTitle: String = "",
+    /** Of the same card's deck. */
+    val cover: DriveCover? = null,
     val position: Int = 0,
     val total: Int = 0,
     val reviewed: Int = 0,

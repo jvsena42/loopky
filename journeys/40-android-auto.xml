@@ -18,6 +18,7 @@
     <action>Repeat on a tablet in both orientations; verify the column is capped and centred and scrolls clear of the bars. Go back with driving_guide_back</action>
     <action>Signed out on the phone, open Loopky on the car's screen: verify the Study tab asks to sign in on the phone. Sign in on the phone and verify the decks appear within a few seconds, without reopening the app on the car. Later sign out on the phone while a card is being read: the car says to sign in, and the old account's decks are gone</action>
     <action>Verify two tabs, Study and Help. Study has "Everything due" first, then only decks with both languages declared, with their card counts</action>
+    <action>Verify a deck with a photo or emoji cover shows it in the list, and one with neither shows the fox. Play "Everything due" across two decks and verify the picture and name change with the card. Sign out on the phone and verify the covers are gone from the list and from the app's cache/drive-covers</action>
     <action>Play "Everything due" for the first time on this install: verify the spoken guide comes first, and that Next skips it. On the next session verify it does not play again</action>
     <action>Verify the car shows the deck's name and "Question 1 of N", and never the card's text</action>
     <action>During the question press Previous: it is read again. Press Next: the answer is read</action>

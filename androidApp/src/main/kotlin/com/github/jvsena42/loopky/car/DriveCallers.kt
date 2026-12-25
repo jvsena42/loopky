@@ -24,10 +24,10 @@ import com.github.jvsena42.loopky.BuildConfig
 class DriveCallers(private val context: Context) {
     private val packageManager = context.packageManager
 
-    fun isAllowed(controller: MediaSession.ControllerInfo): Boolean {
-        val uid = controller.uid
+    fun isAllowed(controller: MediaSession.ControllerInfo): Boolean = isAllowed(controller.uid, controller.packageName)
+
+    fun isAllowed(uid: Int, packageName: String): Boolean {
         if (uid == Process.myUid() || uid == Process.SYSTEM_UID) return true
-        val packageName = controller.packageName
         if (packageName !in packageManager.getPackagesForUid(uid).orEmpty()) return false
         return packageName in CAR_AND_ASSISTANT && (BuildConfig.DEBUG || isPreinstalled(packageName)) ||
             CONTROL_PERMISSIONS.any { holds(it, packageName) } ||

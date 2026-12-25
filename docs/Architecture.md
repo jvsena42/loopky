@@ -1691,6 +1691,13 @@ only while parked, and a Car App Library app gets no media keys.
 - **The Help tab lists the presses as rows, from the phone guide's own strings.** A media app has no
   screen of its own to draw them on, and a row that cannot be played is refused by a car, so choosing
   one plays the spoken guide.
+- **Deck covers go through a file and a provider of our own.** A car takes pictures only by address
+  and cannot read a homeserver, so `DriveCovers` downloads and scales each cover into the cache, and
+  `DriveCoverProvider` serves those files to the callers `DriveCallers` trusts. Three things not to
+  undo. The provider **never fetches**, or any app could put the phone's network to work. A file is
+  named by what it pictures, so a changed cover has a new address and no car shows a stale one. And
+  the list goes out after a short head start and is sent again when the rest arrive: a slow picture
+  must not hold up the decks. Signing out deletes them.
 - The deck list is refreshed on `DeckRepository.changes`, and when the phone's account changes, which
   the service polls for because nothing announces it. The leaving account's cards are dropped too.
 - The Android Automotive emulator (`system-images;android-34-ext9;android-automotive-playstore`) runs

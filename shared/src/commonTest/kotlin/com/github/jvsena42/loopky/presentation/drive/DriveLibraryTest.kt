@@ -2,6 +2,7 @@ package com.github.jvsena42.loopky.presentation.drive
 
 import com.github.jvsena42.loopky.data.repository.CachedDecks
 import com.github.jvsena42.loopky.domain.model.DeckCounts
+import com.github.jvsena42.loopky.domain.model.MediaRef
 import com.github.jvsena42.loopky.testing.FakeDeckRepository
 import com.github.jvsena42.loopky.testing.FakeIdentityRepository
 import com.github.jvsena42.loopky.testing.FakeSrsRepository
@@ -35,6 +36,18 @@ class DriveLibraryTest {
         val loaded = assertIs<DriveDecks.Loaded>(library.decks())
 
         assertEquals(listOf(DriveDeck("es", "Spanish Basics", DeckCounts(due = 0, new = 1))), loaded.decks)
+    }
+
+    @Test
+    fun aDeckCarriesItsCoverAndItsOwnAuthor() = runTest {
+        val image = MediaRef.Image(path = "", mime = "image/jpeg", sha256 = "", width = null, height = null, url = "https://a.b/c")
+        decks.decks["es"] = spanish.copy(coverEmoji = "🇪🇸", coverImageRef = image)
+        decks.decks["fr"] = spanish.copy(id = "fr", coverEmoji = " ")
+
+        val covers = assertIs<DriveDecks.Loaded>(library.decks()).decks.associate { it.id to it.cover }
+
+        assertEquals(DriveCover("es", spanish.authorPubky, image, "🇪🇸"), covers["es"])
+        assertNull(covers["fr"])
     }
 
     @Test

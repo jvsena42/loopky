@@ -356,7 +356,7 @@ class DriveStudySession(
     }
 
     private fun show(mode: DriveMode, current: DriveCard) = _state.update {
-        it.copy(mode = mode, deckTitle = current.deck.title, position = index + 1)
+        it.copy(mode = mode, deckTitle = current.deck.title, cover = current.deck.driveCover(), position = index + 1)
     }
 
     /** Read [line], then wait. Any press ends it, mid-word included. */

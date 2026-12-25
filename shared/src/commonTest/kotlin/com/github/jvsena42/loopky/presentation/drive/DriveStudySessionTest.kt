@@ -572,6 +572,20 @@ class DriveStudySessionTest {
     }
 
     @Test
+    fun theCoverFollowsTheCardsOwnDeck() = runTest {
+        seed()
+        decks.decks["deck2"] = testDeck(id = "deck2", coverEmoji = "🇫🇷", frontLang = "fr-FR", backLang = "en-US")
+        srs.due = listOf(testCard("f1", deckId = "deck2", front = "bonjour", back = "hello"))
+        val session = session()
+
+        session.play()
+        runCurrent()
+
+        assertEquals("deck2", session.state.value.cover?.deckId)
+        assertEquals("🇫🇷", session.state.value.cover?.emoji)
+    }
+
+    @Test
     fun noVoiceForAnythingIsSaidRatherThanPassedOffAsFinished() = runTest {
         seed()
         voice.missing += "es-ES"

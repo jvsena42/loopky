@@ -1,6 +1,7 @@
 package com.github.jvsena42.loopky.car
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.annotation.OptIn
@@ -20,6 +21,8 @@ import androidx.media3.session.SessionResult
 import com.github.jvsena42.loopky.R
 import com.github.jvsena42.loopky.domain.model.SrsGrade
 import com.github.jvsena42.loopky.presentation.drive.DriveChoice
+import com.github.jvsena42.loopky.presentation.drive.DriveCover
+import com.github.jvsena42.loopky.presentation.drive.DriveDeck
 import com.github.jvsena42.loopky.presentation.drive.DriveDecks
 import com.github.jvsena42.loopky.presentation.drive.DriveLibrary
 import com.github.jvsena42.loopky.util.runSuspendCatching
@@ -28,19 +31,25 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Answers a car's browsing, voice requests and buttons. */
 @OptIn(UnstableApi::class)
+@Suppress("LongParameterList", "TooManyFunctions")
 class DriveLibraryCallback(
     private val scope: CoroutineScope,
     private val callers: DriveCallers,
     private val library: DriveLibrary,
     private val texts: DriveTexts,
     private val player: DrivePlayer,
+    private val covers: DriveCovers,
+    private val onCoversReady: () -> Unit,
 ) : MediaLibrarySession.Callback {
 
-    private var deckTitles: Map<String, String> = emptyMap()
+    private var decks: Map<String, DriveDeck> = emptyMap()
 
     override fun onConnect(
         session: MediaSession,
@@ -127,7 +136,7 @@ class DriveLibraryCallback(
     ): ListenableFuture<LibraryResult<MediaItem>> {
         // The folders too: media3 looks a parent up here before it lets a car subscribe to it, and
         // without a subscription the car is never told that its list changed.
-        val item = folderOf(mediaId) ?: DriveCatalog.choiceOf(mediaId)?.let { playable(it, titleOf(it)) }
+        val item = folderOf(mediaId) ?: DriveCatalog.choiceOf(mediaId)?.let(::remembered)
             ?: return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
         return Futures.immediateFuture(LibraryResult.ofItem(item, null))
     }
@@ -137,15 +146,29 @@ class DriveLibraryCallback(
      * and drops it as soon as another tab loads.
      */
     private suspend fun studyItems(): List<MediaItem> = when (val answer = library.decks()) {
-        DriveDecks.SignedOut -> listOf(playable(DriveChoice.Everything, texts.signedOut))
+        DriveDecks.SignedOut -> {
+            // A list still loading at sign-out may have fetched its covers again since.
+            covers.clear()
+            listOf(playable(DriveChoice.Everything, texts.signedOut))
+        }
         is DriveDecks.Failed -> listOf(playable(DriveChoice.Everything, texts.failed))
         is DriveDecks.Loaded -> if (answer.decks.isEmpty()) {
             listOf(playable(DriveChoice.Everything, texts.noDecks))
         } else {
-            deckTitles = answer.decks.associate { it.id to it.title }
-            listOf(playable(DriveChoice.Everything)) + answer.decks.map {
-                playable(DriveChoice.SingleDeck(it.id), it.title, texts.countOf(it))
-            }
+            decks = answer.decks.associateBy { it.id }
+            prepareCovers(answer.decks.mapNotNull { it.cover })
+            listOf(playable(DriveChoice.Everything)) + answer.decks.map { playable(it, texts.countOf(it)) }
+        }
+    }
+
+    /** The list does not wait for pictures for long: it is sent again once the rest are there. */
+    private suspend fun prepareCovers(all: List<DriveCover>) {
+        val preparing = scope.async {
+            val listed = all.mapIndexed { i, cover -> if (i < LISTED_PHOTOS) cover else cover.copy(image = null) }
+            covers.prepare(listed).also { covers.keepOnly(all + listOfNotNull(player.shownCover)) }
+        }
+        if (withTimeoutOrNull(COVERS_HEAD_START) { preparing.join() } == null) {
+            scope.launch { if (preparing.await()) onCoversReady() }
         }
     }
 
@@ -161,26 +184,34 @@ class DriveLibraryCallback(
             val choice = DriveCatalog.choiceOf(item.mediaId)
             val query = item.requestMetadata.searchQuery
             when {
-                choice != null -> playable(choice, titleOf(choice))
+                choice != null -> remembered(choice)
                 query.isNullOrBlank() -> playable(DriveChoice.Everything)
                 else -> library.find(query)
-                    ?.let { playable(DriveChoice.SingleDeck(it.id), it.title) }
+                    ?.let { playable(it) }
                     ?: playable(DriveChoice.Everything)
             }
         }
     }
 
+    private fun playable(deck: DriveDeck, subtitle: String? = null): MediaItem = playable(
+        choice = DriveChoice.SingleDeck(deck.id),
+        title = deck.title,
+        subtitle = subtitle,
+        artwork = covers.uriOf(deck.cover) ?: texts.iconUri(R.mipmap.ic_launcher),
+    )
+
     private fun playable(
         choice: DriveChoice,
         title: String = texts.titleOf(choice),
         subtitle: String? = null,
+        artwork: Uri = texts.iconUri(R.mipmap.ic_launcher),
     ): MediaItem = MediaItem.Builder()
         .setMediaId(DriveCatalog.idOf(choice))
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title)
                 .setSubtitle(subtitle)
-                .setArtworkUri(texts.iconUri(R.mipmap.ic_launcher))
+                .setArtworkUri(artwork)
                 .setIsPlayable(true)
                 .setIsBrowsable(false)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_MIXED)
@@ -203,9 +234,9 @@ class DriveLibraryCallback(
         )
         .build()
 
-    /** A car asks to play by id alone, so the names are remembered from the list it was given. */
-    private fun titleOf(choice: DriveChoice): String =
-        (choice as? DriveChoice.SingleDeck)?.let { deckTitles[it.deckId] } ?: texts.titleOf(choice)
+    /** A car asks to play by id alone, so the decks are remembered from the list it was given. */
+    private fun remembered(choice: DriveChoice): MediaItem =
+        (choice as? DriveChoice.SingleDeck)?.let { decks[it.deckId] }?.let { playable(it) } ?: playable(choice)
 
     private fun folderOf(id: String): MediaItem? = when (id) {
         DriveCatalog.ROOT -> folder(id, title = "")
@@ -237,6 +268,9 @@ class DriveLibraryCallback(
     }
 
     companion object {
+        /** A long list is not scrolled at the wheel, and each photo is a download on a phone's plan. */
+        private const val LISTED_PHOTOS = 30
+        private val COVERS_HEAD_START = 700.milliseconds
         val GRADE_HARD = SessionCommand("com.github.jvsena42.loopky.car.GRADE_HARD", Bundle.EMPTY)
     }
 }

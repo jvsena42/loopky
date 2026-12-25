@@ -1,6 +1,7 @@
 package com.github.jvsena42.loopky.car
 
 import android.content.Context
+import android.net.Uri
 import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -12,6 +13,7 @@ import androidx.media3.common.util.UnstableApi
 import com.github.jvsena42.loopky.R
 import com.github.jvsena42.loopky.domain.model.SrsGrade
 import com.github.jvsena42.loopky.presentation.drive.DriveChoice
+import com.github.jvsena42.loopky.presentation.drive.DriveCover
 import com.github.jvsena42.loopky.presentation.drive.DriveMode
 import com.github.jvsena42.loopky.presentation.drive.DriveState
 import com.github.jvsena42.loopky.presentation.drive.DriveStudySession
@@ -36,11 +38,17 @@ class DrivePlayer(
     private val scope: CoroutineScope,
     private val session: DriveStudySession,
     private val texts: DriveTexts,
+    private val covers: DriveCovers,
     private val artwork: ByteArray?,
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
 
     /** What the car last asked for by name, shown until a card's own deck is known. */
     private var chosenTitle: String? = null
+    private var chosenArtwork: Uri? = null
+
+    /** The current card's, which stays on screen even when its deck has left the list. */
+    var shownCover: DriveCover? = null
+        private set
 
     /** Merely connecting must not put a paused player in the phone's notifications. */
     private var isPrepared = false
@@ -75,6 +83,10 @@ class DrivePlayer(
         // closing line must not be: resuming a finished session starts it again.
         val isLoadingInterrupted = focus.isInterrupted && state.mode == DriveMode.Idle
         if (!state.isPlaying && state.mode.isOver && !isLoadingInterrupted) focus.release()
+        if (state.cover != shownCover) {
+            shownCover = state.cover
+            state.cover?.let { scope.launch { if (covers.prepare(listOf(it))) invalidateState() } }
+        }
         invalidateState()
     }
 
@@ -88,6 +100,7 @@ class DrivePlayer(
     /** The cards on hand are of an account that is gone. If playing, says so or goes on with the next. */
     fun forgetAccount() {
         chosenTitle = null
+        chosenArtwork = null
         session.select(DriveChoice.Everything)
         invalidateState()
     }
@@ -120,13 +133,18 @@ class DrivePlayer(
     private fun titleOf(choice: DriveChoice): String =
         chosenTitle?.takeIf { choice is DriveChoice.SingleDeck } ?: texts.titleOf(choice)
 
-    private fun metadataOf(state: DriveState): MediaMetadata = MediaMetadata.Builder()
-        .setTitle(state.deckTitle.ifBlank { titleOf(session.choice) })
-        .setArtist(texts.statusOf(state))
-        // The phone's notification takes the bytes, a car's screen only the address.
-        .setArtworkUri(texts.iconUri(R.mipmap.ic_launcher))
-        .apply { artwork?.let { setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) } }
-        .build()
+    private fun metadataOf(state: DriveState): MediaMetadata {
+        val fox = texts.iconUri(R.mipmap.ic_launcher)
+        val chosen = chosenArtwork.takeIf { state.deckTitle.isBlank() && session.choice is DriveChoice.SingleDeck }
+        val picture = covers.uriOf(state.cover) ?: chosen ?: fox
+        return MediaMetadata.Builder()
+            .setTitle(state.deckTitle.ifBlank { titleOf(session.choice) })
+            .setArtist(texts.statusOf(state))
+            .setArtworkUri(picture)
+            // The phone's notification cannot open the fox by address, and a car takes only addresses.
+            .apply { if (picture == fox) artwork?.let { setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) } }
+            .build()
+    }
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
         if (playWhenReady) {
@@ -170,6 +188,7 @@ class DrivePlayer(
         val chosen = mediaItems.getOrNull(startIndex.takeIf { it != C.INDEX_UNSET } ?: 0)
         DriveCatalog.choiceOf(chosen?.mediaId.orEmpty())?.let {
             chosenTitle = chosen?.mediaMetadata?.title?.toString()
+            chosenArtwork = chosen?.mediaMetadata?.artworkUri
             session.select(it)
         }
         return Futures.immediateVoidFuture()
