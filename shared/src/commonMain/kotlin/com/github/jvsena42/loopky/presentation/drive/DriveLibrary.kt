@@ -10,7 +10,13 @@ import com.github.jvsena42.loopky.domain.model.DeckCounts
 import com.github.jvsena42.loopky.domain.model.ErrorReason
 import com.github.jvsena42.loopky.util.Log
 import com.github.jvsena42.loopky.util.runSuspendCatching
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /** [counts] is null when it could not be read in time, which is not the same as nothing due. */
@@ -28,15 +34,43 @@ class DriveLibrary(
     private val deckRepository: DeckRepository,
     private val srsRepository: SrsRepository,
 ) {
-    /** Both halves are bounded: a car expects its list within ten seconds, on a road's network. */
-    suspend fun decks(): DriveDecks {
+    private var loading: Loading? = null
+
+    /** One read of the library, which outlives the wait for it. */
+    private class Loading(
+        val pubky: String,
+        val decks: Deferred<Result<List<Deck>>>,
+        val counts: Deferred<Map<String, DeckCounts>?>,
+    ) {
+        /** Answered without, so its result is for the next call to pick up. */
+        var isLate = false
+    }
+
+    /**
+     * Both halves are bounded: a car expects its list within ten seconds, on a road's network. What
+     * is not there in time goes on loading in [scope] rather than being cancelled, or a large deck
+     * would start over at every try and never get counted. [onLate] then says to ask again.
+     * To be called from one thread.
+     */
+    suspend fun decks(scope: CoroutineScope, onLate: () -> Unit): DriveDecks {
         // The car can start this process, and then nothing else has read the stored session.
-        identityRepository.signedIn() ?: return DriveDecks.SignedOut
+        val pubky = identityRepository.signedIn() ?: run {
+            loading = null
+            return DriveDecks.SignedOut
+        }
+        val current = loading?.takeIf { it.pubky == pubky } ?: load(pubky, scope)
+        loading = current
+        val fresh = withTimeoutOrNull(LISTING_TIMEOUT) { current.decks.await() }
+        val counts = fresh?.let { withTimeoutOrNull(COUNTS_TIMEOUT) { current.counts.await() } }
+        if (current.counts.isCompleted) {
+            if (!current.isLate && loading === current) loading = null
+        } else if (!current.isLate) {
+            current.isLate = true
+            scope.launch { finish(current, onLate) }
+        }
         return runSuspendCatching {
-            val fresh = withTimeoutOrNull(LISTING_TIMEOUT) { listFresh() }?.filter { it.isOffered }
-            // Cached manifests carry no chunk table, so counting their cards would find none.
-            val counts = fresh?.let { countsFor(it) }
-            (fresh ?: listCached().filter { it.isOffered })
+            // Cached manifests carry no chunk table, so there is no counting their cards.
+            (fresh?.getOrThrow() ?: listCached().filter { it.isOffered })
                 .map { DriveDeck(it.id, it.title, counts?.get(it.id), it.driveCover()) }
                 .sortedByDescending { it.counts?.due ?: 0 }
         }.fold(
@@ -46,6 +80,36 @@ class DriveLibrary(
                 DriveDecks.Failed(it.toErrorReason())
             },
         )
+    }
+
+    /** The decks have changed, so whatever is loading or was loaded late is out of date. */
+    fun forgetLoading() {
+        loading = null
+    }
+
+    private fun load(pubky: String, scope: CoroutineScope): Loading {
+        val decks = scope.async {
+            runSuspendCatching {
+                checkNotNull(withTimeoutOrNull(GIVE_UP_AFTER) { listFresh() }) { "The deck listing never came" }
+                    .filter { it.isOffered }
+            }
+        }
+        val counts = scope.async {
+            decks.await().getOrNull()?.let { withTimeoutOrNull(GIVE_UP_AFTER) { countsFor(it) } }
+        }
+        return Loading(pubky, decks, counts)
+    }
+
+    /** A late failure is dropped: the list on screen is better than an error in its place. */
+    private suspend fun finish(late: Loading, onLate: () -> Unit) {
+        late.counts.join()
+        if (loading !== late) return
+        if (late.decks.await().isSuccess) {
+            onLate()
+            // A car may ask more than once per refresh, and each has to find it.
+            delay(LATE_RESULT_KEPT)
+        }
+        if (loading === late) loading = null
     }
 
     /**
@@ -76,11 +140,9 @@ class DriveLibrary(
     private val Deck.isOffered: Boolean get() = speechReady && !incomplete
 
     private suspend fun countsFor(decks: List<Deck>): Map<String, DeckCounts>? =
-        withTimeoutOrNull(COUNTS_TIMEOUT) {
-            runSuspendCatching { srsRepository.countsToday(decks) }
-                .onFailure { Log.e(TAG, "countsFor: FAILED — ${it.message}", it) }
-                .getOrNull()
-        }
+        runSuspendCatching { srsRepository.countsToday(decks) }
+            .onFailure { Log.e(TAG, "countsFor: FAILED — ${it.message}", it) }
+            .getOrNull()
 
     private suspend fun listFresh(): List<Deck> {
         val owned = deckRepository.listOwned()
@@ -99,6 +161,8 @@ class DriveLibrary(
         const val TAG = "Loopky/DriveLibrary"
         val LISTING_TIMEOUT = 5.seconds
         val COUNTS_TIMEOUT = 4.seconds
+        val GIVE_UP_AFTER = 3.minutes
+        val LATE_RESULT_KEPT = 10.seconds
     }
 }
 

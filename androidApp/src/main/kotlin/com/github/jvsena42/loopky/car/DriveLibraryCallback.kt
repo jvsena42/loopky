@@ -46,7 +46,7 @@ class DriveLibraryCallback(
     private val texts: DriveTexts,
     private val player: DrivePlayer,
     private val covers: DriveCovers,
-    private val onCoversReady: () -> Unit,
+    private val refresh: () -> Unit,
 ) : MediaLibrarySession.Callback {
 
     private var decks: Map<String, DriveDeck> = emptyMap()
@@ -145,7 +145,7 @@ class DriveLibraryCallback(
      * A problem is a row of the list, not an error: a car shows an error as "Something went wrong",
      * and drops it as soon as another tab loads.
      */
-    private suspend fun studyItems(): List<MediaItem> = when (val answer = library.decks()) {
+    private suspend fun studyItems(): List<MediaItem> = when (val answer = library.decks(scope, onLate = refresh)) {
         DriveDecks.SignedOut -> {
             // A list still loading at sign-out may have fetched its covers again since.
             covers.clear()
@@ -168,7 +168,7 @@ class DriveLibraryCallback(
             covers.prepare(listed).also { covers.keepOnly(all + listOfNotNull(player.shownCover)) }
         }
         if (withTimeoutOrNull(COVERS_HEAD_START) { preparing.join() } == null) {
-            scope.launch { if (preparing.await()) onCoversReady() }
+            scope.launch { if (preparing.await()) refresh() }
         }
     }
 

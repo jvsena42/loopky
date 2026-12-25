@@ -62,17 +62,18 @@ class DriveMediaService : MediaLibraryService() {
         }
         covers = DriveCovers(this, scope, get())
         player = DrivePlayer(this, scope, study, texts, covers, launcherArtwork())
+        val library = get<DriveLibrary>()
         librarySession = MediaLibrarySession.Builder(
             this,
             player,
             DriveLibraryCallback(
                 scope = scope,
                 callers = DriveCallers(this),
-                library = get<DriveLibrary>(),
+                library = library,
                 texts = texts,
                 player = player,
                 covers = covers,
-                onCoversReady = ::refreshDecks,
+                refresh = ::refreshDecks,
             ),
         )
             // Unguessable, because an intent naming this session is obeyed. See [onGetSession].
@@ -93,7 +94,12 @@ class DriveMediaService : MediaLibraryService() {
             DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_drive_cards) },
         )
         scope.launch { study.state.collect(player::onSessionChanged) }
-        scope.launch { get<DeckRepository>().changes.collect { refreshDecks() } }
+        scope.launch {
+            get<DeckRepository>().changes.collect {
+                library.forgetLoading()
+                refreshDecks()
+            }
+        }
         scope.launch { followAccount() }
     }
 
