@@ -174,6 +174,9 @@ a line when you close it.
 - **40 — Android Auto itself.** Driven on 2026-12-24 on the `medium_tablet` emulator (Android 15,
   staging) through a platform `MediaBrowser` client, because the image has only a stub of Android
   Auto: signed out, browsing, voice search by name, every press, and studying with the screen off.
+  Then on an Android Automotive emulator (Android 14) in the car's own media screen: the deck list,
+  the guide, every press but a wheel double Previous on a question, and a sign-in and a sign-out
+  reaching the car live.
   **Never run in a car, on the Desktop Head Unit or on a phone**, and nobody has listened to it. Also
   not driven: a navigation prompt, a call, Bluetooth, and a refused third-party app.
 - **CLI:** `card edit` clearing an image and `card check-images`, against staging (#453, #454); a
