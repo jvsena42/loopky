@@ -36,6 +36,15 @@ interface Speaker {
     fun speak(text: String, languageTag: String, rate: Float = 1f, onDone: () -> Unit = {}): SpeakOutcome
 
     /**
+     * Suspends while the engine is starting. [speak] works without this, but an utterance it has to
+     * queue answers [SpeakOutcome.Spoken] before anyone knows whether there is a voice for it.
+     */
+    suspend fun awaitReady() = Unit
+
+    /** Silence whatever is being read, or is queued to be. Nothing to do when nothing is. */
+    fun stop() = Unit
+
+    /**
      * BCP-47 tags the installed engine can actually voice, for the deck language picker. Empty
      * while the engine is still initializing or when there is none, in which case the picker
      * falls back to [com.github.jvsena42.loopky.domain.model.SpeechLanguages.COMMON].

@@ -43,6 +43,7 @@ internal class FileSecureSessionStore(private val store: JsonFileStore) : Secure
     override suspend fun clear() = withContext(Dispatchers.IO) { store.remove(SESSION_STORAGE_KEY) }
 }
 
+@Suppress("TooManyFunctions") // One getter and one setter per preference.
 internal class FileAppPreferences(private val store: JsonFileStore) : AppPreferences {
 
     private val _shareOnPubky = MutableStateFlow(
@@ -171,6 +172,16 @@ internal class FileAppPreferences(private val store: JsonFileStore) : AppPrefere
         val sanitized = ListenSpeed.sanitized(rate)
         withContext(Dispatchers.IO) { store.set(KEY_LISTEN_SPEED, sanitized.toString()) }
         _listenSpeed.update { sanitized }
+    }
+
+    private val _driveTutorialHeard = MutableStateFlow(
+        store.string(KEY_DRIVE_TUTORIAL_HEARD)?.toBooleanStrictOrNull() ?: false,
+    )
+    override val driveTutorialHeard: Flow<Boolean> = _driveTutorialHeard.asStateFlow()
+
+    override suspend fun setDriveTutorialHeard(heard: Boolean) {
+        withContext(Dispatchers.IO) { store.set(KEY_DRIVE_TUTORIAL_HEARD, heard.toString()) }
+        _driveTutorialHeard.update { heard }
     }
 
     private val _recentTopics = TopicScreen.entries.associateWith {

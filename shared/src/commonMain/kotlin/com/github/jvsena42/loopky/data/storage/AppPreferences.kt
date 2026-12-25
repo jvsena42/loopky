@@ -19,6 +19,7 @@ import kotlinx.serialization.json.Json
  * second device it belongs in a `/pub/loopky/settings.json` record instead, and this interface is
  * the seam that would move.
  */
+@Suppress("TooManyFunctions") // One getter and one setter per preference.
 interface AppPreferences {
     /**
      * Whether Loopky may **ask** to announce a deck on Pubky — see
@@ -162,6 +163,11 @@ interface AppPreferences {
 
     suspend fun setListenSpeed(rate: Float)
 
+    /** Whether the spoken guide to studying with the car's buttons has played through once. */
+    val driveTutorialHeard: Flow<Boolean>
+
+    suspend fun setDriveTutorialHeard(heard: Boolean)
+
     /**
      * The topic chips last picked on [screen], most recent first, at most [RECENT_TOPICS_LIMIT].
      * Device-local and per screen: Discover filters decks and Community filters posts, and a topic
@@ -219,3 +225,4 @@ const val NO_STORE_RATING_DAY = Int.MIN_VALUE
 internal const val KEY_RECAP_DISMISSAL = "recap_dismissal"
 internal const val DEFAULT_RECAP_DISMISSAL = ""
 internal const val KEY_LISTEN_SPEED = "listen_speed"
+internal const val KEY_DRIVE_TUTORIAL_HEARD = "drive_tutorial_heard"

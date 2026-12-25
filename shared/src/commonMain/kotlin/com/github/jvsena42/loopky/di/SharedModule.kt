@@ -69,6 +69,10 @@ import com.github.jvsena42.loopky.presentation.decks.EditCardViewModel
 import com.github.jvsena42.loopky.presentation.discover.DiscoverViewModel
 import com.github.jvsena42.loopky.presentation.discover.SearchViewModel
 import com.github.jvsena42.loopky.presentation.discover.TagBrowseViewModel
+import com.github.jvsena42.loopky.presentation.drive.DriveLibrary
+import com.github.jvsena42.loopky.presentation.drive.DriveScript
+import com.github.jvsena42.loopky.presentation.drive.DriveStudySession
+import com.github.jvsena42.loopky.presentation.drive.DriveVoice
 import com.github.jvsena42.loopky.presentation.home.HomeViewModel
 import com.github.jvsena42.loopky.presentation.identity.UnregisteredKeyViewModel
 import com.github.jvsena42.loopky.presentation.importflow.BulkImportViewModel
@@ -347,6 +351,19 @@ fun sharedModule(): Module = module {
             discoveryRepository = get(),
             appPreferences = get(),
             communityRepository = get(),
+        )
+    }
+    factory { DriveLibrary(identityRepository = get(), deckRepository = get(), srsRepository = get()) }
+    factory { (scope: CoroutineScope, voice: DriveVoice, script: DriveScript) ->
+        DriveStudySession(
+            scope = scope,
+            writeScope = get(REPOSITORY_SCOPE),
+            identityRepository = get(),
+            deckRepository = get(),
+            srsRepository = get(),
+            appPreferences = get(),
+            voice = voice,
+            script = script,
         )
     }
     viewModel { params ->

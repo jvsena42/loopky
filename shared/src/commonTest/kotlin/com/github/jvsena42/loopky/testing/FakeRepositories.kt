@@ -805,7 +805,11 @@ class FakeSrsRepository : SrsRepository {
     /** cardId → deckId, learned the same way the real repo learns it: from the write. */
     private val stateDecks = mutableMapOf<String, String>()
 
+    /** Holds [dueToday] open, as a homeserver out of reach does. */
+    var dueGate: CompletableDeferred<Unit>? = null
+
     override suspend fun dueToday(): List<Card> {
+        dueGate?.await()
         knownDecks += due.map { it.deckId }
         return due
     }
@@ -926,7 +930,11 @@ class FakeSrsRepository : SrsRepository {
         }
     }
 
+    /** Holds [review] open, as every twentieth one waits for the homeserver. */
+    var reviewGate: CompletableDeferred<Unit>? = null
+
     override suspend fun review(card: Card, grade: SrsGrade): Result<SrsState> {
+        reviewGate?.await()
         reviews.add(card to grade)
         val wasNew = states[card.id] == null
         _dailyProgress.update {
@@ -1590,6 +1598,7 @@ class FakeAppPreferences(
     updatePromptDay: Int = NO_UPDATE_PROMPT_DAY,
     storeRatingHistory: StoreRatingHistory = StoreRatingHistory(),
     listenSpeed: Float = ListenSpeed.DEFAULT,
+    driveTutorialHeard: Boolean = false,
     recentTopics: Map<TopicScreen, List<Tag>> = emptyMap(),
 ) : AppPreferences {
     private val _shareOnPubky = MutableStateFlow(shareOnPubky)
@@ -1707,6 +1716,16 @@ class FakeAppPreferences(
 
     override suspend fun setListenSpeed(rate: Float) {
         _listenSpeed.update { ListenSpeed.sanitized(rate) }
+    }
+
+    private val _driveTutorialHeard = MutableStateFlow(driveTutorialHeard)
+    override val driveTutorialHeard: Flow<Boolean> = _driveTutorialHeard.asStateFlow()
+
+    /** The current value, for a test that asserts on it without collecting. */
+    val driveTutorialHeardValue: Boolean get() = _driveTutorialHeard.value
+
+    override suspend fun setDriveTutorialHeard(heard: Boolean) {
+        _driveTutorialHeard.update { heard }
     }
 
     private val _recentTopics = TopicScreen.entries.associateWith { MutableStateFlow(recentTopics[it].orEmpty()) }

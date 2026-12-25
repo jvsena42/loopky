@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.update
 import platform.Foundation.NSUserDefaults
 
 /** iOS [AppPreferences] over `NSUserDefaults`, namespaced by [PREFERENCES_NAME]. */
+@Suppress("TooManyFunctions") // One getter and one setter per preference.
 class IosAppPreferences : AppPreferences {
     private val defaults = NSUserDefaults(suiteName = PREFERENCES_NAME)
 
@@ -166,6 +167,14 @@ class IosAppPreferences : AppPreferences {
         val sanitized = ListenSpeed.sanitized(rate)
         defaults.setFloat(sanitized, KEY_LISTEN_SPEED)
         _listenSpeed.update { sanitized }
+    }
+
+    private val _driveTutorialHeard = MutableStateFlow(defaults.boolForKey(KEY_DRIVE_TUTORIAL_HEARD))
+    override val driveTutorialHeard: Flow<Boolean> = _driveTutorialHeard.asStateFlow()
+
+    override suspend fun setDriveTutorialHeard(heard: Boolean) {
+        defaults.setBool(heard, KEY_DRIVE_TUTORIAL_HEARD)
+        _driveTutorialHeard.update { heard }
     }
 
     private val _recentTopics = TopicScreen.entries.associateWith {

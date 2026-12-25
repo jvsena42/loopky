@@ -1618,6 +1618,45 @@ journal restored onto an unread deck cannot replace the states beside it.
 moves it (`--el recap_now <millis>` on Android, `-recapNow <millis>` on iOS); the device clock is
 not an alternative, because the homeserver refuses a session dated two months out. Journey 29.
 
+### 8.9 Studying while driving
+
+A drive session reads cards aloud and is worked with a car's media buttons, so the driver never has
+to look at a screen. The loop is `presentation/drive/DriveStudySession` in `commonMain`; a platform
+supplies the voice, its own translated lines (`DriveScript`) and the media surface.
+
+| | Question | Answer |
+|---|---|---|
+| Next | hear the answer | Good |
+| Next twice | the same | Easy |
+| Previous | hear the question again | Again |
+| Previous twice | the same | hear the card again |
+| Play/Pause | pause, at once | pause, at once |
+
+Hard has no button, only a control on the car's screen.
+
+1. **Silence never grades.** A card nobody answered keeps its state and the session moves on. The
+   driver was merging, not forgetting.
+2. **Play/Pause is never part of a double press.** Waiting to see whether a second press follows
+   would delay the one control that has to be instant, and Android turns a double Play/Pause into
+   Next, which on an answer is a grade.
+3. **A press aimed at the question must not grade the answer.** The answer can replace the question
+   in the moment the driver reaches for the button, so for `ANSWER_GUARD` after it does, Next is
+   ignored and Previous repeats. That holds however the answer was reached, resuming included.
+4. **Only decks with `speechReady` are offered**, whatever `listenEnabled` says. Reading aloud is the
+   whole mode here, so the author's Listen switch is not consulted, but the declared pair is: without
+   it the engine reads in the phone's own language.
+5. **Reviews are written on the repositories' scope, not the session's.** Every twentieth review waits
+   for the homeserver, which in a tunnel is a long silence, and a grade given as the car is switched
+   off must outlive the service. Each write checks that the account is still the one the queue was
+   built for.
+6. A deck studied both ways is asked forwards only, typing is ignored, and a side with no words or
+   more than `MAX_SPOKEN_CHARS` leaves its card out of the queue. The card is untouched and waits for
+   the phone. A prompt with a *picture* stays in: on a language deck it nearly always illustrates the
+   word, and the odd card that needs it is one the driver can leave unanswered.
+
+It is a plain class rather than a ViewModel because no screen of Loopky's owns it: a media service
+does, and hands over its scope.
+
 ## 9. Cross-cutting concerns
 
 ### 9.1 Dependency injection
